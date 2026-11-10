@@ -34,6 +34,9 @@ One file per decision. Copy [0000-template.md](0000-template.md) to start a new 
 | [0011](0011-lineage-and-uncertainty.md) | Lineage and uncertainty as first-class model concepts | Accepted | Every value is heavier; responses are more verbose |
 | [0012](0012-fusion-and-supersession.md) | Configurable fusion, supersession instead of overwrite | Superseded by 0013 | — |
 | [0013](0013-values-per-source.md) | Values kept per source, no service-side fusion; consumers combine | Accepted | Every consumer aligns sources itself; report carries all sources' values |
+| [0014](0014-addon-extension-points.md) | Kernel exports extension points; solar, PV, meters **and the portal** are add-ons | Proposed | Three more baselined contracts; enricher ordering and recompute are the kernel's problem |
+| [0015](0015-repository-split.md) | Open workspace for weather, private workspace for the house's add-ons | Proposed | Two workspaces to keep aligned; private add-ons untestable in the open workspace |
+| [0016](0016-accounts-and-api-keys.md) | Keycloak for people, API keys of the owner's account for edges, expiry sealed into the key; accounts' data in PostgreSQL with coordinates and keys encrypted; edges read first, stations upload second | Proposed | A key is a bearer secret; two secrets to operate; encrypted coordinates cannot be queried |
 
 ## Decision dependencies
 
@@ -51,11 +54,36 @@ graph LR
     A1 --> A6["0006<br/>toolchain"]
     A3 --> A7["0007<br/>ingest"]
     A5 --> A8["0008<br/>REST"]
+    A13 --> A14["0014<br/>extension points"]
+    A8 --> A14
+    A14 --> A15["0015<br/>repository split"]
+    A8 --> A16["0016<br/>accounts, API keys"]
+    A14 --> A16
+    A4 --> A16
 ```
 
 `0009` and `0011` are the load-bearing ones: everything about accuracy follows from the site being the
 subject, and everything about trust follows from values carrying their origin. Both are also the
 hardest to retrofit, which is why they are decided first and implemented in the MVP.
+
+## Revision 2026-11-10 — who may ask the portal
+
+`0016` settles `QR-10`: people register and sign in through Keycloak and maintain their own sites; an
+edge reads its owner's reports with an API key the owner created in the portal, with the expiry
+sealed into the key. What accounts own goes to PostgreSQL through Fennec Persistence, coordinates and
+key material encrypted in the column. **Two steps:** first the edge only reads and the station
+enriches the DWD data locally; later a station may upload, which needs a device linked to one site
+and a key linked to that device (`Q-K`, `Q-L`). [../11-edge-and-addons.md](../11-edge-and-addons.md),
+`0014` and `0015` are amended to say so.
+
+## Revision 2026-10-22 — the edge is the product
+
+The deployment picture was settled: a box in the house that shows its own station with no account and
+no network is the product; forecasts from a portal, solar geometry, PV, the inverter and a heat pump
+are add-ons that install into it. `0014` names the extension points this needs and moves solar out of
+the kernel; `0015` splits the private add-ons into their own workspace. `0008` stops being deferred —
+the web app and the edge-to-portal traffic need the HTTP API. The topology is in
+[../11-edge-and-addons.md](../11-edge-and-addons.md).
 
 ## Revision 2026-10-03 — a weather backend, not an energy service
 
