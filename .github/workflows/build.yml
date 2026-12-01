@@ -42,8 +42,9 @@ jobs:
         distribution: "temurin"
         cache: "gradle"
         java-version: ${{ matrix.java }}
-        # bnd would use the generated settings.xml as github.com credentials
-        overwrite-settings: false
+    # bnd would use the generated settings.xml as github.com credentials
+    - name: Remove generated Maven settings
+      run: rm -f ~/.m2/settings.xml
     - name: Grant execute permission for gradlew
       run: chmod +x ./gradlew
     - name: Gradle version
