@@ -1,0 +1,29 @@
+---
+title: Verbindung zum Wetterserver
+audience: operator
+---
+
+# Verbindung zum Wetterserver
+
+Der Companion holt Standorte und Vorhersagen von einem Wetterserver in einem anderen Portal und speichert sie. Den DWD fragt er nicht selbst.
+
+## Was er braucht
+
+| Angabe | Woher |
+|---|---|
+| Adresse der Registry und des Anmeldedienstes | vom Portal des Wetterservers |
+| Client-Id und Geheimnis eines Zugangs | dort angelegt; der Zugang bestimmt, wessen Standorte erscheinen |
+| CA des anderen Portals | nur, wenn es keine öffentliche verwendet |
+| Dauerhaftes Datenverzeichnis | darin liegt der letzte Stand |
+
+## Wer die Standorte sieht
+
+Personen mit der Rolle `weather-companion-user`. Sie sehen alle Standorte des Zugangs mit ihren Koordinaten.
+
+## Wenn keine Standorte erscheinen
+
+1. Hat der Eigentümer des Zugangs am Wetterserver Standorte angelegt?
+2. Gilt der Zugang noch? Wird er widerrufen, bleibt der letzte Stand stehen und altert.
+3. Erreicht der Companion das andere Portal? Im Protokoll steht `[default]` vor allem, was die Verbindung betrifft.
+
+Ein Standort, den es am Wetterserver nicht mehr gibt, verschwindet beim nächsten Abruf.
