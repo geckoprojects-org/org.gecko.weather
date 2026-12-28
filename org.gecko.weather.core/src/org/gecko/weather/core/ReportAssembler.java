@@ -18,6 +18,8 @@ import static java.util.Objects.requireNonNull;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -74,6 +76,7 @@ public class ReportAssembler implements WeatherDataSink {
 				repository.archive(siteId, old);
 			});
 			report.getDatasets().add(EcoreUtil.copy(dataset));
+			report.getDatasets().removeIf(d -> isOfFormerStation(site, dataset, d));
 			finish(site, report);
 		}
 	}
@@ -117,6 +120,10 @@ public class ReportAssembler implements WeatherDataSink {
 		refreshSolar(site, report, now);
 		report.setGeneratedAt(now);
 		repository.saveReport(report);
+		if (repository.loadSite(site.getId()).isEmpty()) {
+			// removed while this ran: nothing of it may stay behind
+			repository.deleteSite(site.getId());
+		}
 	}
 
 	/**
@@ -136,6 +143,19 @@ public class ReportAssembler implements WeatherDataSink {
 		Instant start = from.get().truncatedTo(java.time.temporal.ChronoUnit.HOURS);
 		report.getDatasets().add(solar.positions(site, start, to.get(), settings.solarStep(), now));
 		report.getDays().addAll(solar.days(site, start, to.get()));
+	}
+
+	/**
+	 * Another station of the same product that the site is no longer bound to: nothing refreshes it any
+	 * more, and the computed sun would reach back to its first hour for good.
+	 */
+	private static boolean isOfFormerStation(Site site, SourceDataset fresh, SourceDataset other) {
+		if (other.getStationId() == null || !Objects.equals(fresh.getProviderId(), other.getProviderId())
+				|| !Objects.equals(fresh.getProductId(), other.getProductId())) {
+			return false;
+		}
+		List<String> bound = SiteRegistryImpl.stationIds(site, other.getProviderId(), other.getProductId());
+		return !bound.isEmpty() && !bound.contains(other.getStationId()) && !other.getStationId().equals(fresh.getStationId());
 	}
 
 	private static boolean isSolar(SourceDataset d) {

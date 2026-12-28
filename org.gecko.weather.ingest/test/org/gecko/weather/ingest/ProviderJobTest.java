@@ -108,6 +108,21 @@ class ProviderJobTest {
 		}
 
 		@Override
+		public List<SourceBinding> propose(SiteRegistration registration, int max) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public Site unassign(String siteId, String providerId, String productId) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public Site rename(String siteId, String name) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
 		public void deactivate(String siteId) {
 			throw new UnsupportedOperationException();
 		}

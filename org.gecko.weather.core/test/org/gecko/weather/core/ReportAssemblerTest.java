@@ -197,4 +197,39 @@ class ReportAssemblerTest {
 		assertThat(Reports.dataset(repo.loadReport("home").orElseThrow(), "dwd", "MOSMIX_L").orElseThrow().getValues()).hasSize(3);
 	}
 
+	@Test
+	void theDatasetOfAStationTheSiteIsNoLongerBoundToGoesWithTheNextIssue() {
+		SiteRegistryImpl registry = new SiteRegistryImpl(repo, () -> List.of(TestData.stationResolver("MOSMIX_L")),
+				new CoreSettings(CoreSettings.DEFAULTS.defaultTimeZone(), 1, Duration.ofHours(1), Duration.ofDays(7)),
+				Clock.fixed(NOW, ZoneOffset.UTC));
+		registry.register(SiteRegistration.of("Garden", 51.05, 13.74).withId("garden"));
+		registry.assign("garden", "dwd", "MOSMIX_L", "10385");
+		sink.replace("garden", TestData.forecast("MOSMIX_L", ISSUE_1, 48, MeasurementKind.AIR_TEMPERATURE, 10, "10385"));
+		sink.replace("garden", TestData.forecast("MOSMIX_L", ISSUE_1, 48, MeasurementKind.AIR_TEMPERATURE, 10, "10488"));
+		registry.unassign("garden", "dwd", "MOSMIX_L");
+
+		sink.replace("garden", TestData.forecast("MOSMIX_L", ISSUE_2, 48, MeasurementKind.AIR_TEMPERATURE, 12, "10488"));
+
+		WeatherReport report = repo.loadReport("garden").orElseThrow();
+		assertThat(report.getDatasets()).filteredOn(d -> "MOSMIX_L".equals(d.getProductId()))
+				.extracting(SourceDataset::getStationId).containsExactly("10488");
+		assertThat(Reports.dataset(report, "gecko", "solar").orElseThrow().getHorizonStart()).isEqualTo(ISSUE_2);
+	}
+
+	@Test
+	void aSiteRemovedWhileItsReportIsWrittenLeavesNothingBehind() {
+		XmiFolderRepository racing = new XmiFolderRepository(tmp) {
+			@Override
+			public void saveReport(WeatherReport report) {
+				deleteSite(report.getSiteId());
+				super.saveReport(report);
+			}
+		};
+		Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+		new ReportAssembler(racing, new SolarDatasets(new SpaSolarService(clock)), CoreSettings.DEFAULTS, clock)
+				.replace("home", TestData.forecast("MOSMIX_L", ISSUE_1, 48, MeasurementKind.AIR_TEMPERATURE, 10));
+
+		assertThat(repo.loadReport("home")).isEmpty();
+	}
+
 }

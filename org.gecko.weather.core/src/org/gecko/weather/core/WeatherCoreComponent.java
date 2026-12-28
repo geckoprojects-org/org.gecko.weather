@@ -121,6 +121,11 @@ public class WeatherCoreComponent implements SiteRegistry, WeatherService, Weath
 	}
 
 	@Override
+	public List<SourceBinding> propose(SiteRegistration registration, int max) {
+		return registry.propose(registration, max);
+	}
+
+	@Override
 	public Optional<Site> get(String siteId) {
 		return registry.get(siteId);
 	}
@@ -138,6 +143,16 @@ public class WeatherCoreComponent implements SiteRegistry, WeatherService, Weath
 	@Override
 	public SourceBinding assign(String siteId, String providerId, String productId, String locationId) {
 		return registry.assign(siteId, providerId, productId, locationId);
+	}
+
+	@Override
+	public Site unassign(String siteId, String providerId, String productId) {
+		return registry.unassign(siteId, providerId, productId);
+	}
+
+	@Override
+	public Site rename(String siteId, String name) {
+		return registry.rename(siteId, name);
 	}
 
 	@Override

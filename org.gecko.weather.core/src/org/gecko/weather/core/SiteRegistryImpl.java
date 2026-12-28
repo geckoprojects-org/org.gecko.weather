@@ -44,6 +44,9 @@ import org.gecko.weather.model.weather.WeatherFactory;
  * Binding rules: per product, up to {@code maxStationBindings} stations ranked by distance (grid
  * products yield one cell); a manual assignment is rank 0 and pushes the automatic ones down;
  * {@link #rebind} replaces the automatic bindings and keeps the manual ones.
+ * <p>
+ * Changes are serialised: each loads a site and saves it whole, so two at once would lose one, or bring
+ * back a site that was just removed.
  *
  * @author Mark Hoffmann
  * @since 03.10.2026
@@ -64,12 +67,31 @@ public class SiteRegistryImpl implements SiteRegistry {
 	}
 
 	@Override
-	public Site register(SiteRegistration registration) {
+	public synchronized Site register(SiteRegistration registration) {
 		requireNonNull(registration, "registration");
 		String id = registration.id().orElseGet(() -> UUID.randomUUID().toString());
 		if (repository.loadSite(id).isPresent()) {
 			throw new IllegalArgumentException("Site already registered: " + id);
 		}
+		Site site = unbound(id, registration);
+		site.setRegisteredAt(clock.instant());
+		site.setActive(true);
+		registration.attributes().forEach((k, v) -> site.getAttributes().put(k, v));
+		site.getBindings().addAll(resolveAutomatic(site, settings.maxStationBindings()));
+		renumber(site);
+		repository.saveSite(site);
+		return site;
+	}
+
+	@Override
+	public List<SourceBinding> propose(SiteRegistration registration, int max) {
+		Site site = unbound("", requireNonNull(registration, "registration"));
+		site.getBindings().addAll(resolveAutomatic(site, max));
+		renumber(site);
+		return List.copyOf(site.getBindings());
+	}
+
+	private Site unbound(String id, SiteRegistration registration) {
 		WeatherFactory f = WeatherFactory.eINSTANCE;
 		Site site = f.createSite();
 		site.setId(id);
@@ -80,12 +102,6 @@ public class SiteRegistryImpl implements SiteRegistry {
 		registration.elevation().ifPresent(position::setElevation);
 		site.setPosition(position);
 		site.setTimeZone(registration.timeZone().orElse(settings.defaultTimeZone()).getId());
-		site.setRegisteredAt(clock.instant());
-		site.setActive(true);
-		registration.attributes().forEach((k, v) -> site.getAttributes().put(k, v));
-		site.getBindings().addAll(resolveAutomatic(site));
-		renumber(site);
-		repository.saveSite(site);
 		return site;
 	}
 
@@ -100,11 +116,11 @@ public class SiteRegistryImpl implements SiteRegistry {
 	}
 
 	@Override
-	public Site rebind(String siteId) {
+	public synchronized Site rebind(String siteId) {
 		Site site = require(siteId);
 		List<SourceBinding> manual = site.getBindings().stream()
 				.filter(b -> b.getOrigin() == BindingOrigin.MANUAL).toList();
-		List<SourceBinding> automatic = resolveAutomatic(site);
+		List<SourceBinding> automatic = resolveAutomatic(site, settings.maxStationBindings());
 		site.getBindings().clear();
 		site.getBindings().addAll(manual);
 		site.getBindings().addAll(automatic);
@@ -114,7 +130,7 @@ public class SiteRegistryImpl implements SiteRegistry {
 	}
 
 	@Override
-	public SourceBinding assign(String siteId, String providerId, String productId, String locationId) {
+	public synchronized SourceBinding assign(String siteId, String providerId, String productId, String locationId) {
 		requireNonNull(providerId, "providerId");
 		requireNonNull(productId, "productId");
 		requireNonNull(locationId, "locationId");
@@ -136,14 +152,34 @@ public class SiteRegistryImpl implements SiteRegistry {
 	}
 
 	@Override
-	public void deactivate(String siteId) {
+	public synchronized Site unassign(String siteId, String providerId, String productId) {
+		Site site = require(siteId);
+		boolean had = site.getBindings().removeIf(b -> b.getOrigin() == BindingOrigin.MANUAL
+				&& b.getProviderId().equals(providerId) && b.getProductId().equals(productId));
+		if (had) {
+			renumber(site);
+			repository.saveSite(site);
+		}
+		return site;
+	}
+
+	@Override
+	public synchronized Site rename(String siteId, String name) {
+		Site site = require(siteId);
+		site.setName(requireNonNull(name, "name"));
+		repository.saveSite(site);
+		return site;
+	}
+
+	@Override
+	public synchronized void deactivate(String siteId) {
 		Site site = require(siteId);
 		site.setActive(false);
 		repository.saveSite(site);
 	}
 
 	@Override
-	public void remove(String siteId) {
+	public synchronized void remove(String siteId) {
 		require(siteId);
 		repository.deleteSite(siteId);
 	}
@@ -154,10 +190,10 @@ public class SiteRegistryImpl implements SiteRegistry {
 		return repository.loadSite(requireNonNull(siteId, "siteId")).orElseThrow(() -> new UnknownSiteException(siteId));
 	}
 
-	private List<SourceBinding> resolveAutomatic(Site site) {
+	private List<SourceBinding> resolveAutomatic(Site site, int max) {
 		List<SourceBinding> result = new ArrayList<>();
 		for (SiteBindingResolver resolver : resolvers.get()) {
-			List<SourceBinding> bindings = resolver.resolve(site, settings.maxStationBindings());
+			List<SourceBinding> bindings = resolver.resolve(site, max);
 			for (SourceBinding b : bindings) {
 				b.setOrigin(BindingOrigin.AUTOMATIC);
 				if (b.getResolvedAt() == null) {

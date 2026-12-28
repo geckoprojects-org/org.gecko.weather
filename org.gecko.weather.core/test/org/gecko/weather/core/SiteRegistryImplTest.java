@@ -166,4 +166,39 @@ class SiteRegistryImplTest {
 		assertThatThrownBy(() -> registry.deactivate("home")).isInstanceOf(UnknownSiteException.class);
 	}
 
+	@Test
+	void aProposalIsRankedAndRegistersNothing() {
+		List<SourceBinding> near = registry.propose(SiteRegistration.of("", 51.05, 13.74), 2);
+
+		assertThat(near).filteredOn(StationBinding.class::isInstance).extracting(b -> ((StationBinding) b).getStation().getId())
+				.containsExactly("10488", "10487");
+		assertThat(registry.list()).isEmpty();
+	}
+
+	@Test
+	void unassignMakesTheNearestStationTheFirstAgain() {
+		registry.register(SiteRegistration.of("Home roof", 51.05, 13.74).withId("home"));
+		registry.assign("home", "dwd", "MOSMIX_L", "10385");
+		assertThat(SiteRegistryImpl.stationIds(registry.get("home").orElseThrow(), "dwd", "MOSMIX_L")).startsWith("10385");
+
+		registry.unassign("home", "dwd", "MOSMIX_L");
+
+		Site site = registry.get("home").orElseThrow();
+		assertThat(SiteRegistryImpl.stationIds(site, "dwd", "MOSMIX_L")).startsWith("10488");
+		assertThat(site.getBindings()).noneMatch(b -> b.getOrigin() == BindingOrigin.MANUAL);
+	}
+
+	@Test
+	void renameKeepsEverythingElse() {
+		Site before = registry.register(SiteRegistration.of("Home roof", 51.05, 13.74).withId("home"));
+
+		registry.rename("home", "Garden");
+
+		Site after = registry.get("home").orElseThrow();
+		assertThat(after.getName()).isEqualTo("Garden");
+		assertThat(after.getBindings()).hasSameSizeAs(before.getBindings());
+		assertThat(after.getPosition().getLatitude()).isEqualTo(51.05);
+		assertThatThrownBy(() -> registry.rename("nowhere", "x")).isInstanceOf(UnknownSiteException.class);
+	}
+
 }

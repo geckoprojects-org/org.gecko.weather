@@ -1,7 +1,8 @@
 # org.gecko.weather.runtime.server
 
 The weather server: DWD MOSMIX_L in, the remote service `SiteWeather` out, announced to a DDSR broker.
-It hands every caller the sites of the owner named in the verified token and no others
+It hands every caller the sites of the owner named in the verified token and no others, and lets people
+maintain theirs through `SiteAdministration`
 ([ADR-0017](../docs/adr/0017-portal-access-and-companion.md)). It runs on **SJRWS** (Jakarta REST 4)
 and needs **Java 25** at runtime; the bundles of this workspace stay on Java 21.
 
@@ -42,6 +43,7 @@ The **client secret** is a file named `weather_client_secret` in the folder give
   broker drops the server after 60 s, and the server's log says nothing about it.
 - An access: roles `service-consumer` and `weather-reader`, and the claim `portal_owner` fixed at the
   client.
+- A person: role `weather-user`, and the claim `portal_owner` with their id.
 - Client scopes `ddsr-broker` and `weather`, each bringing the audience of its name. The client asks
   for the one it needs.
 
@@ -63,6 +65,8 @@ jar; it has to be `0.1.0.202612281120` or later.
 
 ## Why it is configured like this
 
+- **A site from the environment comes back** within seconds when its owner removes it: the
+  configuration is the operator's word.
 - **404 instead of 401** under the server's own path means the broker has not taken the announcement:
   the service is offered only while it is announced.
 - **Jetty and the whiteboard** are configured here (`manage.http` off), not by the provider role.
@@ -79,7 +83,11 @@ access each, at the same broker.
 | Case | Result |
 | --- | --- |
 | no token, a broken one, an expired one, wrong audience, no `portal_owner` | 401 |
-| no role `weather-reader` | 403 |
+| no role `weather-reader`, or `weather-user` for `SiteAdministration` | 403 |
+| a new site | has its first forecast 1.6 s later |
+| rename or remove somebody else's site | the same answer as for an unknown one, nothing changed |
+| an eleventh site, no such station, a place without a station near | refused with the reason |
+| a removed site | nothing of it left on the disk |
 | each connection | its owner's site and no other, each dataset fetched once |
 | `portal_owner` as a parameter of the token request | ignored |
 | somebody else's site, an unknown one | the same answer (HTTP 500, "Unknown site") |

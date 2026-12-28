@@ -13,14 +13,11 @@
  */
 package org.gecko.weather.tenant;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
-import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.gecko.weather.api.SiteRegistry;
-import org.gecko.weather.api.UnknownSiteException;
 import org.gecko.weather.api.WeatherService;
 import org.gecko.weather.model.weather.Origin;
 import org.gecko.weather.model.weather.Site;
@@ -46,43 +43,31 @@ import org.osgi.service.component.annotations.Reference;
 		"ddsr.provider.name=gecko-weather" })
 public class SiteWeatherComponent implements SiteWeather {
 
-	private final Caller caller;
-	private final SiteRegistry registry;
+	private final OwnSites sites;
 	private final WeatherService weather;
 
 	@Activate
 	public SiteWeatherComponent(@Reference Caller caller, @Reference SiteRegistry registry, @Reference WeatherService weather) {
-		this.caller = caller;
-		this.registry = registry;
+		this.sites = new OwnSites(caller, registry);
 		this.weather = weather;
 	}
 
 	@Override
 	public List<Site> sites() {
-		String owner = caller.owner();
-		return registry.list().stream().filter(s -> s.isActive() && Owners.owns(owner, s))
-				.sorted(Comparator.comparing(Site::getId)).map(SiteWeatherComponent::handedOut).toList();
+		return sites.list().stream().map(OwnSites::handedOut).toList();
 	}
 
 	@Override
 	public List<SourceDataset> datasets(String siteId) {
-		return shown(own(siteId)).map(ShortForm::header).toList();
+		return shown(sites.get(siteId)).map(ShortForm::header).toList();
 	}
 
 	@Override
 	public SourceDataset dataset(String siteId, String providerId, String productId, String stationId) {
-		return shown(own(siteId))
+		return shown(sites.get(siteId))
 				.filter(d -> Objects.equals(providerId, d.getProviderId()) && Objects.equals(productId, d.getProductId())
 						&& Objects.equals(blankToNull(stationId), d.getStationId()))
 				.findFirst().map(ShortForm::shorten).orElse(null);
-	}
-
-	/** The caller's site. Somebody else's, an inactive one and none at all are the same. */
-	private Site own(String siteId) {
-		String owner = caller.owner();
-		return (siteId == null ? Stream.<Site>empty() : registry.get(siteId).stream())
-				.filter(s -> s.isActive() && Owners.owns(owner, s)).findFirst()
-				.orElseThrow(() -> new UnknownSiteException(siteId));
 	}
 
 	private Stream<SourceDataset> shown(Site site) {
@@ -97,13 +82,6 @@ public class SiteWeatherComponent implements SiteWeather {
 						&& Objects.equals(b.getProviderId(), dataset.getProviderId())
 						&& Objects.equals(b.getProductId(), dataset.getProductId())
 						&& dataset.getStationId().equals(s.getStation().getId()));
-	}
-
-	private static Site handedOut(Site site) {
-		Site copy = EcoreUtil.copy(site);
-		copy.getAttributes().removeKey(Owners.ATTRIBUTE);
-		copy.getBindings().removeIf(b -> b.getRank() != 0);
-		return copy;
 	}
 
 	private static String blankToNull(String text) {

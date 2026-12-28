@@ -43,6 +43,12 @@ public interface SiteRegistry {
 	 */
 	Site register(SiteRegistration registration);
 
+	/**
+	 * What a site there would be bound to, without registering anything: per product up to {@code max}
+	 * bindings, nearest first. Empty if no product covers the place, or none is present yet.
+	 */
+	List<SourceBinding> propose(SiteRegistration registration, int max);
+
 	Optional<Site> get(String siteId);
 
 	/** All registered sites, active and inactive. */
@@ -68,6 +74,21 @@ public interface SiteRegistry {
 	 *                                  unknown to it
 	 */
 	SourceBinding assign(String siteId, String providerId, String productId, String locationId);
+
+	/**
+	 * Takes a manual assignment back: the product's nearest location is rank 0 again. Does nothing if
+	 * there is none.
+	 *
+	 * @throws UnknownSiteException if no such site is registered
+	 */
+	Site unassign(String siteId, String providerId, String productId);
+
+	/**
+	 * Gives a site another name; id, position and data stay.
+	 *
+	 * @throws UnknownSiteException if no such site is registered
+	 */
+	Site rename(String siteId, String name);
 
 	/**
 	 * Marks a site inactive: ingest stops supplying it, stored data is kept.

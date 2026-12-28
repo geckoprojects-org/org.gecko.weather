@@ -13,5 +13,9 @@ Bundle-Description: Whose site is whose on the weather server. Serves SiteWeathe
 	jakarta.annotation-api;version=latest,\
 	org.osgi.service.component.annotations;version=latest
 
+# the tests run against the real registry and file repository
 -testpath: \
+	org.gecko.weather.core;version=snapshot;packages=*,\
+	org.gecko.weather.repository.file;version=snapshot,\
+	org.eclipse.emf.ecore.xmi;version=latest,\
 	assertj-core;version=latest
