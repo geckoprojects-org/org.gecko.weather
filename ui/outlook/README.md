@@ -44,6 +44,7 @@ type-check`, `npm run build`.
 | `src/view.weather/` — `WeatherPage`, `HourlyForecast`, `DayOverview`, `WeatherIcon`, `weather.ts` | `packages/view.weather`, registered under `XDP_VIEW` |
 | `src/contracts.ts` — `PvForecast` and its plain values | `@xdp/contracts`: a service id of its own, e.g. `XDP_PV_FORECAST` |
 | `src/pv.ddsr/` — `DdsrPvForecast`, `model.ts`, `SamplePvForecast` | `packages/pv.ddsr`, a tsm component like `weather.ddsr` |
+| `src/sites.ddsr/`, `src/view.sites/` — `SitesPage`, `StationChoice`, `sites.ts` | a data source and a view of their own, registered under `XDP_VIEW` |
 | `src/view.pv/` — `PvPage`, `PvChart`, `PvDays`, `PvScene`, `pv.ts`, `pv3d.ts` | `packages/view.pv`, registered under `XDP_VIEW` |
 | `src/emf.ts` — registering an ecore, reading values off an EObject | shared by both `.ddsr` packages, or one copy each |
 | `src/App.vue` — the tabs: weather, one per plant, a new plant | nothing — the xdp shell's navigation |
@@ -90,6 +91,16 @@ and `org.gecko.weather.pv/model/pv.ecore`, the files the Java side is generated 
 - Colours: the xdp series colours `--s2` (radiation, amber, in two steps for direct/diffuse) and
   `--s1` (precipitation, teal), plus a violet for temperature (`src/styles/weather.css`); the triple
   is validated for both schemes against colour-vision deficiency, all pairs.
+
+## The sites view (`?view=sites`)
+
+People keep their sites on the weather server here: add one by coordinates, take the nearest DWD
+station or fix one, rename, remove, ten at most. The tab shows only where the registry offers
+`SiteAdministration`, which a companion does not.
+
+The page passes no token; in the portal that is the gateway's job. To try it against a server that
+asks for one, the dev proxy sends what the environment holds: `DDSR_TOKEN` to the broker and
+`WEATHER_TOKEN` to the server. Everybody who reaches the dev server then acts as that person.
 
 ## The PV views (`?plant=<id>`)
 

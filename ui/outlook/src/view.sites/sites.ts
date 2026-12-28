@@ -1,0 +1,51 @@
+/*
+ * Copyright (c) 2026 Data In Motion and others.
+ * SPDX-License-Identifier: EPL-2.0
+ */
+/** What the sites view needs beside its service: reading coordinates, saying distances and refusals. */
+import { MAX_SITES, Refusal, type RefusalReason } from '../contracts.js'
+
+/**
+ * Coordinates as people paste them from a map: "51.05, 13.74", "51.05 13.74", with a decimal comma
+ * "51,05; 13,74" or "51,05 13,74", with or without a degree sign. Undefined when they are none.
+ */
+export function parsePlace(input: string): { latitude: number; longitude: number } | undefined {
+  const s = input.replace(/°/g, '').trim()
+  // two numbers with a dot, or whole ones, then a separator — else commas are decimal
+  const parts =
+    /^([+-]?\d+(?:\.\d+)?)\s*[,;\s]\s*([+-]?\d+(?:\.\d+)?)$/.exec(s) ??
+    /^([+-]?\d+,\d+)\s*(?:[;\s]|,\s)\s*([+-]?\d+,\d+)$/.exec(s)
+  if (!parts) return undefined
+  // "51,05" alone is one number with a decimal comma, not two whole ones
+  if (/^[+-]?\d+,\d+$/.test(s)) return undefined
+  const [latitude, longitude] = [parts[1], parts[2]].map((p) => Number(p.replace(',', '.')))
+  return Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 ? { latitude, longitude } : undefined
+}
+
+export function placeText(latitude: number, longitude: number): string {
+  return `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`
+}
+
+export function distanceText(meters: number | undefined): string {
+  if (meters === undefined) return ''
+  if (meters < 1000) return `${Math.round(meters)} m`
+  return `${(meters / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} km`
+}
+
+const TEXTS: Record<RefusalReason, string> = {
+  NAME: 'Bitte einen Namen mit 1 bis 100 Zeichen angeben.',
+  POSITION: 'Diese Koordinaten gibt es nicht.',
+  STATION: 'Diese Station gibt es nicht.',
+  NOT_COVERED: 'In der Nähe dieses Ortes hat der DWD keine Station.',
+  LIMIT: `Mehr als ${MAX_SITES} Standorte sind nicht möglich.`,
+  NOT_READY: 'Der Wetterserver lädt noch die Liste der Stationen. Bitte gleich noch einmal versuchen.',
+  UNKNOWN_SITE: 'Diesen Standort gibt es nicht mehr.',
+  SIGNED_OUT: 'Bitte neu anmelden.',
+  NOT_ALLOWED: 'Mit diesem Konto lassen sich keine Standorte pflegen.',
+}
+
+export function problemText(error: unknown): string {
+  if (error instanceof Refusal) return TEXTS[error.reason]
+  console.warn('sites: Aufruf fehlgeschlagen', error)
+  return 'Der Wetterserver ist gerade nicht erreichbar.'
+}

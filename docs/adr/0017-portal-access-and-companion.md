@@ -235,8 +235,8 @@ first household.
 **Step 2 is done** (2026-12-28, on a PC): a restart without the server keeps the last state, see the
 [companion's README](../../org.gecko.weather.runtime.companion/README.md).
 
-**The server's half of step 3 is done** (2026-12-28, on a PC): `SiteAdministration`, without its page and
-without removing an owner.
+**Step 3 is done but for removing an owner** (2026-12-28, on a PC): `SiteAdministration` and its page,
+the tab "Standorte" of `ui/outlook`. The page has run with a login of the trial, not with the portal's.
 
 **Settled by steps 0 and 1** (2026-12-28, one machine, a Keycloak and a broker of our own; results in
 the [server's README](../../org.gecko.weather.runtime.server/README.md)): the claim as owner, 401

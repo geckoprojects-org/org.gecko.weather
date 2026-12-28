@@ -12,6 +12,8 @@ import './styles/index.css'
 import App from './App.vue'
 import { DdsrPvForecast } from './pv.ddsr/DdsrPvForecast.js'
 import { SamplePvForecast } from './pv.ddsr/SamplePvForecast.js'
+import { DdsrSiteAdministration } from './sites.ddsr/DdsrSiteAdministration.js'
+import { SampleSiteAdministration } from './sites.ddsr/SampleSiteAdministration.js'
 import { DdsrWeatherOutlook } from './weather.ddsr/DdsrWeatherOutlook.js'
 import { SampleWeatherOutlook } from './weather.ddsr/SampleWeatherOutlook.js'
 
@@ -23,7 +25,8 @@ const brokerUrl = params.get('broker') ?? new URL('/ddsr/rest', window.location.
 const examples = params.has('examples')
 const outlook = examples ? new SampleWeatherOutlook() : new DdsrWeatherOutlook(brokerUrl)
 const pv = examples ? new SamplePvForecast() : new DdsrPvForecast(brokerUrl)
+const administration = examples ? new SampleSiteAdministration() : new DdsrSiteAdministration(brokerUrl)
 
 createApp({
-  render: () => h(App, { outlook, outlookFallback: new SampleWeatherOutlook(), pv, pvFallback: new SamplePvForecast() }),
+  render: () => h(App, { outlook, outlookFallback: new SampleWeatherOutlook(), pv, pvFallback: new SamplePvForecast(), administration }),
 }).mount('#app')

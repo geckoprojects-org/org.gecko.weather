@@ -152,6 +152,53 @@ export interface WeatherOutlook {
   outlook(siteId: string): Promise<OutlookSnapshot>
 }
 
+// --- Sites ---------------------------------------------------------------------------------------
+
+/** A DWD station near a place */
+export interface StationInfo {
+  id: string
+  name: string
+  distanceMeters?: number
+}
+
+/** A site of the person signed in */
+export interface OwnSite {
+  id: string
+  name: string
+  latitude: number
+  longitude: number
+  station?: StationInfo
+  /** true when the person chose the station, false when it is simply the nearest */
+  stationFixed: boolean
+}
+
+/** Why the server refuses something; UNKNOWN_SITE also stands for a site of somebody else */
+export type RefusalReason = 'NAME' | 'POSITION' | 'STATION' | 'NOT_COVERED' | 'LIMIT' | 'NOT_READY' | 'UNKNOWN_SITE' | 'SIGNED_OUT' | 'NOT_ALLOWED'
+
+export class Refusal extends Error {
+  constructor(readonly reason: RefusalReason) {
+    super(reason)
+  }
+}
+
+/** How many sites a person may have — SiteAdministration.MAX_SITES */
+export const MAX_SITES = 10
+
+/** The person's own sites on the weather server. Whose they are the server reads from the login. */
+export interface SiteAdministration {
+  origin(): string
+  readonly examples: boolean
+  /** False when the registry has no such service: a companion shows sites, it keeps none */
+  available(): Promise<boolean>
+  sites(): Promise<OwnSite[]>
+  propose(latitude: number, longitude: number, max: number): Promise<StationInfo[]>
+  /** An empty stationId means the nearest */
+  create(name: string, latitude: number, longitude: number, stationId: string): Promise<OwnSite>
+  rename(siteId: string, name: string): Promise<OwnSite>
+  assignStation(siteId: string, stationId: string): Promise<OwnSite>
+  remove(siteId: string): Promise<void>
+}
+
 // --- PV ------------------------------------------------------------------------------------------
 
 /** A PV plant with a profile */
