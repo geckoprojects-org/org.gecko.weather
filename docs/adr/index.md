@@ -37,6 +37,7 @@ One file per decision. Copy [0000-template.md](0000-template.md) to start a new 
 | [0014](0014-addon-extension-points.md) | Kernel exports extension points; solar, PV, meters **and the portal** are add-ons | Proposed | Three more baselined contracts; enricher ordering and recompute are the kernel's problem |
 | [0015](0015-repository-split.md) | Open workspace for weather, private workspace for the house's add-ons | Proposed | Two workspaces to keep aligned; private add-ons untestable in the open workspace |
 | [0016](0016-accounts-and-api-keys.md) | Keycloak for people, API keys of the owner's account for edges, expiry sealed into the key; accounts' data in PostgreSQL with coordinates and keys encrypted; edges read first, stations upload second | Proposed | A key is a bearer secret; two secrets to operate; encrypted coordinates cannot be queried |
+| [0017](0017-portal-access-and-companion.md) | Users and accesses belong to the IWOMS portal; the companion reads its owner's sites over DDSR, dataset by dataset | Proposed | No access without the portal's identity provider; a locked access reads on until its token expires |
 
 ## Decision dependencies
 
@@ -60,6 +61,7 @@ graph LR
     A8 --> A16["0016<br/>accounts, API keys"]
     A14 --> A16
     A4 --> A16
+    A16 --> A17["0017<br/>portal, companion"]
 ```
 
 `0009` and `0011` are the load-bearing ones: everything about accuracy follows from the site being the
