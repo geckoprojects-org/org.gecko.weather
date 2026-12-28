@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-28
-- **Deciders:** sign-off pending; the four points under "Decided" are Mark Hoffmann's, 2026-12-28
+- **Deciders:** sign-off pending; the points under "Decided" are Mark Hoffmann's, 2026-12-28
 - **Supersedes:** — ; on approval it replaces the API key, the HTTP path and the account parts of
   [ADR-0016](0016-accounts-and-api-keys.md), which is still `Proposed` and is then revised in place
 
@@ -31,6 +31,11 @@ Words used here, because "portal" meant something else before:
 3. The companion has a **default connection** set up by the administrator for everybody, and
    connections of single users for themselves. Who has both sees the sites of both, duplicates once.
 4. The remote service hands out the sites of the access's owner and no others.
+5. The own station of a companion is seen by everybody on it.
+6. A user has at most **10 sites**.
+7. The companion shows a site's name, never the user of the weather server it comes from.
+8. The roles come with the app's package and are registered when it is installed; nobody creates them
+   by hand.
 
 What measuring added: a site's whole report is **14.3 MB** of XMI (one site, four datasets, 25,910
 values; 260 KB compressed on disk). The REST client of Fennec Services stops at 1 MB unless told
@@ -208,10 +213,6 @@ first household.
 
 ## Open points
 
-- **For Mark:** does the own station belong to one user of the companion or to everybody on it?
-  Proposal: everybody, like the default connection.
-- **For Mark:** how many sites may a user have? Proposal: 10.
-- **For Mark:** may a user name be shown on the companion next to a site ("from …")? Proposal: no.
 - **Portal:** the contract for removing an owner and the list of removals still to be done; whether
   Keycloak can put the user's id into `portal_owner` for people signed in (step 0).
 - **Certificate as access:** decided as wanted. Possible way: the companion shows it at Keycloak's token

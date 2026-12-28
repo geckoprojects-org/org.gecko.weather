@@ -23,6 +23,7 @@ and needs **Java 25** at runtime; the bundles of this workspace stay on Java 21.
 | `WEATHER_SITE_NAME`, `WEATHER_SITE_ELEVATION` | the id, unknown | |
 | `WEATHER_DATA` | `data/weather-server` | the repository's folder |
 | `WEATHER_HTTP_HOST`, `WEATHER_HTTP_PORT` | `127.0.0.1`, `19093` | what the server binds |
+| `WEATHER_CONTEXT_PATH` | `weather` | the path everything lies under, without a leading slash; `WEATHER_PUBLIC_URL` has to end with it |
 | `WEATHER_PUBLIC_URL` | `http://localhost:19093/weather` | what it announces; the address the caller dials |
 | `DDSR_BROKER_URL` | `http://localhost:18887/ddsr/rest` | the broker, for server and client |
 | `WEATHER_CLIENT_ID`, `WEATHER_TOKEN_URI` | *(empty)* | the account and where it gets tokens, for server and client |
@@ -61,6 +62,8 @@ jar; it has to be `0.1.0.202612281120` or later.
 
 ## Why it is configured like this
 
+- **404 instead of 401** under the server's own path means the broker has not taken the announcement:
+  the service is offered only while it is announced.
 - **Jetty and the whiteboard** are configured here (`manage.http` off), not by the provider role.
 - **`import.policy` is `manual`**: the server needs nothing from the network. Otherwise it would look
   for its own internals at the broker and import what is announced there under their names.

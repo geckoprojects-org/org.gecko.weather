@@ -32,7 +32,7 @@
 	"org.apache.felix.http~weatherServer": {
 		"org.apache.felix.http.host": "$[env:WEATHER_HTTP_HOST;default=127.0.0.1]",
 		"org.osgi.service.http.port": "$[env:WEATHER_HTTP_PORT;default=19093]",
-		"org.apache.felix.http.context_path": "weather",
+		"org.apache.felix.http.context_path": "$[env:WEATHER_CONTEXT_PATH;default=weather]",
 		"org.apache.felix.http.name": "Gecko Weather Server",
 		"org.apache.felix.http.runtime.init.id": "weatherServerHttp"
 	},
@@ -46,7 +46,7 @@
 		"broker.url": "$[env:DDSR_BROKER_URL;default=http://localhost:18887/ddsr/rest]",
 		"manage.http": false,
 		"http.id": "weatherServerHttp",
-		"context.path": "weather",
+		"context.path": "$[env:WEATHER_CONTEXT_PATH;default=weather]",
 		"public.url": "$[env:WEATHER_PUBLIC_URL;default=http://localhost:19093/weather]",
 		"registry.name": "gecko-weather",
 		"import.policy": "manual",
