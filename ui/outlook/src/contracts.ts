@@ -129,6 +129,8 @@ export interface OutlookSnapshot {
   longitude?: number
   timeZone: string
   generatedAt?: Date
+  /** when the forecast was fetched from the DWD; stands still while nothing newer arrives */
+  fetchedAt?: Date
   hours: HourValue[]
   /** today, mainly for its sun events and UV maximum; temperatures only cover the hours still known */
   today?: DayValue

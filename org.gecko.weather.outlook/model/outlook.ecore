@@ -34,6 +34,11 @@
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="longitude" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDouble"/>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="timeZone" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="generatedAt" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDate"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="fetchedAt" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDate">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="When the forecast shown here was fetched from its source, the DWD. It stands still while nothing newer arrives, wherever on the way it is held up. Absent without a forecast."/>
+      </eAnnotations>
+    </eStructuralFeatures>
     <eStructuralFeatures xsi:type="ecore:EReference" name="hours" upperBound="-1" eType="#//HourOutlook" containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="today" eType="#//DayOutlook" containment="true">
       <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">

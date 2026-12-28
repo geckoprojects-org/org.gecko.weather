@@ -72,6 +72,6 @@ It took about 350 MB of memory with `-Xmx256m`. Not tested: a Pi, HTTPS with an 
 
 ## Not there yet
 
-- The page does not say how old the data is: its "Stand" is the time of reading. The issue of the
-  forecast is in its list of sources. Nor does it say that an access was refused; the log does.
+- The page says when the forecast was fetched from the DWD, and in red when none newer has come for
+  nine hours. It does not say why: that an access was refused is in the log only.
 - Connections of single users, duplicates, the own station (steps 4 and 5 of the ADR).

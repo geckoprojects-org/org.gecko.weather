@@ -9,7 +9,7 @@ import { parseDate, registerOutlookPackage, rootOf, toSites, toSnapshot } from '
 /** An answer as Java EMF writes it: EDate with a colon-less offset, unset values absent */
 const OUTLOOK = `<?xml version="1.0" encoding="UTF-8"?>
 <outlook:Outlook xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:outlook="https://geckoprojects.org/weather/outlook/1.0"
-    siteId="home" siteName="Home roof" latitude="51.05" longitude="13.74" timeZone="Europe/Berlin" generatedAt="2026-10-04T06:40:00.000+0000">
+    siteId="home" siteName="Home roof" latitude="51.05" longitude="13.74" timeZone="Europe/Berlin" generatedAt="2026-10-04T06:40:00.000+0000" fetchedAt="2026-10-04T04:12:00.000+0000">
   <hours time="2026-10-04T06:00:00.000+0000" temperature="6.0" cloudCover="1006.0" precipitation="0.7" precipitationProbability="70.0" windSpeed="3.0" windDirection="270.0" globalRadiation="77.0" directRadiation="70.0" diffuseRadiation="7.0" sunAzimuth="96.0" weatherCode="61" daylight="true"/>
   <hours time="2026-10-04T07:00:00.000+0000"/>
   <today date="2026-10-04" uvIndexMax="2.0" sunrise="2026-10-04T05:15:00.000+0000" sunset="2026-10-04T16:45:00.000+0000" solarNoon="2026-10-04T11:00:00.000+0000"/>
@@ -42,6 +42,7 @@ describe('outlook model', () => {
     expect(o.siteName).toBe('Home roof')
     expect(o.timeZone).toBe('Europe/Berlin')
     expect(o.generatedAt?.toISOString()).toBe('2026-10-04T06:40:00.000Z')
+    expect(o.fetchedAt?.toISOString()).toBe('2026-10-04T04:12:00.000Z')
     expect(o.hours).toHaveLength(2)
     const first = o.hours[0]
     expect(first.time.toISOString()).toBe('2026-10-04T06:00:00.000Z')

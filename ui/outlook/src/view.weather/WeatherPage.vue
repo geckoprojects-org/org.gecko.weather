@@ -10,7 +10,7 @@ import type { OutlookSnapshot, SiteInfo, WeatherOutlook } from '../contracts.js'
 import DayOverview from './DayOverview.vue'
 import HourlyForecast from './HourlyForecast.vue'
 import SourceChip from './SourceChip.vue'
-import { ago, clock, clockSeconds, compass, degrees, fixed1, hourLabel, kmh, whole } from './weather.js'
+import { ago, clock, clockSeconds, compass, degrees, fixed1, forecastOverdue, hourLabel, kmh, whole } from './weather.js'
 
 /** The page reads itself anew this often while it is visible — the station reports every minute */
 const REFRESH_MS = 60_000
@@ -114,6 +114,9 @@ const forecastProviders = computed(() => {
   return [...seen.values()]
 })
 
+/** Nothing newer has arrived for longer than the DWD takes between two issues */
+const overdue = computed(() => forecastOverdue(snapshot.value?.fetchedAt, snapshot.value?.generatedAt))
+
 function issued(d: Date | undefined): string {
   if (!d) return ''
   return new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: timeZone.value }).format(d)
@@ -134,11 +137,16 @@ function issued(d: Date | undefined): string {
           <option v-for="s in sites" :key="s.id" :value="s.id">{{ s.name }}</option>
         </select>
       </label>
-      <span class="stamp">Stand {{ generated }}</span>
+      <span class="stamp">
+        <template v-if="snapshot?.fetchedAt">Vorhersage geholt {{ issued(snapshot.fetchedAt) }} · </template>gelesen {{ generated }}
+      </span>
       <button class="btn small" type="button" :disabled="state === 'loading'" @click="load()">Neu lesen</button>
     </div>
 
     <p v-if="state === 'error'" class="problem" role="alert">{{ error }}</p>
+    <p v-if="overdue" class="problem" role="status">
+      Diese Vorhersage ist alt: Es kommt seit {{ issued(snapshot?.fetchedAt) }} keine neuere an.
+    </p>
 
     <div :class="{ refreshing: state === 'loading' && snapshot }">
       <template v-if="snapshot">

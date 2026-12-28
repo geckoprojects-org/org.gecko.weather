@@ -58,6 +58,8 @@ and `org.gecko.weather.pv/model/pv.ecore`, the files the Java side is generated 
 
 ## What the page shows
 
+- **How old the forecast is**: when it was fetched from the DWD, beside the time the page was read;
+  after nine hours without a newer one (MOSMIX_L comes every six) a red line says so.
 - **Today** in one line above the hours: sunrise, sunset, day length, UV maximum and when it is reached.
 - **Look-back**, six hours by default (`WEATHER_OUTLOOK_PAST_HOURS`): the columns start before
   now, showing what was forecast for those hours, and the meteogram draws the own station's

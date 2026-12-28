@@ -310,8 +310,8 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	@Override
-	public EReference getOutlook_Hours() {
-		return (EReference)outlookEClass.getEStructuralFeatures().get(6);
+	public EAttribute getOutlook_FetchedAt() {
+		return (EAttribute)outlookEClass.getEStructuralFeatures().get(6);
 	}
 
 	/**
@@ -320,7 +320,7 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	@Override
-	public EReference getOutlook_Today() {
+	public EReference getOutlook_Hours() {
 		return (EReference)outlookEClass.getEStructuralFeatures().get(7);
 	}
 
@@ -330,7 +330,7 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	@Override
-	public EReference getOutlook_Days() {
+	public EReference getOutlook_Today() {
 		return (EReference)outlookEClass.getEStructuralFeatures().get(8);
 	}
 
@@ -340,7 +340,7 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	@Override
-	public EReference getOutlook_Sources() {
+	public EReference getOutlook_Days() {
 		return (EReference)outlookEClass.getEStructuralFeatures().get(9);
 	}
 
@@ -350,7 +350,7 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	@Override
-	public EReference getOutlook_Measured() {
+	public EReference getOutlook_Sources() {
 		return (EReference)outlookEClass.getEStructuralFeatures().get(10);
 	}
 
@@ -360,8 +360,18 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	@Override
-	public EReference getOutlook_Observation() {
+	public EReference getOutlook_Measured() {
 		return (EReference)outlookEClass.getEStructuralFeatures().get(11);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EReference getOutlook_Observation() {
+		return (EReference)outlookEClass.getEStructuralFeatures().get(12);
 	}
 
 	/**
@@ -1050,6 +1060,7 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		createEAttribute(outlookEClass, OUTLOOK__LONGITUDE);
 		createEAttribute(outlookEClass, OUTLOOK__TIME_ZONE);
 		createEAttribute(outlookEClass, OUTLOOK__GENERATED_AT);
+		createEAttribute(outlookEClass, OUTLOOK__FETCHED_AT);
 		createEReference(outlookEClass, OUTLOOK__HOURS);
 		createEReference(outlookEClass, OUTLOOK__TODAY);
 		createEReference(outlookEClass, OUTLOOK__DAYS);
@@ -1174,6 +1185,7 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		initEAttribute(getOutlook_Longitude(), ecorePackage.getEDouble(), "longitude", null, 0, 1, Outlook.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEAttribute(getOutlook_TimeZone(), ecorePackage.getEString(), "timeZone", null, 0, 1, Outlook.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEAttribute(getOutlook_GeneratedAt(), ecorePackage.getEDate(), "generatedAt", null, 0, 1, Outlook.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getOutlook_FetchedAt(), ecorePackage.getEDate(), "fetchedAt", null, 0, 1, Outlook.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEReference(getOutlook_Hours(), this.getHourOutlook(), null, "hours", null, 0, -1, Outlook.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_COMPOSITE, !IS_RESOLVE_PROXIES, !IS_UNSETTABLE, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEReference(getOutlook_Today(), this.getDayOutlook(), null, "today", null, 0, 1, Outlook.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_COMPOSITE, !IS_RESOLVE_PROXIES, !IS_UNSETTABLE, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEReference(getOutlook_Days(), this.getDayOutlook(), null, "days", null, 0, -1, Outlook.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_COMPOSITE, !IS_RESOLVE_PROXIES, !IS_UNSETTABLE, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);

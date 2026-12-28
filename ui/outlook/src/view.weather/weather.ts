@@ -161,6 +161,11 @@ export function ago(d: Date | undefined, now: Date = new Date()): string {
   return `vor ${Math.round(h / 24)} Tagen`
 }
 
+/** The DWD issues MOSMIX_L every six hours; nine without a newer one means something is held up */
+export function forecastOverdue(fetchedAt: Date | undefined, now: Date = new Date()): boolean {
+  return !!fetchedAt && now.getTime() - fetchedAt.getTime() > 9 * 3_600_000
+}
+
 /** "16:45:12" — for the stamp that moves every minute */
 export function clockSeconds(d: Date | undefined, timeZone: string): string {
   if (!d || Number.isNaN(d.getTime())) return '–'

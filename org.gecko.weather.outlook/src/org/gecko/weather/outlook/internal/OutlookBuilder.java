@@ -129,6 +129,7 @@ public final class OutlookBuilder {
 			return outlook;
 		}
 		Sources s = new Sources(site, report.get());
+		s.fetchedAt().map(Date::from).ifPresent(outlook::setFetchedAt);
 		Instant current = now.truncatedTo(ChronoUnit.HOURS);
 		Instant start = current.minus(HOUR.multipliedBy(pastHours));
 		for (int h = 0; h < pastHours + hours; h++) {
@@ -290,6 +291,11 @@ public final class OutlookBuilder {
 			index(mosmix, mosmixIndex);
 			index(icon, iconIndex);
 			index(solar, solarIndex);
+		}
+
+		/** When MOSMIX was fetched, on which every hour and day rests; ICON-D2 only without it. */
+		Optional<Instant> fetchedAt() {
+			return Optional.ofNullable(mosmix != null ? mosmix : icon).map(SourceDataset::getRetrievedAt);
 		}
 
 		/** MOSMIX of the station bound at rank 0, else the first MOSMIX dataset. */

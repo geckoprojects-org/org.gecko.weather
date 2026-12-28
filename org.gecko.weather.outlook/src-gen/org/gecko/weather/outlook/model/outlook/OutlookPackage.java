@@ -42,7 +42,7 @@ import org.osgi.annotation.versioning.ProviderType;
  * @generated
  */
 @ProviderType
-@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:6fe32f0fec7f647118f8586a6fad5893b1779acb92f39ff7a7f5d564728279e9", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
+@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:e376ddc2e12d0e846785bf0584728a46cc3129785e0ed0976796920c03ea707c", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
 public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	/**
 	 * The package name.
@@ -251,13 +251,22 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	int OUTLOOK__GENERATED_AT = 5;
 
 	/**
+	 * The feature id for the '<em><b>Fetched At</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int OUTLOOK__FETCHED_AT = 6;
+
+	/**
 	 * The feature id for the '<em><b>Hours</b></em>' containment reference list.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
 	 * @generated
 	 * @ordered
 	 */
-	int OUTLOOK__HOURS = 6;
+	int OUTLOOK__HOURS = 7;
 
 	/**
 	 * The feature id for the '<em><b>Today</b></em>' containment reference.
@@ -266,7 +275,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 * @ordered
 	 */
-	int OUTLOOK__TODAY = 7;
+	int OUTLOOK__TODAY = 8;
 
 	/**
 	 * The feature id for the '<em><b>Days</b></em>' containment reference list.
@@ -275,7 +284,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 * @ordered
 	 */
-	int OUTLOOK__DAYS = 8;
+	int OUTLOOK__DAYS = 9;
 
 	/**
 	 * The feature id for the '<em><b>Sources</b></em>' containment reference list.
@@ -284,7 +293,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 * @ordered
 	 */
-	int OUTLOOK__SOURCES = 9;
+	int OUTLOOK__SOURCES = 10;
 
 	/**
 	 * The feature id for the '<em><b>Measured</b></em>' containment reference list.
@@ -293,7 +302,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 * @ordered
 	 */
-	int OUTLOOK__MEASURED = 10;
+	int OUTLOOK__MEASURED = 11;
 
 	/**
 	 * The feature id for the '<em><b>Observation</b></em>' containment reference.
@@ -302,7 +311,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 * @ordered
 	 */
-	int OUTLOOK__OBSERVATION = 11;
+	int OUTLOOK__OBSERVATION = 12;
 
 	/**
 	 * The number of structural features of the '<em>Outlook</em>' class.
@@ -311,7 +320,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 * @ordered
 	 */
-	int OUTLOOK_FEATURE_COUNT = 12;
+	int OUTLOOK_FEATURE_COUNT = 13;
 
 	/**
 	 * The number of operations of the '<em>Outlook</em>' class.
@@ -1155,6 +1164,17 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 */
 	EAttribute getOutlook_GeneratedAt();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.Outlook#getFetchedAt <em>Fetched At</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Fetched At</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.Outlook#getFetchedAt()
+	 * @see #getOutlook()
+	 * @generated
+	 */
+	EAttribute getOutlook_FetchedAt();
 
 	/**
 	 * Returns the meta object for the containment reference list '{@link org.gecko.weather.outlook.model.outlook.Outlook#getHours <em>Hours</em>}'.
@@ -2069,6 +2089,14 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 		 * @generated
 		 */
 		EAttribute OUTLOOK__GENERATED_AT = eINSTANCE.getOutlook_GeneratedAt();
+
+		/**
+		 * The meta object literal for the '<em><b>Fetched At</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute OUTLOOK__FETCHED_AT = eINSTANCE.getOutlook_FetchedAt();
 
 		/**
 		 * The meta object literal for the '<em><b>Hours</b></em>' containment reference list feature.

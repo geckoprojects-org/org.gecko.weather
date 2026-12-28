@@ -118,6 +118,7 @@ export function toSnapshot(outlook: EObject): OutlookSnapshot {
     longitude: num(outlook, 'longitude'),
     timeZone: text(outlook, 'timeZone') ?? 'UTC',
     generatedAt: date(outlook, 'generatedAt'),
+    fetchedAt: date(outlook, 'fetchedAt'),
     hours: many(outlook, 'hours').map(toHour),
     today: today ? toDay(today) : undefined,
     days: many(outlook, 'days').map(toDay),

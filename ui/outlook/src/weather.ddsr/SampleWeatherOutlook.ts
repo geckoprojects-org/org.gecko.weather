@@ -39,6 +39,7 @@ export class SampleWeatherOutlook implements WeatherOutlook {
       siteId: SITE.id,
       siteName: SITE.name,
       generatedAt: this.now(),
+      fetchedAt: new Date(this.now().getTime() - 2 * HOUR),
       hours: [...past, ...hours.slice(0, 24)],
       measured: measured(this.now(), start - PAST_HOURS * HOUR),
       today,

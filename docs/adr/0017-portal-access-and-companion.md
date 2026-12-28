@@ -222,7 +222,8 @@ first household.
   and whether Fennec Services can show one there. The first step uses id and secret.
 - **Moving the first page** onto the portal's login: the web app exists as a prototype only.
 - **The 100 m** for duplicates is a guess.
-- **The age of the data on the page**, and that an access was refused: `Outlook` has no field for either.
+- **That an access was refused** is in the log only; the page shows no more than the age of the forecast
+  (`Outlook.fetchedAt`).
 
 **Step 2 is done** (2026-12-28, on a PC): a restart without the server keeps the last state, see the
 [companion's README](../../org.gecko.weather.runtime.companion/README.md).

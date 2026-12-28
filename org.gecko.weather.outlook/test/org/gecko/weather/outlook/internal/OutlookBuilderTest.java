@@ -90,6 +90,19 @@ class OutlookBuilderTest {
 	}
 
 	@Test
+	void fetchedAtIsTheTimeOfTheForecastThatIsShown() {
+		Instant shown = NOW.minus(Duration.ofHours(30));
+		report.getDatasets().get(0).setRetrievedAt(NOW);
+		report.getDatasets().get(1).setRetrievedAt(shown);
+		report.getDatasets().get(2).setRetrievedAt(NOW);
+		OutlookBuilder builder = new OutlookBuilder(24, 2);
+
+		assertThat(builder.build(site, Optional.of(report), BERLIN, NOW).getFetchedAt())
+				.as("station 10487, not the other one and not ICON-D2").isEqualTo(Date.from(shown));
+		assertThat(builder.build(site, Optional.empty(), BERLIN, NOW).getFetchedAt()).isNull();
+	}
+
+	@Test
 	void hoursPickTheRank0StationIconWhereItCoversAndPeriodValuesOfTheHourAhead() {
 		Outlook o = new OutlookBuilder(24, 2).build(site, Optional.of(report), BERLIN, NOW);
 

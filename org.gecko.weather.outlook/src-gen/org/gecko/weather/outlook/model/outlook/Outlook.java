@@ -40,6 +40,7 @@ import org.osgi.annotation.versioning.ProviderType;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Outlook#getLongitude <em>Longitude</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Outlook#getTimeZone <em>Time Zone</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Outlook#getGeneratedAt <em>Generated At</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.Outlook#getFetchedAt <em>Fetched At</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Outlook#getHours <em>Hours</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Outlook#getToday <em>Today</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Outlook#getDays <em>Days</em>}</li>
@@ -185,6 +186,31 @@ public interface Outlook extends EObject {
 	 * @generated
 	 */
 	void setGeneratedAt(Date value);
+
+	/**
+	 * Returns the value of the '<em><b>Fetched At</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * <!-- begin-model-doc -->
+	 * When the forecast shown here was fetched from its source, the DWD. It stands still while nothing newer arrives, wherever on the way it is held up. Absent without a forecast.
+	 * <!-- end-model-doc -->
+	 * @return the value of the '<em>Fetched At</em>' attribute.
+	 * @see #setFetchedAt(Date)
+	 * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getOutlook_FetchedAt()
+	 * @model
+	 * @generated
+	 */
+	Date getFetchedAt();
+
+	/**
+	 * Sets the value of the '{@link org.gecko.weather.outlook.model.outlook.Outlook#getFetchedAt <em>Fetched At</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @param value the new value of the '<em>Fetched At</em>' attribute.
+	 * @see #getFetchedAt()
+	 * @generated
+	 */
+	void setFetchedAt(Date value);
 
 	/**
 	 * Returns the value of the '<em><b>Hours</b></em>' containment reference list.

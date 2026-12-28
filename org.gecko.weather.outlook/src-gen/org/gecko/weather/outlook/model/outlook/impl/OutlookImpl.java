@@ -52,6 +52,7 @@ import org.gecko.weather.outlook.model.outlook.SourceNote;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.OutlookImpl#getLongitude <em>Longitude</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.OutlookImpl#getTimeZone <em>Time Zone</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.OutlookImpl#getGeneratedAt <em>Generated At</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.OutlookImpl#getFetchedAt <em>Fetched At</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.OutlookImpl#getHours <em>Hours</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.OutlookImpl#getToday <em>Today</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.OutlookImpl#getDays <em>Days</em>}</li>
@@ -182,6 +183,26 @@ public class OutlookImpl extends MinimalEObjectImpl.Container implements Outlook
 	 * @ordered
 	 */
 	protected Date generatedAt = GENERATED_AT_EDEFAULT;
+
+	/**
+	 * The default value of the '{@link #getFetchedAt() <em>Fetched At</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getFetchedAt()
+	 * @generated
+	 * @ordered
+	 */
+	protected static final Date FETCHED_AT_EDEFAULT = null;
+
+	/**
+	 * The cached value of the '{@link #getFetchedAt() <em>Fetched At</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getFetchedAt()
+	 * @generated
+	 * @ordered
+	 */
+	protected Date fetchedAt = FETCHED_AT_EDEFAULT;
 
 	/**
 	 * The cached value of the '{@link #getHours() <em>Hours</em>}' containment reference list.
@@ -406,6 +427,29 @@ public class OutlookImpl extends MinimalEObjectImpl.Container implements Outlook
 	 * @generated
 	 */
 	@Override
+	public Date getFetchedAt() {
+		return fetchedAt;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public void setFetchedAt(Date newFetchedAt) {
+		Date oldFetchedAt = fetchedAt;
+		fetchedAt = newFetchedAt;
+		if (eNotificationRequired())
+			eNotify(new ENotificationImpl(this, Notification.SET, OutlookPackage.OUTLOOK__FETCHED_AT, oldFetchedAt, fetchedAt));
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public EList<HourOutlook> getHours() {
 		if (hours == null) {
 			hours = new EObjectContainmentEList<HourOutlook>(HourOutlook.class, this, OutlookPackage.OUTLOOK__HOURS);
@@ -586,6 +630,8 @@ public class OutlookImpl extends MinimalEObjectImpl.Container implements Outlook
 				return getTimeZone();
 			case OutlookPackage.OUTLOOK__GENERATED_AT:
 				return getGeneratedAt();
+			case OutlookPackage.OUTLOOK__FETCHED_AT:
+				return getFetchedAt();
 			case OutlookPackage.OUTLOOK__HOURS:
 				return getHours();
 			case OutlookPackage.OUTLOOK__TODAY:
@@ -628,6 +674,9 @@ public class OutlookImpl extends MinimalEObjectImpl.Container implements Outlook
 				return;
 			case OutlookPackage.OUTLOOK__GENERATED_AT:
 				setGeneratedAt((Date)newValue);
+				return;
+			case OutlookPackage.OUTLOOK__FETCHED_AT:
+				setFetchedAt((Date)newValue);
 				return;
 			case OutlookPackage.OUTLOOK__HOURS:
 				getHours().clear();
@@ -681,6 +730,9 @@ public class OutlookImpl extends MinimalEObjectImpl.Container implements Outlook
 			case OutlookPackage.OUTLOOK__GENERATED_AT:
 				setGeneratedAt(GENERATED_AT_EDEFAULT);
 				return;
+			case OutlookPackage.OUTLOOK__FETCHED_AT:
+				setFetchedAt(FETCHED_AT_EDEFAULT);
+				return;
 			case OutlookPackage.OUTLOOK__HOURS:
 				getHours().clear();
 				return;
@@ -723,6 +775,8 @@ public class OutlookImpl extends MinimalEObjectImpl.Container implements Outlook
 				return TIME_ZONE_EDEFAULT == null ? timeZone != null : !TIME_ZONE_EDEFAULT.equals(timeZone);
 			case OutlookPackage.OUTLOOK__GENERATED_AT:
 				return GENERATED_AT_EDEFAULT == null ? generatedAt != null : !GENERATED_AT_EDEFAULT.equals(generatedAt);
+			case OutlookPackage.OUTLOOK__FETCHED_AT:
+				return FETCHED_AT_EDEFAULT == null ? fetchedAt != null : !FETCHED_AT_EDEFAULT.equals(fetchedAt);
 			case OutlookPackage.OUTLOOK__HOURS:
 				return hours != null && !hours.isEmpty();
 			case OutlookPackage.OUTLOOK__TODAY:
@@ -761,6 +815,8 @@ public class OutlookImpl extends MinimalEObjectImpl.Container implements Outlook
 		result.append(timeZone);
 		result.append(", generatedAt: ");
 		result.append(generatedAt);
+		result.append(", fetchedAt: ");
+		result.append(fetchedAt);
 		result.append(')');
 		return result.toString();
 	}

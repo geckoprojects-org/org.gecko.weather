@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { SampleWeatherOutlook } from '../src/weather.ddsr/SampleWeatherOutlook.js'
-import { ago, compass, dayLabel, degrees, hourLabel, kmh, niceRange, skyOf, sourceKind, sourceLabel } from '../src/view.weather/weather.js'
+import { ago, compass, dayLabel, degrees, forecastOverdue, hourLabel, kmh, niceRange, skyOf, sourceKind, sourceLabel } from '../src/view.weather/weather.js'
 
 describe('weather view helpers', () => {
   it('names the source behind a provider', () => {
@@ -24,6 +24,9 @@ describe('weather view helpers', () => {
     expect(ago(new Date('2026-10-22T11:30:00Z'), now)).toBe('vor 3 h')
     expect(ago(new Date('2026-10-19T14:30:00Z'), now)).toBe('vor 3 Tagen')
     expect(ago(undefined, now)).toBe('–')
+    expect(forecastOverdue(new Date('2026-10-22T06:30:00Z'), now)).toBe(false)
+    expect(forecastOverdue(new Date('2026-10-22T05:29:00Z'), now)).toBe(true)
+    expect(forecastOverdue(undefined, now)).toBe(false)
   })
 
   it('the examples carry an observation from a station', async () => {
