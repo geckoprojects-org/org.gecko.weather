@@ -16,6 +16,7 @@ package org.gecko.weather.sites;
 import java.util.List;
 
 import org.gecko.weather.api.UnknownSiteException;
+import org.gecko.weather.model.weather.GeoPosition;
 import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.model.weather.StationBinding;
 import org.osgi.annotation.versioning.ProviderType;
@@ -26,6 +27,9 @@ import jakarta.annotation.security.RolesAllowed;
  * What a person maintains on the weather server: their own sites. As with {@link SiteWeather}, whose
  * they are comes from the verified token and is no parameter, and a site of somebody else gets the
  * same answer as none.
+ * <p>
+ * Places are handed over as model objects, because those travel in the body of a request. Plain
+ * arguments travel in its address, which gateways and proxies like to log.
  * <p>
  * A site does not move: its history belongs to the place. Other coordinates are another site.
  *
@@ -46,19 +50,20 @@ public interface SiteAdministration {
 	List<Site> sites();
 
 	/**
-	 * Stations near these coordinates with their distance, nearest first. Registers nothing.
+	 * Stations near this place with their distance, nearest first. Registers nothing.
 	 *
 	 * @param max at most this many, ten at the most
 	 * @return empty if none is near enough
 	 */
-	List<StationBinding> propose(double latitude, double longitude, int max) throws SiteRefusedException;
+	List<StationBinding> propose(GeoPosition place, int max) throws SiteRefusedException;
 
 	/**
 	 * Registers a site. Its first forecast is there shortly after, not yet when this returns.
 	 *
-	 * @param stationId one of any station of the product; empty for the nearest
+	 * @param wanted    its name and position; everything else in it is ignored
+	 * @param stationId any station of the product; empty for the nearest
 	 */
-	Site create(String name, double latitude, double longitude, String stationId) throws SiteRefusedException;
+	Site create(Site wanted, String stationId) throws SiteRefusedException;
 
 	Site rename(String siteId, String name) throws UnknownSiteException, SiteRefusedException;
 

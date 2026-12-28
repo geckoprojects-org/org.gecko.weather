@@ -77,15 +77,15 @@ class SiteAdministrationComponentTest {
 
 	@Test
 	void proposalsAreTheNearestStationsAndRegisterNothing() {
-		assertThat(service.propose(51.05, 13.74, 5)).extracting(b -> b.getStation().getId()).containsExactly("near", "next");
-		assertThat(service.propose(51.05, 13.74, 0)).hasSize(1);
-		assertThat(service.propose(-40, 0, 5)).isEmpty();
+		assertThat(service.propose(place(51.05, 13.74), 5)).extracting(b -> b.getStation().getId()).containsExactly("near", "next");
+		assertThat(service.propose(place(51.05, 13.74), 0)).hasSize(1);
+		assertThat(service.propose(place(-40, 0), 5)).isEmpty();
 		assertThat(registry.list()).isEmpty();
 	}
 
 	@Test
 	void aNewSiteBelongsToTheCallerAndIsFetchedAtOnce() {
-		Site home = service.create("  Home ", 51.05, 13.74, "");
+		Site home = service.create(wanted("  Home ", 51.05, 13.74), "");
 
 		assertThat(home.getName()).isEqualTo("Home");
 		assertThat(station(home)).isEqualTo("near");
@@ -98,8 +98,25 @@ class SiteAdministrationComponentTest {
 	}
 
 	@Test
+	void nothingButNameAndPositionIsTakenFromTheCaller() {
+		String others = service.create(wanted("Home", 51.05, 13.74), "").getId();
+		owner = "bert";
+		Site wanted = wanted("Mine", 51.05, 13.74);
+		wanted.setId(others);
+		wanted.setActive(false);
+		wanted.getAttributes().put(Owners.ATTRIBUTE, "anna");
+
+		Site created = service.create(wanted, "");
+
+		assertThat(created.getId()).isNotEqualTo(others);
+		assertThat(service.sites()).extracting(Site::getName).containsExactly("Mine");
+		owner = "anna";
+		assertThat(service.sites()).extracting(Site::getName).containsExactly("Home");
+	}
+
+	@Test
 	void theStationIsFixedAndGivenBackToTheNearest() {
-		Site home = service.create("Home", 51.05, 13.74, "next");
+		Site home = service.create(wanted("Home", 51.05, 13.74), "next");
 		assertThat(station(home)).isEqualTo("next");
 		assertThat(station(service.assignStation(home.getId(), null))).isEqualTo("near");
 		assertThat(station(service.assignStation(home.getId(), "far"))).as("chosen by hand, however far").isEqualTo("far");
@@ -109,17 +126,22 @@ class SiteAdministrationComponentTest {
 
 	@Test
 	void whatCannotBeIsRefusedAndLeavesNothing() {
-		refused("NAME", () -> service.create(" ", 51.05, 13.74, ""));
-		refused("NAME", () -> service.create(null, 51.05, 13.74, ""));
-		refused("NAME", () -> service.create("x".repeat(101), 51.05, 13.74, ""));
-		refused("NAME", () -> service.create("a\nb", 51.05, 13.74, ""));
-		refused("POSITION", () -> service.create("Home", 91, 13.74, ""));
-		refused("POSITION", () -> service.create("Home", Double.NaN, 13.74, ""));
-		refused("POSITION", () -> service.propose(0, Double.POSITIVE_INFINITY, 3));
-		refused("STATION", () -> service.create("Home", 51.05, 13.74, "none"));
-		refused("NOT_COVERED", () -> service.create("Sea", -40, 0, ""));
+		refused("NAME", () -> service.create(wanted(" ", 51.05, 13.74), ""));
+		refused("NAME", () -> service.create(wanted(null, 51.05, 13.74), ""));
+		refused("NAME", () -> service.create(wanted("x".repeat(101), 51.05, 13.74), ""));
+		refused("NAME", () -> service.create(wanted("a\nb", 51.05, 13.74), ""));
+		refused("POSITION", () -> service.create(wanted("Home", 91, 13.74), ""));
+		refused("POSITION", () -> service.create(wanted("Home", Double.NaN, 13.74), ""));
+		refused("POSITION", () -> service.propose(place(0, Double.POSITIVE_INFINITY), 3));
+		refused("POSITION", () -> service.propose(null, 3));
+		Site nowhere = F.createSite();
+		nowhere.setName("Home");
+		refused("POSITION", () -> service.create(nowhere, ""));
+		refused("NAME", () -> service.create(null, ""));
+		refused("STATION", () -> service.create(wanted("Home", 51.05, 13.74), "none"));
+		refused("NOT_COVERED", () -> service.create(wanted("Sea", -40, 0), ""));
 		when(ingest.status()).thenReturn(List.of());
-		refused("NOT_READY", () -> service.create("Home", 51.05, 13.74, ""));
+		refused("NOT_READY", () -> service.create(wanted("Home", 51.05, 13.74), ""));
 
 		assertThat(registry.list()).isEmpty();
 		verify(ingest, never()).runNow("dwd", "MOSMIX_L");
@@ -130,7 +152,7 @@ class SiteAdministrationComponentTest {
 		try (ExecutorService many = Executors.newFixedThreadPool(8)) {
 			List<Callable<Boolean>> calls = IntStream.range(0, 20).<Callable<Boolean>>mapToObj(i -> () -> {
 				try {
-					service.create("Site " + i, 51.05, 13.74, "");
+					service.create(wanted("Site " + i, 51.05, 13.74), "");
 					return true;
 				} catch (SiteRefusedException e) {
 					return false;
@@ -139,17 +161,17 @@ class SiteAdministrationComponentTest {
 			many.invokeAll(calls);
 		}
 		assertThat(service.sites()).hasSize(SiteAdministration.MAX_SITES);
-		refused("LIMIT", () -> service.create("One more", 51.05, 13.74, ""));
+		refused("LIMIT", () -> service.create(wanted("One more", 51.05, 13.74), ""));
 
 		service.remove(service.sites().getFirst().getId());
-		service.create("One more", 51.05, 13.74, "");
+		service.create(wanted("One more", 51.05, 13.74), "");
 		owner = "bert";
-		service.create("Bert's first", 51.05, 13.74, "");
+		service.create(wanted("Bert's first", 51.05, 13.74), "");
 	}
 
 	@Test
 	void aForeignSiteIsUnknownToEveryOperationAndStaysAsItIs() {
-		String id = service.create("Home", 51.05, 13.74, "").getId();
+		String id = service.create(wanted("Home", 51.05, 13.74), "").getId();
 		owner = "bert";
 
 		assertThatThrownBy(() -> service.rename(id, "Mine")).isInstanceOf(UnknownSiteException.class);
@@ -169,11 +191,11 @@ class SiteAdministrationComponentTest {
 
 	@Test
 	void aCallWithoutAVerifiedOwnerIsRefusedByEveryOperation() {
-		String id = service.create("Home", 51.05, 13.74, "").getId();
+		String id = service.create(wanted("Home", 51.05, 13.74), "").getId();
 		SiteAdministrationComponent real = new SiteAdministrationComponent(new TokenCaller(), registry, ingest);
 		try {
-			for (Runnable call : List.<Runnable>of(real::sites, () -> real.propose(51.05, 13.74, 3),
-					() -> real.create("x", 51.05, 13.74, ""), () -> real.rename(id, "x"), () -> real.assignStation(id, "next"),
+			for (Runnable call : List.<Runnable>of(real::sites, () -> real.propose(place(51.05, 13.74), 3),
+					() -> real.create(wanted("x", 51.05, 13.74), ""), () -> real.rename(id, "x"), () -> real.assignStation(id, "next"),
 					() -> real.remove(id))) {
 				assertThatThrownBy(call::run).isInstanceOf(SecurityException.class);
 			}
@@ -181,6 +203,20 @@ class SiteAdministrationComponentTest {
 			real.deactivate();
 		}
 		assertThat(registry.list()).hasSize(1);
+	}
+
+	private static Site wanted(String name, double latitude, double longitude) {
+		Site site = F.createSite();
+		site.setName(name);
+		site.setPosition(place(latitude, longitude));
+		return site;
+	}
+
+	private static GeoPosition place(double latitude, double longitude) {
+		GeoPosition p = F.createGeoPosition();
+		p.setLatitude(latitude);
+		p.setLongitude(longitude);
+		return p;
 	}
 
 	private static void refused(String reason, Runnable call) {

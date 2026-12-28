@@ -24,6 +24,7 @@ import java.util.logging.Logger;
 import org.gecko.weather.api.IngestControl;
 import org.gecko.weather.api.SiteRegistration;
 import org.gecko.weather.api.SiteRegistry;
+import org.gecko.weather.model.weather.GeoPosition;
 import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.model.weather.StationBinding;
 import org.gecko.weather.sites.SiteAdministration;
@@ -82,23 +83,24 @@ public class SiteAdministrationComponent implements SiteAdministration {
 	}
 
 	@Override
-	public List<StationBinding> propose(double latitude, double longitude, int max) {
+	public List<StationBinding> propose(GeoPosition place, int max) {
 		sites.owner();
-		return near(place("", latitude, longitude), Math.clamp(max, 1, MAX_PROPOSALS));
+		return near(place("", place), Math.clamp(max, 1, MAX_PROPOSALS));
 	}
 
 	/** One at a time, or two at once would both find room for the last site. */
 	@Override
-	public synchronized Site create(String name, double latitude, double longitude, String stationId) {
+	public synchronized Site create(Site wanted, String stationId) {
 		String owner = sites.owner();
-		SiteRegistration wanted = place(name(name), latitude, longitude).withAttributes(Map.of(Owners.ATTRIBUTE, owner));
+		SiteRegistration registration = place(name(wanted == null ? null : wanted.getName()), wanted == null ? null : wanted.getPosition())
+				.withAttributes(Map.of(Owners.ATTRIBUTE, owner));
 		if (sites.list().size() >= MAX_SITES) {
 			throw SiteRefusedException.of(SiteRefusedException.LIMIT, "no more than " + MAX_SITES + " sites");
 		}
-		if (near(wanted, 1).isEmpty()) {
+		if (near(registration, 1).isEmpty()) {
 			throw SiteRefusedException.of(SiteRefusedException.NOT_COVERED, "no station is near enough");
 		}
-		Site site = registry.register(wanted);
+		Site site = registry.register(registration);
 		if (!isBlank(stationId)) {
 			try {
 				assign(site.getId(), stationId);
@@ -173,12 +175,12 @@ public class SiteAdministrationComponent implements SiteAdministration {
 		});
 	}
 
-	private static SiteRegistration place(String name, double latitude, double longitude) {
+	private static SiteRegistration place(String name, GeoPosition position) {
 		// written so that NaN is refused as well
-		if (!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)) {
+		if (position == null || !(Math.abs(position.getLatitude()) <= 90 && Math.abs(position.getLongitude()) <= 180)) {
 			throw SiteRefusedException.of(SiteRefusedException.POSITION, "latitude within 90, longitude within 180 degrees");
 		}
-		return SiteRegistration.of(name, latitude, longitude);
+		return SiteRegistration.of(name, position.getLatitude(), position.getLongitude());
 	}
 
 	private static String name(String name) {
