@@ -68,8 +68,11 @@ jar; it has to be `0.1.0.202612281120` or later.
 ```bash
 ./gradlew jar && ./gradlew :org.gecko.weather.runtime.server:export.server --rerun
 cd org.gecko.weather.runtime.server
-podman build -t localhost/gecko-weather-server:$(git rev-parse --short HEAD) .
+podman build --platform linux/amd64 -t localhost/gecko-weather-server:$(git rev-parse --short HEAD) .
 ```
+
+Always say the platform: the digest of the base image stands for all of them, and without `--platform`
+podman takes the one that was built last, an ARM image on a PC included, without a word.
 
 | | |
 | --- | --- |

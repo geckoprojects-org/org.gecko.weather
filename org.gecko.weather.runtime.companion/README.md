@@ -67,7 +67,7 @@ Both, in this order: export takes the bundles as they lie there and does not bui
 ```bash
 ./gradlew jar && ./gradlew :org.gecko.weather.runtime.companion:export.companion --rerun
 cd org.gecko.weather.runtime.companion
-podman build -t localhost/gecko-weather-companion:$(git rev-parse --short HEAD) .     # --platform linux/arm64 for a Pi
+podman build --platform linux/amd64 -t localhost/gecko-weather-companion:$(git rev-parse --short HEAD) .     # linux/arm64 for a Pi
 ```
 
 As the [server's](../org.gecko.weather.runtime.server#container), with these differences: port 19094,
