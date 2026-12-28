@@ -165,9 +165,10 @@ public class XmiFolderRepository implements WeatherRepository {
 		requireId(siteId, "site");
 		synchronized (lock(siteId)) {
 			try {
-				deleteVariants(siteFile(siteId));
+				// the site last: as long as it is there, a failed removal can be found and repeated
 				deleteVariants(reportFile(siteId));
 				deleteTree(archiveDir(siteId));
+				deleteVariants(siteFile(siteId));
 			} catch (IOException e) {
 				throw new RepositoryException("Cannot delete site " + siteId, e);
 			}

@@ -64,7 +64,7 @@
 		"client.id": "$[env:WEATHER_CLIENT_ID;default=]",
 		".client.secret": "$[secret:weather_client_secret;default=]",
 		"token.uri": "$[env:WEATHER_TOKEN_URI;default=]",
-		"scope": "$[env:WEATHER_BROKER_SCOPE;default=ddsr-broker]",
+		"scope": "$[env:WEATHER_BROKER_SCOPE;default=]",
 		"tls.truststore": "$[env:WEATHER_TRUSTSTORE;default=]",
 		".tls.truststore.password": "$[env:WEATHER_TRUSTSTORE_PASSWORD;default=]",
 		"provider.heartbeat.seconds": "30",

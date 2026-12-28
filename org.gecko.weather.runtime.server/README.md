@@ -28,7 +28,7 @@ and needs **Java 25** at runtime; the bundles of this workspace stay on Java 21.
 | `WEATHER_PUBLIC_URL` | `http://localhost:19093/weather` | what it announces; the address the caller dials |
 | `DDSR_BROKER_URL` | `http://localhost:18887/ddsr/rest` | the broker |
 | `WEATHER_CLIENT_ID`, `WEATHER_TOKEN_URI` | *(empty)* | the account and where it gets tokens |
-| `WEATHER_BROKER_SCOPE` | `ddsr-broker` | the scope that brings the broker's audience |
+| `WEATHER_BROKER_SCOPE` | *(empty)* | the scope that brings the broker's audience, where the identity provider wants to be asked for it; Keycloak refuses one it does not know |
 | `WEATHER_ISSUER`, `WEATHER_JWKS_URI` | *(empty)* | whose tokens the server accepts. **Without them the service is not offered**, never offered open |
 | `WEATHER_AUDIENCE` | `weather` | what a caller's token must be for |
 | `WEATHER_ROLES_CLAIM`, `WEATHER_OWNER_CLAIM` | `realm_access.roles`, `portal_owner` | where roles and owner are read |
@@ -107,6 +107,7 @@ access each, at the same broker.
 | rename or remove somebody else's site | the same answer as for an unknown one, nothing changed |
 | an eleventh site, no such station, a place without a station near | refused with the reason |
 | a removed site | nothing of it left on the disk |
+| `OwnerData.forget` | 401 without a token, 403 for an access; as the portal: the owner's sites are gone, others stay, a repetition is fine |
 | each connection | its owner's site and no other, each dataset fetched once |
 | `portal_owner` as a parameter of the token request | ignored |
 | somebody else's site, an unknown one | the same answer (HTTP 500, "Unknown site") |
@@ -116,4 +117,7 @@ The container, everything over HTTPS behind a gateway with a CA of its own, path
 the CA it is announced and answers 4 s after a restart, its sites still there; without the CA it is
 not announced (404).
 
-Not tested: two machines, the portal's gateway, the portal's Keycloak.
+In the portal, by its own session (2026-12-28): 26 checks through its gateway and Keycloak passed, a
+dataset of 1.9 MB among them.
+
+Not tested: two machines, hours of operation.

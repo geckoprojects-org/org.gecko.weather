@@ -117,9 +117,12 @@ public interface OwnOutlook {
 ```
 
 **Removing an owner is a contract of the portal**, not ours: one operation, the same for every app that
-keeps data of users, so that the portal need not know each app. The weather server implements it:
-remove the owner's sites and their data; repeating it does no harm. The portal remembers whom it still
-has to remove where, and repeats until the app confirms. Its draft comes from the portal.
+keeps data of users. Here it is `OwnerData.forget(ownerId)`, for the role `owner-data-eraser`, which
+only the portal's own account has. An unknown owner is no error, and it may be repeated at any time;
+the portal remembers whom it still has to remove where, and repeats until the app confirms. It calls
+once more when the user's last token has run out, since that token could still create a site. The
+portal's account carries its own id in `portal_owner`: the server refuses every token without the
+claim, and loosening that for one service would loosen it for all.
 
 - **People do not read `SiteWeather`.** Their page needs the outlook, not datasets of 1.9 MB, and
   `weather-reader` stays a role no person holds. Two names in `@RolesAllowed` would not have done:
@@ -247,7 +250,7 @@ first household.
 **Step 2 is done** (2026-12-28, on a PC): a restart without the server keeps the last state, see the
 [companion's README](../../org.gecko.weather.runtime.companion/README.md).
 
-**Step 3 is done but for removing an owner** (2026-12-28, on a PC): `SiteAdministration` and its page,
+**Step 3 is done on our side** (2026-12-28, on a PC): `SiteAdministration` and its page,
 the tab "Standorte" of `ui/outlook`. The page has run with a login of the trial, not with the portal's.
 
 **Settled by steps 0 and 1** (2026-12-28, one machine, a Keycloak and a broker of our own; results in

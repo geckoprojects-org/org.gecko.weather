@@ -53,7 +53,7 @@
 		"client.id": "$[env:WEATHER_CLIENT_ID;default=]",
 		".client.secret": "$[secret:weather_client_secret;default=]",
 		"token.uri": "$[env:WEATHER_TOKEN_URI;default=]",
-		"scope": "$[env:WEATHER_BROKER_SCOPE;default=ddsr-broker]",
+		"scope": "$[env:WEATHER_BROKER_SCOPE;default=]",
 		"issuer": "$[env:WEATHER_ISSUER;default=]",
 		"jwks.uri": "$[env:WEATHER_JWKS_URI;default=]",
 		"audiences": "$[env:WEATHER_AUDIENCE;default=weather]",

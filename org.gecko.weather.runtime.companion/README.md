@@ -26,8 +26,8 @@ The connection to the weather server:
 | --- | --- | --- |
 | `WEATHER_DEFAULT_BROKER_URL` | `http://localhost:18887/ddsr/rest` | the registry the **server** is announced at |
 | `WEATHER_DEFAULT_CLIENT_ID`, `WEATHER_DEFAULT_TOKEN_URI` | *(empty)* | the access and where it gets tokens |
-| `WEATHER_DEFAULT_BROKER_SCOPE` | `ddsr-broker` | the scope that brings the registry's audience |
-| `WEATHER_DEFAULT_TRUSTSTORE`, `WEATHER_DEFAULT_TRUSTSTORE_PASSWORD` | *(empty)* | an own CA (PKCS12); not tested yet |
+| `WEATHER_DEFAULT_BROKER_SCOPE` | `ddsr-broker` | the scope that brings the registry's audience. Not to be emptied: the token for the registry must not be good for the weather server as well, or the server is not called |
+| `WEATHER_DEFAULT_TRUSTSTORE`, `WEATHER_DEFAULT_TRUSTSTORE_PASSWORD` | *(empty)* | an own CA (PKCS12) for the registry only; see [Container](#container) for the better way |
 | `WEATHER_DEFAULT_INTERVAL` | `300` | seconds between two rounds |
 
 The companion itself:
@@ -36,7 +36,7 @@ The companion itself:
 | --- | --- | --- |
 | `WEATHER_DATA` | `data/weather-companion` | the repository's folder; has to survive a restart |
 | `DDSR_BROKER_URL` | `http://localhost:8887/ddsr/rest` | the registry **next to it** |
-| `WEATHER_CLIENT_ID`, `WEATHER_TOKEN_URI`, `WEATHER_BROKER_SCOPE` | *(empty)*, *(empty)*, `ddsr-broker` | its own account there |
+| `WEATHER_CLIENT_ID`, `WEATHER_TOKEN_URI`, `WEATHER_BROKER_SCOPE` | *(empty)* | its own account there |
 | `WEATHER_HTTP_HOST`, `WEATHER_HTTP_PORT`, `WEATHER_CONTEXT_PATH` | `127.0.0.1`, `19094`, `weather` | where it listens |
 | `WEATHER_PUBLIC_URL` | `http://localhost:19094/weather` | what it announces; for a page the page's own origin |
 | `WEATHER_TRUSTSTORE`, `WEATHER_TRUSTSTORE_PASSWORD` | *(empty)* | |
@@ -56,6 +56,19 @@ coordinates. Keep it on `127.0.0.1` or behind a gateway that asks for a login.
 ```
 
 Both, in this order: export takes the bundles as they lie there and does not build a changed one.
+
+## Container
+
+```bash
+./gradlew jar && ./gradlew :org.gecko.weather.runtime.companion:export.companion --rerun
+cd org.gecko.weather.runtime.companion
+podman build -t localhost/gecko-weather-companion:$(git rev-parse --short HEAD) .     # --platform linux/arm64 for a Pi
+```
+
+As the [server's](../org.gecko.weather.runtime.server#container), with these differences: port 19094,
+heap 256 MB (give it 512 MB), the secrets `weather_default_client_secret` and, where the registry next
+to it asks for a login, `weather_client_secret`. Outgoing it needs the portal of the weather server
+only, not the DWD. A CA under `/certificates` has to be readable for user 10001, or it does not start.
 
 ## Tested 2026-12-28, one machine, real DWD data
 
