@@ -120,6 +120,7 @@
 	org.gecko.weather.core;version=snapshot,\
 	org.gecko.weather.ingest;version=snapshot,\
 	org.gecko.weather.model;version=snapshot,\
+	org.gecko.weather.outlook;version=snapshot,\
 	org.gecko.weather.provider.dwd.mosmix;version=snapshot,\
 	org.gecko.weather.repository.file;version=snapshot,\
 	org.gecko.weather.runtime.server;version=snapshot,\

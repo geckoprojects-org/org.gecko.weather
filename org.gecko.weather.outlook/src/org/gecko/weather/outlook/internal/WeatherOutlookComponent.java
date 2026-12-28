@@ -14,19 +14,17 @@
 package org.gecko.weather.outlook.internal;
 
 import java.time.Clock;
-import java.time.DateTimeException;
 import java.time.ZoneId;
-import java.util.Comparator;
 
 import org.gecko.weather.api.SiteRegistry;
 import org.gecko.weather.api.UnknownSiteException;
 import org.gecko.weather.api.WeatherService;
 import org.gecko.weather.model.weather.Site;
+import org.gecko.weather.outlook.Outlooks;
 import org.gecko.weather.outlook.WeatherOutlook;
 import org.gecko.weather.outlook.model.outlook.Outlook;
 import org.gecko.weather.outlook.model.outlook.OutlookFactory;
 import org.gecko.weather.outlook.model.outlook.SiteDirectory;
-import org.gecko.weather.outlook.model.outlook.SiteEntry;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
@@ -76,44 +74,21 @@ public class WeatherOutlookComponent implements WeatherOutlook {
 	@Reference
 	private OutlookFactory factory;
 
-	private OutlookBuilder builder;
-	private ZoneId defaultZone;
-	private final Clock clock = Clock.systemUTC();
+	private Outlooks outlooks;
 
 	@Activate
 	void activate(Config config) {
-		builder = new OutlookBuilder(config.hours(), config.days(), config.pastHours());
-		defaultZone = ZoneId.of(config.defaultTimeZone());
+		outlooks = new Outlooks(config.hours(), config.days(), config.pastHours(), ZoneId.of(config.defaultTimeZone()), Clock.systemUTC());
 	}
 
 	@Override
 	public SiteDirectory sites() {
-		SiteDirectory directory = factory.createSiteDirectory();
-		registry.list().stream().filter(Site::isActive).sorted(Comparator.comparing(Site::getId)).forEach(site -> {
-			SiteEntry e = factory.createSiteEntry();
-			e.setId(site.getId());
-			e.setName(site.getName());
-			if (site.getPosition() != null) {
-				e.setLatitude(site.getPosition().getLatitude());
-				e.setLongitude(site.getPosition().getLongitude());
-			}
-			e.setTimeZone(zone(site).getId());
-			directory.getSites().add(e);
-		});
-		return directory;
+		return outlooks.directory(registry.list());
 	}
 
 	@Override
 	public Outlook outlook(String siteId) {
 		Site site = registry.get(siteId).orElseThrow(() -> new UnknownSiteException(siteId));
-		return builder.build(site, weather.report(siteId), zone(site), clock.instant());
-	}
-
-	private ZoneId zone(Site site) {
-		try {
-			return site.getTimeZone() == null || site.getTimeZone().isBlank() ? defaultZone : ZoneId.of(site.getTimeZone());
-		} catch (DateTimeException e) {
-			return defaultZone;
-		}
+		return outlooks.outlook(site, weather.report(siteId));
 	}
 }

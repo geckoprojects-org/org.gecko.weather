@@ -2,7 +2,7 @@
 
 The weather server: DWD MOSMIX_L in, the remote service `SiteWeather` out, announced to a DDSR broker.
 It hands every caller the sites of the owner named in the verified token and no others, and lets people
-maintain theirs through `SiteAdministration`
+maintain theirs through `SiteAdministration` and see their forecast through `OwnOutlook`
 ([ADR-0017](../docs/adr/0017-portal-access-and-companion.md)). It runs on **SJRWS** (Jakarta REST 4)
 and needs **Java 25** at runtime; the bundles of this workspace stay on Java 21.
 
@@ -32,7 +32,7 @@ and needs **Java 25** at runtime; the bundles of this workspace stay on Java 21.
 | `WEATHER_ISSUER`, `WEATHER_JWKS_URI` | *(empty)* | whose tokens the server accepts. **Without them the service is not offered**, never offered open |
 | `WEATHER_AUDIENCE` | `weather` | what a caller's token must be for |
 | `WEATHER_ROLES_CLAIM`, `WEATHER_OWNER_CLAIM` | `realm_access.roles`, `portal_owner` | where roles and owner are read |
-| `WEATHER_TRUSTSTORE`, `WEATHER_TRUSTSTORE_PASSWORD` | *(empty)* | an own CA (PKCS12); not tested yet |
+| `WEATHER_TRUSTSTORE`, `WEATHER_TRUSTSTORE_PASSWORD` | *(empty)* | an own CA (PKCS12) for the registry only, not for tokens and keys. Give the CA to the whole JVM instead, see [Container](#container) |
 
 The **client secret** is a file named `weather_client_secret` in the folder given as
 `-Dorg.apache.felix.configadmin.plugin.interpolation.secretsdir=…`, `/run/secrets` in a container.
@@ -63,6 +63,25 @@ bnd does not notice a new snapshot of Fennec Services or SJRWS by itself, nor wi
 `--refresh-dependencies`. Look at `Bundle-Version` of `org.eclipse.fennec.services.*` in the exported
 jar; it has to be `0.1.0.202612281120` or later.
 
+## Container
+
+```bash
+./gradlew jar && ./gradlew :org.gecko.weather.runtime.server:export.server --rerun
+cd org.gecko.weather.runtime.server
+podman build -t localhost/gecko-weather-server:$(git rev-parse --short HEAD) .
+```
+
+| | |
+| --- | --- |
+| user | `10001:10001`, no capabilities needed, the root file system may be read-only with a writable `/tmp` |
+| port | 19093, on all interfaces |
+| data | `/var/lib/weather`, a volume that has to last |
+| client secret | the file `/run/secrets/weather_client_secret`, readable for that user |
+| own CA | mount it as `/certificates/<name>.crt` and set `USE_SYSTEM_CA_CERTS=1`; the public CAs stay, which the DWD needs |
+| memory | heap 512 MB, seen up to 340 MB in the container and 660 MB outside one; give it 1 GB |
+| outgoing | `opendata.dwd.de`, `www.dwd.de`, the registry, the identity provider; HTTPS |
+| ready | `GET <path>/gecko-weather/siteweather/sites` without a token: 401 ready, 404 not announced (yet). No liveness check: it is 404 as well while the registry is away, and a restart does not help then |
+
 ## Why it is configured like this
 
 - **A site from the environment comes back** within seconds when its owner removes it: the
@@ -83,7 +102,7 @@ access each, at the same broker.
 | Case | Result |
 | --- | --- |
 | no token, a broken one, an expired one, wrong audience, no `portal_owner` | 401 |
-| no role `weather-reader`, or `weather-user` for `SiteAdministration` | 403 |
+| no role `weather-reader`, or `weather-user` for `SiteAdministration` and `OwnOutlook` | 403 |
 | a new site | has its first forecast 1.6 s later |
 | rename or remove somebody else's site | the same answer as for an unknown one, nothing changed |
 | an eleventh site, no such station, a place without a station near | refused with the reason |
@@ -93,4 +112,8 @@ access each, at the same broker.
 | somebody else's site, an unknown one | the same answer (HTTP 500, "Unknown site") |
 | server gone, then back | both connections keep the last state, then go on |
 
-Not tested: two machines, HTTPS with an own CA, the portal's gateway, the portal's Keycloak.
+The container, everything over HTTPS behind a gateway with a CA of its own, path `api/weather`: with
+the CA it is announced and answers 4 s after a restart, its sites still there; without the CA it is
+not announced (404).
+
+Not tested: two machines, the portal's gateway, the portal's Keycloak.

@@ -16,28 +16,33 @@ import { RestFlavorPlugin } from '@ddsr/flavor-rest'
 import type { OutlookSnapshot, SiteInfo, WeatherOutlook } from '../contracts.js'
 import { registerOutlookPackage, rootOf, toSites, toSnapshot } from './model.js'
 
-/** The contract's name in the broker's catalog — the Java interface's simple name */
-export const CONTRACT = 'WeatherOutlook'
+/**
+ * The contracts' names in the broker's catalog — the Java interfaces' simple names. A weather server
+ * answers with the sites of the person signed in (`OwnOutlook`), a companion with all it has; both
+ * have the same operations and answers.
+ */
+export const CONTRACTS = ['OwnOutlook', 'WeatherOutlook']
 
 export class DdsrWeatherOutlook implements WeatherOutlook {
   readonly examples = false
   private client: DdsrClientImpl | undefined
+  private contract = 'WeatherOutlook'
   private locator: ServiceLocator | undefined
 
   constructor(private readonly brokerUrl: string) {}
 
   origin(): string {
-    return `${CONTRACT} über ${this.brokerUrl}`
+    return `${this.contract} über ${this.brokerUrl}`
   }
 
   async sites(): Promise<SiteInfo[]> {
     registerOutlookPackage()
-    return toSites(rootOf(await (await this.find()).invoke('sites'), CONTRACT))
+    return toSites(rootOf(await (await this.find()).invoke('sites'), this.contract))
   }
 
   async outlook(siteId: string): Promise<OutlookSnapshot> {
     registerOutlookPackage()
-    return toSnapshot(rootOf(await (await this.find()).invoke('outlook', { siteId }), CONTRACT))
+    return toSnapshot(rootOf(await (await this.find()).invoke('outlook', { siteId }), this.contract))
   }
 
   /** The locator, looked up once; it follows the provider on its own */
@@ -50,9 +55,14 @@ export class DdsrWeatherOutlook implements WeatherOutlook {
       // a pure consumer: no provider heartbeats to send
       providerHeartbeatSeconds: 0,
     })
-    const locator = await this.client.consumer.findOne(CONTRACT)
-    if (!locator) throw new Error(`Kein Anbieter für ${CONTRACT} beim Broker angemeldet`)
-    return (this.locator = locator)
+    for (const contract of CONTRACTS) {
+      const locator = await this.client.consumer.findOne(contract)
+      if (locator) {
+        this.contract = contract
+        return (this.locator = locator)
+      }
+    }
+    throw new Error('Kein Anbieter für die Vorhersage beim Broker angemeldet')
   }
 
   async close(): Promise<void> {
