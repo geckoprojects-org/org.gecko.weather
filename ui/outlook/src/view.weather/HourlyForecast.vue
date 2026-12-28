@@ -263,7 +263,7 @@ const tooltipLeft = computed(() => {
   width: max-content;
 }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend .group { gap: 12px; }
+.legend .group { gap: 12px; margin: 0; font-size: inherit; }
 .key { display: inline-block; }
 .key.line { width: 14px; height: 2px; border-radius: 1px; }
 .key.box { width: 10px; height: 10px; border-radius: 2px; }

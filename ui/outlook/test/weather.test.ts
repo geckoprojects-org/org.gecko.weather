@@ -89,4 +89,11 @@ describe('weather view helpers', () => {
     expect(o.hours[0].time.toISOString()).toBe('2026-10-04T00:00:00.000Z')
     expect(o.hours[6].time.toISOString()).toBe('2026-10-04T06:00:00.000Z')
   })
+
+  it('has no minus before a zero', async () => {
+    const { degrees, fixed1 } = await import('../src/view.weather/weather.js')
+    expect(degrees(-0.4)).toBe('0°')
+    expect(degrees(-0.6)).toBe('-1°')
+    expect(fixed1(-0.04)).toBe('0,0')
+  })
 })

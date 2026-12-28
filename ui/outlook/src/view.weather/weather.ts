@@ -53,7 +53,7 @@ export function compass(degrees: number | undefined): string {
   return COMPASS[Math.round((((degrees % 360) + 360) % 360) / 45) % 8]
 }
 
-const nf = (digits: number) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+const nf = (digits: number) => new Intl.NumberFormat('de-DE', { signDisplay: 'negative', minimumFractionDigits: digits, maximumFractionDigits: digits })
 const NF0 = nf(0)
 const NF1 = nf(1)
 

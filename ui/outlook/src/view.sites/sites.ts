@@ -44,8 +44,9 @@ const TEXTS: Record<RefusalReason, string> = {
   NOT_ALLOWED: 'Mit diesem Konto lassen sich keine Standorte pflegen.',
 }
 
-export function problemText(error: unknown): string {
-  if (error instanceof Refusal) return TEXTS[error.reason]
+/** @param notAllowed what a missing role means where it is not about maintaining sites */
+export function problemText(error: unknown, notAllowed = TEXTS.NOT_ALLOWED): string {
+  if (error instanceof Refusal) return error.reason === 'NOT_ALLOWED' ? notAllowed : TEXTS[error.reason]
   console.warn('sites: Aufruf fehlgeschlagen', error)
   return 'Der Wetterserver ist gerade nicht erreichbar.'
 }

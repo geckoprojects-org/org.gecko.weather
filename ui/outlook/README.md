@@ -102,6 +102,13 @@ The page passes no token; in the portal that is the gateway's job. To try it aga
 asks for one, the dev proxy sends what the environment holds: `DDSR_TOKEN` to the broker and
 `WEATHER_TOKEN` to the server. Everybody who reaches the dev server then acts as that person.
 
+## The portal's module
+
+`npm run portal` builds the weather and the sites view as the package `@gecko-weather/portal-view`
+into `dist-portal` ([its README](portal/README.md)). The portal's repository wraps it in a UI module.
+There the page calls its services directly under the gateway's address with the session's token
+(`src/portal/`), without the registry.
+
 ## The PV views (`?plant=<id>`)
 
 Every plant with a profile gets a tab of its own, reading the remote service `PvForecast`

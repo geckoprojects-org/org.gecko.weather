@@ -10,7 +10,7 @@ import { distanceText, parsePlace, placeText, problemText } from './sites.js'
 
 const PROPOSALS = 5
 
-const props = defineProps<{ source: SiteAdministration }>()
+const props = defineProps<{ source: SiteAdministration; embedded?: boolean }>()
 
 const sites = ref<OwnSite[]>([])
 const loaded = ref(false)
@@ -112,8 +112,8 @@ async function apply(change: () => Promise<unknown>): Promise<void> {
 </script>
 
 <template>
-  <section class="view wide">
-    <h1>Meine Standorte</h1>
+  <section :class="embedded ? undefined : 'view wide'">
+    <h1 v-if="!embedded">Meine Standorte</h1>
     <p class="intro">
       Für diese Orte holt der Wetterserver die Vorhersage. Die Werte kommen von einer Station des
       DWD in der Nähe: von der nächsten oder von einer, die Sie selbst festlegen.
@@ -176,7 +176,7 @@ async function apply(change: () => Promise<unknown>): Promise<void> {
     <p v-else-if="busy" class="dim">Lese die Standorte …</p>
     <button v-else type="button" class="btn small" @click="run(read)">Noch einmal versuchen</button>
 
-    <p class="note">{{ source.origin() }}<template v-if="source.examples"> — Änderungen gelten nur für diese Sitzung.</template></p>
+    <p v-if="!embedded" class="note">{{ source.origin() }}<template v-if="source.examples"> — Änderungen gelten nur für diese Sitzung.</template></p>
   </section>
 </template>
 

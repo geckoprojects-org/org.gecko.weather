@@ -1,0 +1,55 @@
+/*
+ * Copyright (c) 2026 Data In Motion and others.
+ * SPDX-License-Identifier: EPL-2.0
+ */
+import { describe, expect, it } from 'vitest'
+import { Calls } from '../src/portal/calls.js'
+import { PortalOutlook, PortalSites } from '../src/portal/services.js'
+
+interface Asked { url: string; init: RequestInit }
+
+function server(status: number, body: string, token: string | null = 'T') {
+  const asked: Asked[] = []
+  const http = (async (url: string, init: RequestInit) => {
+    asked.push({ url, init })
+    return new Response(status === 204 ? null : body, { status })
+  }) as unknown as typeof fetch
+  return { asked, calls: new Calls('/api/weather/x', async () => token, http) }
+}
+
+const SITE = (id: string) => `<weather:Site id="${id}" name="${id}"><position latitude="51" longitude="13"/></weather:Site>`
+const XMI = (inner: string) => `<?xml version="1.0" encoding="UTF-8"?><xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:weather="https://geckoprojects.org/weather/1.0">${inner}</xmi:XMI>`
+
+describe('calls inside the portal', () => {
+  it('carry the token, and the place in the body only', async () => {
+    const { asked, calls } = server(200, SITE('a').replace('<weather:Site', '<weather:Site xmlns:weather="https://geckoprojects.org/weather/1.0"'))
+    const site = await new PortalSites(calls).create('Hafen Süd', 53.55, 9.99, '')
+    expect(site.id).toBe('a')
+    expect(asked[0].url).toBe('/api/weather/x/create?stationId=')
+    expect(asked[0].init.method).toBe('POST')
+    expect(asked[0].init.headers).toMatchObject({ Authorization: 'Bearer T', 'Content-Type': 'application/xml' })
+    expect(String(asked[0].init.body)).toContain('latitude="53.55"')
+  })
+
+  it('go without a header when nobody is signed in', async () => {
+    const { asked, calls } = server(204, '', null)
+    expect(await new PortalSites(calls).sites()).toEqual([])
+    expect(asked[0].init.headers).not.toHaveProperty('Authorization')
+  })
+
+  it('read several sites and encode what goes into the address', async () => {
+    const { asked, calls } = server(200, XMI(SITE('a') + SITE('b')))
+    expect((await new PortalSites(calls).sites()).map((s) => s.id)).toEqual(['a', 'b'])
+    await new PortalSites(calls).rename('a/ü', 'Elbe & Süd').catch(() => undefined)
+    expect(new URL(asked[1].url, 'http://x').searchParams.get('name')).toBe('Elbe & Süd')
+    expect(new URL(asked[1].url, 'http://x').searchParams.get('siteId')).toBe('a/ü')
+  })
+
+  it('say why something was refused', async () => {
+    await expect(new PortalSites(server(500, 'LIMIT: no more than 10 sites').calls).create('x', 1, 1, '')).rejects.toMatchObject({ reason: 'LIMIT' })
+    await expect(new PortalSites(server(401, '').calls).sites()).rejects.toMatchObject({ reason: 'SIGNED_OUT' })
+    await expect(new PortalOutlook(server(403, 'x').calls).sites()).rejects.toThrow('kein Wetter zu sehen')
+    await expect(new PortalOutlook(server(404, 'x').calls).sites()).rejects.toThrow('nicht erreichbar')
+    await expect(new PortalOutlook(server(200, '<!DOCTYPE html><html></html>').calls).sites()).rejects.toThrow('nicht erreichbar')
+  })
+})

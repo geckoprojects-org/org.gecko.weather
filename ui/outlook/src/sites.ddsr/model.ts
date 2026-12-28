@@ -81,11 +81,14 @@ const REASONS: RefusalReason[] = ['NAME', 'POSITION', 'STATION', 'NOT_COVERED', 
 export function refusalOf(error: unknown): unknown {
   const message = error instanceof Error ? error.message : ''
   const failed = /^REST call failed: (\d{3})[^\n]*\n?([\s\S]*)$/.exec(message)
-  if (!failed) return error
-  const [, status, body] = failed
-  if (status === '401') return new Refusal('SIGNED_OUT')
-  if (status === '403') return new Refusal('NOT_ALLOWED')
+  return (failed && refusalFor(Number(failed[1]), failed[2])) ?? error
+}
+
+/** What the server's answer to a refused call says, or undefined when it is a failure of another kind */
+export function refusalFor(status: number, body: string): Refusal | undefined {
+  if (status === 401) return new Refusal('SIGNED_OUT')
+  if (status === 403) return new Refusal('NOT_ALLOWED')
   if (body.startsWith('Unknown site')) return new Refusal('UNKNOWN_SITE')
   const reason = REASONS.find((r) => body.startsWith(`${r}: `))
-  return reason ? new Refusal(reason) : error
+  return reason && new Refusal(reason)
 }

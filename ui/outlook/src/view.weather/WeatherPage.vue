@@ -14,15 +14,19 @@ import { ago, clock, clockSeconds, compass, degrees, fixed1, forecastOverdue, ho
 
 /** The page reads itself anew this often while it is visible — the station reports every minute */
 const REFRESH_MS = 60_000
+/** A site just created has its first forecast within seconds; asked for this often, and this many times */
+const FIRST_MS = 3_000
+const FIRST_TRIES = 20
 
-const props = defineProps<{ outlook: WeatherOutlook; fallback?: WeatherOutlook }>()
+/** `embedded`: a shell around the page has the title, the frame and the address bar */
+const props = defineProps<{ outlook: WeatherOutlook; fallback?: WeatherOutlook; embedded?: boolean }>()
 
 const source = ref<WeatherOutlook>(props.outlook)
 const sites = ref<SiteInfo[]>([])
 /** The site from the URL (`?site=<id>`) first, else the first the registry lists; the choice is kept in the URL */
-const siteId = ref<string>(new URLSearchParams(window.location.search).get('site') ?? '')
+const siteId = ref<string>(props.embedded ? '' : (new URLSearchParams(window.location.search).get('site') ?? ''))
 const snapshot = ref<OutlookSnapshot | null>(null)
-const state = ref<'loading' | 'ready' | 'error'>('loading')
+const state = ref<'loading' | 'ready' | 'empty' | 'error'>('loading')
 const error = ref<string>('')
 
 const timeZone = computed(() => snapshot.value?.timeZone ?? 'Europe/Berlin')
@@ -45,7 +49,10 @@ async function load(): Promise<void> {
   state.value = 'loading'
   try {
     if (sites.value.length === 0) await loadSites()
-    if (!siteId.value) throw new Error('Kein Standort registriert')
+    if (!siteId.value) {
+      state.value = 'empty'
+      return
+    }
     snapshot.value = await source.value.outlook(siteId.value)
     state.value = 'ready'
   } catch (e) {
@@ -55,15 +62,26 @@ async function load(): Promise<void> {
 }
 
 let timer: number | undefined
+let first: number | undefined
+let tries = 0
+watch(snapshot, (now) => {
+  window.clearTimeout(first)
+  if (!now || now.hours.length) tries = 0
+  else if (tries++ < FIRST_TRIES) first = window.setTimeout(() => void load(), FIRST_MS)
+})
 onMounted(() => {
   void load()
   timer = window.setInterval(() => {
     if (document.visibilityState === 'visible' && state.value !== 'loading') void load()
   }, REFRESH_MS)
 })
-onUnmounted(() => window.clearInterval(timer))
+onUnmounted(() => {
+  window.clearInterval(timer)
+  window.clearTimeout(first)
+  tries = FIRST_TRIES
+})
 watch(siteId, (now, before) => {
-  if (now) {
+  if (now && !props.embedded) {
     const url = new URL(window.location.href)
     url.searchParams.set('site', now)
     window.history.replaceState(null, '', url)
@@ -124,8 +142,8 @@ function issued(d: Date | undefined): string {
 </script>
 
 <template>
-  <section class="view wide">
-    <h1>Wetter{{ snapshot ? ` · ${snapshot.siteName}` : '' }}</h1>
+  <section :class="embedded ? undefined : 'view wide'">
+    <h1 v-if="!embedded">Wetter{{ snapshot ? ` · ${snapshot.siteName}` : '' }}</h1>
     <p class="intro">
       Die nächsten 24 Stunden Stunde für Stunde, die nächsten Tage im Überblick — je Größe aus der
       Quelle, die für den Standort am nächsten liegt.
@@ -138,12 +156,13 @@ function issued(d: Date | undefined): string {
         </select>
       </label>
       <span class="stamp">
-        <template v-if="snapshot?.fetchedAt">Vorhersage geholt {{ issued(snapshot.fetchedAt) }} · </template>gelesen {{ generated }}
+        <template v-if="snapshot?.fetchedAt">Vorhersage geholt {{ issued(snapshot.fetchedAt) }} · </template><template v-if="snapshot">gelesen {{ generated }}</template>
       </span>
       <button class="btn small" type="button" :disabled="state === 'loading'" @click="load()">Neu lesen</button>
     </div>
 
     <p v-if="state === 'error'" class="problem" role="alert">{{ error }}</p>
+    <slot v-if="state === 'empty'" name="empty"><p class="problem" role="status">Kein Standort registriert</p></slot>
     <p v-if="overdue" class="problem" role="status">
       Diese Vorhersage ist alt: Es kommt seit {{ issued(snapshot?.fetchedAt) }} keine neuere an.
     </p>
@@ -216,13 +235,13 @@ function issued(d: Date | undefined): string {
           :now="snapshot.generatedAt"
           :time-zone="timeZone"
         />
-        <p v-else class="dim">Für diesen Standort liegen noch keine Werte vor.</p>
+        <p v-else class="dim">Für diesen Standort liegen noch keine Werte vor. Die erste Vorhersage ist unterwegs.</p>
 
-        <h2 class="section-title">{{ daysTitle(snapshot.days.length) }}</h2>
+        <h2 v-if="snapshot.days.length" class="section-title">{{ daysTitle(snapshot.days.length) }}</h2>
         <DayOverview v-if="snapshot.days.length" :days="snapshot.days" :sources="snapshot.sources" :time-zone="timeZone" />
 
-        <h2 class="section-title">Quellen</h2>
-        <ul class="list sources">
+        <h2 v-if="snapshot.sources.length" class="section-title">Quellen</h2>
+        <ul v-if="snapshot.sources.length" class="list sources">
           <li v-for="s in snapshot.sources" :key="s.productId + s.location">
             <span class="product"><SourceChip :provider-id="s.providerId" :product-id="s.productId" /> {{ s.providerId }}/{{ s.productId }}</span>
             <span>{{ s.quantities }}</span>
@@ -233,7 +252,7 @@ function issued(d: Date | undefined): string {
       <p v-else-if="state === 'loading'" class="dim">Lese die Vorhersage …</p>
     </div>
 
-    <p class="note">
+    <p v-if="!embedded" class="note">
       {{ source.origin() }}<template v-if="source.examples"> — Beispieldaten, die Registry hat nicht geantwortet.</template>
     </p>
   </section>
@@ -256,7 +275,8 @@ function issued(d: Date | undefined): string {
 .today b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .today .label { color: var(--ink); font-weight: 600; }
 .refreshing { opacity: .55; transition: opacity .2s; }
-.sources li { display: grid; grid-template-columns: 250px 1fr auto; gap: 16px; align-items: baseline; }
+.sources { list-style: none; margin: 0; padding: 8px 18px; }
+.sources li { padding: 5px 0; font-size: 13px; display: grid; grid-template-columns: 250px 1fr auto; gap: 16px; align-items: baseline; }
 .now {
   background: var(--surface);
   border: 1px solid var(--line);
