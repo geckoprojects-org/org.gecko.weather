@@ -1,0 +1,25 @@
+{
+	":configurator:resource-version": 1,
+
+	"org.gecko.weather.portal.client~default": {
+		"connection": "default",
+		"client.target": "(fennec.node=default)",
+		"proxies.target": "(fennec.node=default)",
+		"intervalSeconds": "$[env:WEATHER_CLIENT_INTERVAL;type=Integer;default=300]"
+	},
+
+	"org.eclipse.fennec.services.rsa.consumer~default": {
+		"broker.url": "$[env:DDSR_BROKER_URL;default=http://localhost:18887/ddsr/rest]",
+		"registry.name": "gecko-weather-client",
+		"import.policy": "manual",
+		"policy": "manual",
+		"client.id": "$[env:WEATHER_CLIENT_ID;default=]",
+		".client.secret": "$[secret:weather_client_secret;default=]",
+		"token.uri": "$[env:WEATHER_TOKEN_URI;default=]",
+		"scope": "$[env:WEATHER_BROKER_SCOPE;default=ddsr-broker]",
+		"max.body.bytes": "8388608",
+		"tls.truststore": "$[env:WEATHER_TRUSTSTORE;default=]",
+		".tls.truststore.password": "$[env:WEATHER_TRUSTSTORE_PASSWORD;default=]",
+		"session.interval.seconds": "0"
+	}
+}

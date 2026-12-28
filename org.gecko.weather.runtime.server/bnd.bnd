@@ -6,6 +6,7 @@ Bundle-Description: Deployment glue of the weather server: Configurator defaults
 -buildpath: \
 	org.gecko.weather.model;version=snapshot,\
 	org.gecko.weather.api;version=snapshot,\
+	org.gecko.weather.tenant;version=snapshot,\
 	org.eclipse.emf.common;version=latest,\
 	org.eclipse.emf.ecore;version=latest,\
 	org.osgi.service.component.annotations;version=latest,\

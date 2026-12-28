@@ -1,0 +1,13 @@
+Bundle-Name: Gecko Weather Sites
+Bundle-Description: The remote contract a companion reads its owner's sites and datasets with, and \
+	the short form datasets travel in. Used on both sides.
+
+-buildpath: \
+	org.gecko.weather.model;version=snapshot,\
+	org.gecko.weather.api;version=snapshot,\
+	org.eclipse.emf.common;version=latest,\
+	org.eclipse.emf.ecore;version=latest,\
+	jakarta.annotation-api;version=latest
+
+-testpath: \
+	assertj-core;version=latest

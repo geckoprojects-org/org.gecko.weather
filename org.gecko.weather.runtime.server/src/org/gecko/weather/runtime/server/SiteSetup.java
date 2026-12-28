@@ -15,6 +15,8 @@ package org.gecko.weather.runtime.server;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
@@ -28,6 +30,7 @@ import org.gecko.weather.api.IngestControl.IngestStatus;
 import org.gecko.weather.api.SiteRegistration;
 import org.gecko.weather.api.SiteRegistry;
 import org.gecko.weather.model.weather.Site;
+import org.gecko.weather.tenant.Owners;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
@@ -64,6 +67,9 @@ public class SiteSetup {
 	public @interface Config {
 		@AttributeDefinition(description = "Id of the site; empty registers nothing.")
 		String siteId() default "";
+
+		@AttributeDefinition(description = "Id of the user the site belongs to, as the tokens name them. Without one nobody sees the site.")
+		String owner() default "";
 
 		@AttributeDefinition(description = "Name of the site; the id when empty.")
 		String name() default "";
@@ -116,6 +122,9 @@ public class SiteSetup {
 		}
 		String name = config.name().isBlank() ? config.siteId() : config.name();
 		SiteRegistration r = SiteRegistration.of(name, config.latitude(), config.longitude()).withId(config.siteId());
+		if (config.owner() != null && !config.owner().isBlank()) {
+			r = r.withAttributes(Map.of(Owners.ATTRIBUTE, config.owner()));
+		}
 		return Double.isNaN(config.elevation()) ? r : r.withElevation(config.elevation());
 	}
 
@@ -142,7 +151,7 @@ public class SiteSetup {
 			LOG.info(() -> "Registered site " + id);
 		} else {
 			if (seen.isEmpty()) {
-				reportMove(present.get(), wanted);
+				reportDifferences(present.get(), wanted);
 			}
 			site = sites.rebind(id);
 		}
@@ -157,11 +166,14 @@ public class SiteSetup {
 		}
 	}
 
-	private static void reportMove(Site site, SiteRegistration wanted) {
+	private static void reportDifferences(Site site, SiteRegistration wanted) {
 		if (site.getPosition() != null && (site.getPosition().getLatitude() != wanted.latitude()
 				|| site.getPosition().getLongitude() != wanted.longitude())) {
 			LOG.warning("Site " + site.getId() + " is registered at another position than configured; the stored one stays. "
 					+ "Use another site id for another place");
+		}
+		if (!Objects.equals(site.getAttributes().get(Owners.ATTRIBUTE), wanted.attributes().get(Owners.ATTRIBUTE))) {
+			LOG.warning("Site " + site.getId() + " is registered with another owner than configured; the stored one stays");
 		}
 	}
 

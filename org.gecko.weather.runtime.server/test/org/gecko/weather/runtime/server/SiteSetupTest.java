@@ -32,6 +32,7 @@ import org.gecko.weather.api.SiteRegistry;
 import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.model.weather.StationBinding;
 import org.gecko.weather.model.weather.WeatherFactory;
+import org.gecko.weather.tenant.Owners;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -115,6 +116,17 @@ class SiteSetupTest {
 
 		assertThat(r.name()).isEqualTo("home");
 		assertThat(r.elevation()).isEmpty();
+	}
+
+	@Test
+	void theConfiguredOwnerIsStoredWithTheSite() {
+		SiteSetup.Config config = mock(SiteSetup.Config.class);
+		when(config.siteId()).thenReturn("home");
+		when(config.name()).thenReturn("Home");
+		when(config.elevation()).thenReturn(Double.NaN);
+		when(config.owner()).thenReturn("anna");
+
+		assertThat(SiteSetup.registration(config).attributes()).containsEntry(Owners.ATTRIBUTE, "anna");
 	}
 
 	private void jobs(String product) {

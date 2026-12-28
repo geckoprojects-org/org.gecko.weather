@@ -22,17 +22,11 @@
 
 	"org.gecko.weather.runtime.server.site~default": {
 		"siteId": "$[env:WEATHER_SITE_ID;default=]",
+		"owner": "$[env:WEATHER_SITE_OWNER;default=]",
 		"name": "$[env:WEATHER_SITE_NAME;default=]",
 		"latitude": "$[env:WEATHER_SITE_LATITUDE;type=Double;default=NaN]",
 		"longitude": "$[env:WEATHER_SITE_LONGITUDE;type=Double;default=NaN]",
 		"elevation": "$[env:WEATHER_SITE_ELEVATION;type=Double;default=NaN]"
-	},
-
-	"org.gecko.weather.outlook.internal.WeatherOutlookComponent": {
-		"hours": "$[env:WEATHER_OUTLOOK_HOURS;type=Integer;default=24]",
-		"days": "$[env:WEATHER_OUTLOOK_DAYS;type=Integer;default=7]",
-		"pastHours": "$[env:WEATHER_OUTLOOK_PAST_HOURS;type=Integer;default=6]",
-		"defaultTimeZone": "Europe/Berlin"
 	},
 
 	"org.apache.felix.http~weatherServer": {
@@ -43,7 +37,7 @@
 		"org.apache.felix.http.runtime.init.id": "weatherServerHttp"
 	},
 
-	"org.eclipse.osgitech.sjrws.whiteboard": {
+	"org.gecko.sjrws.whiteboard": {
 		"sjrws.max.requests:Integer": 256,
 		"osgi.http.whiteboard.target": "(id=weatherServerHttp)"
 	},
@@ -56,6 +50,17 @@
 		"public.url": "$[env:WEATHER_PUBLIC_URL;default=http://localhost:19093/weather]",
 		"registry.name": "gecko-weather",
 		"import.policy": "manual",
+		"client.id": "$[env:WEATHER_CLIENT_ID;default=]",
+		".client.secret": "$[secret:weather_client_secret;default=]",
+		"token.uri": "$[env:WEATHER_TOKEN_URI;default=]",
+		"scope": "$[env:WEATHER_BROKER_SCOPE;default=ddsr-broker]",
+		"issuer": "$[env:WEATHER_ISSUER;default=]",
+		"jwks.uri": "$[env:WEATHER_JWKS_URI;default=]",
+		"audiences": "$[env:WEATHER_AUDIENCE;default=weather]",
+		"scope.claim": "$[env:WEATHER_ROLES_CLAIM;default=realm_access.roles]",
+		"subject.claim": "$[env:WEATHER_OWNER_CLAIM;default=portal_owner]",
+		"tls.truststore": "$[env:WEATHER_TRUSTSTORE;default=]",
+		".tls.truststore.password": "$[env:WEATHER_TRUSTSTORE_PASSWORD;default=]",
 		"provider.heartbeat.seconds": "30",
 		"session.interval.seconds": "0"
 	}

@@ -1,83 +1,84 @@
 # org.gecko.weather.runtime.server
 
-The weather server: DWD MOSMIX_L in, the remote service `WeatherOutlook` out, announced to a DDSR
-broker. It runs on **SJRWS** (Jakarta REST 4) instead of Jersey and needs **Java 25** at runtime; the
-bundles of this workspace stay on Java 21. No Gogo, no MCP server, no maps, no gridded products.
+The weather server: DWD MOSMIX_L in, the remote service `SiteWeather` out, announced to a DDSR broker.
+It hands every caller the sites of the owner named in the verified token and no others
+([ADR-0017](../docs/adr/0017-portal-access-and-companion.md)). It runs on **SJRWS** (Jakarta REST 4)
+and needs **Java 25** at runtime; the bundles of this workspace stay on Java 21.
 
 | Piece | Does |
 | --- | --- |
-| `server.bndrun` | the launch |
-| `configs/server.json` | Configurator defaults, every value overridable from the environment |
-| `SiteSetup` | registers the site from configuration, rebinds it when a provider appears, starts the first run |
-
-The counterpart is [`org.gecko.weather.outlook.client`](../org.gecko.weather.outlook.client): it imports
-the service, asks at an interval and keeps the last outlook while the server is away. In memory only —
-after a restart without the server it holds nothing.
+| `server.bndrun`, `configs/server.json` | the launch, and Configurator defaults that the environment overrides |
+| `SiteSetup` | registers a site with its owner from configuration, rebinds it when a provider appears, starts the first run |
+| [`org.gecko.weather.sites`](../org.gecko.weather.sites) | the contract and the short form datasets travel in, for both sides |
+| [`org.gecko.weather.tenant`](../org.gecko.weather.tenant) | whose site is whose |
+| [`org.gecko.weather.portal.client`](../org.gecko.weather.portal.client) | the counterpart: one connection, fetches what is new, keeps the last state **in memory only** |
 
 ## Environment
 
 | Variable | Default | |
 | --- | --- | --- |
 | `WEATHER_SITE_ID` | *(empty)* | the site; empty registers none |
+| `WEATHER_SITE_OWNER` | *(empty)* | the owner's id as in the token's claim; without one **nobody** sees the site |
 | `WEATHER_SITE_LATITUDE`, `WEATHER_SITE_LONGITUDE` | — | required with a site id |
 | `WEATHER_SITE_NAME`, `WEATHER_SITE_ELEVATION` | the id, unknown | |
 | `WEATHER_DATA` | `data/weather-server` | the repository's folder |
 | `WEATHER_HTTP_HOST`, `WEATHER_HTTP_PORT` | `127.0.0.1`, `19093` | what the server binds |
-| `WEATHER_PUBLIC_URL` | `http://localhost:19093/weather` | what it announces; for callers on another machine the LAN name, never `localhost` |
+| `WEATHER_PUBLIC_URL` | `http://localhost:19093/weather` | what it announces; the address the caller dials |
 | `DDSR_BROKER_URL` | `http://localhost:18887/ddsr/rest` | the broker, for server and client |
-| `WEATHER_CLIENT_INTERVAL` | `60` | client: seconds between two calls |
+| `WEATHER_CLIENT_ID`, `WEATHER_TOKEN_URI` | *(empty)* | the account and where it gets tokens, for server and client |
+| `WEATHER_BROKER_SCOPE` | `ddsr-broker` | the scope that brings the broker's audience |
+| `WEATHER_ISSUER`, `WEATHER_JWKS_URI` | *(empty)* | whose tokens the server accepts. **Without them the service is not offered**, never offered open |
+| `WEATHER_AUDIENCE` | `weather` | what a caller's token must be for |
+| `WEATHER_ROLES_CLAIM`, `WEATHER_OWNER_CLAIM` | `realm_access.roles`, `portal_owner` | where roles and owner are read |
+| `WEATHER_TRUSTSTORE`, `WEATHER_TRUSTSTORE_PASSWORD` | *(empty)* | an own CA (PKCS12); not tested yet |
+| `WEATHER_CLIENT_INTERVAL` | `300` | client: seconds between two rounds |
 
-**There is no authentication yet.** Both sides are open; keep them on `127.0.0.1` until there is.
+The **client secret** is a file named `weather_client_secret` in the folder given as
+`-Dorg.apache.felix.configadmin.plugin.interpolation.secretsdir=…`, `/run/secrets` in a container.
 
-## Run it on one machine
+## What the identity provider has to have
+
+- The server's account: roles `service-provider` **and `service-consumer`**. Without the second the
+  broker drops the server after 60 s, and the server's log says nothing about it.
+- An access: roles `service-consumer` and `weather-reader`, and the claim `portal_owner` fixed at the
+  client.
+- Client scopes `ddsr-broker` and `weather`, each bringing the audience of its name. The client asks
+  for the one it needs.
+
+## Export
 
 ```bash
-./gradlew :org.gecko.weather.runtime.server:export.server :org.gecko.weather.outlook.client:export.client --rerun-tasks
-
-# a broker of its own; a broker.jar built before 2026-12-28 ignores DDSR_HTTP_HOST, the property works in both
-DDSR_HTTP_PORT=18887 DDSR_PUBLIC_URL=http://localhost:18887/ddsr/rest DDSR_AUTH_MODE=none \
-  java -Dorg.apache.felix.http.host=127.0.0.1 -Dgosh.args=--nointeractive -jar broker.jar
-
-WEATHER_SITE_ID=dresden WEATHER_SITE_LATITUDE=51.05 WEATHER_SITE_LONGITUDE=13.74 \
-  java -Xmx512m -jar org.gecko.weather.runtime.server/generated/distributions/executable/server.jar
-
-WEATHER_SITE_ID=dresden \
-  java -Xmx256m -jar org.gecko.weather.outlook.client/generated/distributions/executable/client.jar
+./gradlew :org.gecko.weather.runtime.server:export.server --rerun :org.gecko.weather.portal.client:export.client --rerun
+java -Xmx512m -Dorg.apache.felix.configadmin.plugin.interpolation.secretsdir=/run/secrets \
+  -jar org.gecko.weather.runtime.server/generated/distributions/executable/server.jar
 ```
 
-`--rerun-tasks` because the export task does not notice a changed bundle and keeps the old jar.
+`--rerun` after each task, it counts for the one before it: export does not notice a changed bundle.
 
-## Why Jetty is configured here
+bnd does not notice a new snapshot of Fennec Services or SJRWS by itself, nor with
+`--refresh-dependencies`. Look at `Bundle-Version` of `org.eclipse.fennec.services.*` in the exported
+jar; it has to be `0.1.0.202612281120` or later.
 
-`manage.http` of the RSA provider role is off and `server.json` configures Jetty and the whiteboard
-itself, because the certificate step needs an HTTPS configuration of its own.
+## Why it is configured like this
 
-`import.policy` is `manual`: the server offers and needs nothing from the network. With the default it
-would look for its own internals (`SiteRegistry`, `WeatherDataSink`, …) at the broker and import
-whatever is announced there under these names.
+- **Jetty and the whiteboard** are configured here (`manage.http` off), not by the provider role.
+- **`import.policy` is `manual`**: the server needs nothing from the network. Otherwise it would look
+  for its own internals at the broker and import what is announced there under their names.
+- **The client's answer limit is 8 MB** (`max.body.bytes`). A MOSMIX_L dataset has 1.9 MB, and the
+  default for models is one.
 
-`org.eclipse.fennec.services.security.rest` has to be in the launch although there is no
-authentication: since the snapshot of 2026-12-28 an application is not offered without it.
+## Tested 2026-12-28, one machine, real DWD data, Keycloak 26.4 and a secured broker
 
-## Fennec Services: 2026-12-28 11:21 UTC or later
-
-Older snapshots lose the client's import after a broker restart, or do not import `WeatherOutlook` at
-all, and ignore half of `import.policy`. bnd does not notice a new snapshot by itself, nor with
-`--refresh-dependencies`: look at `Bundle-Version` of the `org.eclipse.fennec.services.*` bundles in the
-exported jar, it has to be `0.1.0.202612281120` or later.
-
-## Tested 2026-12-28, one machine, real DWD data, client as exported
-
-The broker was a `broker.jar` of 2026-12-27, server and client the snapshots of 2026-12-28 11:21 UTC.
+One server with a site of Anna's and one of Bert's; one client process with two connections, one
+access each, at the same broker.
 
 | Case | Result |
 | --- | --- |
-| Broker gone | calls go on |
-| Broker and server gone | calls fail, the client keeps the last outlook |
-| Broker restarted, server stays | new import, fresh data |
-| Broker and server restarted together | new import, fresh data |
-| Only the server restarted | fresh data |
-| Broker restarted, the server gone shortly after and started again | new import, fresh data (2 of 2) |
+| no token, a broken one, an expired one, wrong audience, no `portal_owner` | 401 |
+| no role `weather-reader` | 403 |
+| each connection | its owner's site and no other, each dataset fetched once |
+| `portal_owner` as a parameter of the token request | ignored |
+| somebody else's site, an unknown one | the same answer (HTTP 500, "Unknown site") |
+| server gone, then back | both connections keep the last state, then go on |
 
-Not tested: two machines, a machine that vanishes without closing its connections, any
-authentication.
+Not tested: two machines, HTTPS with an own CA, the portal's gateway, the portal's Keycloak.

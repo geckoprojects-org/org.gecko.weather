@@ -1,0 +1,17 @@
+Bundle-Name: Gecko Weather Tenant
+Bundle-Description: Whose site is whose on the weather server. Serves SiteWeather to the owner a \
+	verified token names; the site registry behind it knows no owners and is not reachable from outside.
+
+-buildpath: \
+	org.gecko.weather.sites;version=snapshot,\
+	org.gecko.weather.model;version=snapshot,\
+	org.gecko.weather.api;version=snapshot,\
+	org.eclipse.emf.common;version=latest,\
+	org.eclipse.emf.ecore;version=latest,\
+	org.eclipse.fennec.services.api;version=latest,\
+	org.eclipse.fennec.services.model;version=latest,\
+	jakarta.annotation-api;version=latest,\
+	org.osgi.service.component.annotations;version=latest
+
+-testpath: \
+	assertj-core;version=latest
