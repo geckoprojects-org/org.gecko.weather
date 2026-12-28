@@ -40,13 +40,18 @@ The companion itself:
 | `WEATHER_HTTP_HOST`, `WEATHER_HTTP_PORT`, `WEATHER_CONTEXT_PATH` | `127.0.0.1`, `19094`, `weather` | where it listens |
 | `WEATHER_PUBLIC_URL` | `http://localhost:19094/weather` | what it announces; for a page the page's own origin |
 | `WEATHER_TRUSTSTORE`, `WEATHER_TRUSTSTORE_PASSWORD` | *(empty)* | |
+| `WEATHER_ISSUER`, `WEATHER_JWKS_URI` | *(empty)* | whose tokens it accepts |
+| `WEATHER_AUDIENCE` | `weather-companion` | what a caller's token must be for |
+| `WEATHER_OUTLOOK_INTENTS` | `fennec.bearer` | empty: no login |
 | `WEATHER_OUTLOOK_HOURS`, `WEATHER_OUTLOOK_DAYS`, `WEATHER_OUTLOOK_PAST_HOURS` | `24`, `7`, `6` | what the page gets |
 
 The secrets are the files `weather_default_client_secret` and `weather_client_secret` in the folder
 given as `-Dorg.apache.felix.configadmin.plugin.interpolation.secretsdir=…`.
 
-**`WeatherOutlook` checks no token.** Everybody who reaches the port sees the sites with their
-coordinates. Keep it on `127.0.0.1` or behind a gateway that asks for a login.
+**`WeatherOutlook` asks for a login.** Any valid token for the companion's audience does; which people
+get one is the identity provider's business, and all of them see the same sites. Without an issuer the
+service is not offered. Only `WEATHER_OUTLOOK_INTENTS` set to nothing opens it to everybody who reaches
+the port, sites with their coordinates: for a trial on `127.0.0.1`.
 
 ## Export
 
@@ -80,6 +85,8 @@ other.
 | first round | site and dataset fetched and stored (97 KB on disk with the sun) |
 | server, its registry and Keycloak gone, companion restarted | page shows the stored state |
 | all of them back | connection goes on by itself and fetches nothing twice |
+| no token, a forged one, one for another audience | 401 |
+| no issuer configured | not offered (404) |
 
 It took about 350 MB of memory with `-Xmx256m`. Not tested: a Pi, HTTPS with an own CA, the portal.
 

@@ -15,7 +15,8 @@
 		"hours": "$[env:WEATHER_OUTLOOK_HOURS;type=Integer;default=24]",
 		"days": "$[env:WEATHER_OUTLOOK_DAYS;type=Integer;default=7]",
 		"pastHours": "$[env:WEATHER_OUTLOOK_PAST_HOURS;type=Integer;default=6]",
-		"defaultTimeZone": "Europe/Berlin"
+		"defaultTimeZone": "Europe/Berlin",
+		"service.exported.intents": "$[env:WEATHER_OUTLOOK_INTENTS;default=fennec.bearer]"
 	},
 
 	"org.gecko.weather.portal.client~default": {
@@ -65,6 +66,10 @@
 		".client.secret": "$[secret:weather_client_secret;default=]",
 		"token.uri": "$[env:WEATHER_TOKEN_URI;default=]",
 		"scope": "$[env:WEATHER_BROKER_SCOPE;default=]",
+		"issuer": "$[env:WEATHER_ISSUER;default=]",
+		"jwks.uri": "$[env:WEATHER_JWKS_URI;default=]",
+		"audiences": "$[env:WEATHER_AUDIENCE;default=weather-companion]",
+		"scope.claim": "$[env:WEATHER_ROLES_CLAIM;default=realm_access.roles]",
 		"tls.truststore": "$[env:WEATHER_TRUSTSTORE;default=]",
 		".tls.truststore.password": "$[env:WEATHER_TRUSTSTORE_PASSWORD;default=]",
 		"provider.heartbeat.seconds": "30",
