@@ -14,7 +14,6 @@
 package org.gecko.weather.portal.client;
 
 import java.time.Clock;
-import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -24,6 +23,9 @@ import java.util.stream.Collectors;
 
 import org.eclipse.fennec.services.client.DdsrClient;
 import org.eclipse.fennec.services.client.ServiceProxyFactory;
+import org.gecko.weather.api.repository.WeatherRepository;
+import org.gecko.weather.api.spi.WeatherDataSink;
+import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.sites.SiteWeather;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
@@ -38,7 +40,8 @@ import org.osgi.service.metatype.annotations.ObjectClassDefinition;
  * One connection to a weather server. It looks the contract up through the node the configuration
  * names ({@code client.target} and {@code proxies.target}, {@code (fennec.node=…)}) and not as an
  * imported service: with several connections those would stand side by side and nothing would say
- * whose is whose.
+ * whose is whose. What it fetches it puts into the repository, where everything else reads it; so the
+ * last state is there while the server is away and after a restart.
  *
  * @author Mark Hoffmann
  * @since 28.12.2026
@@ -53,7 +56,7 @@ public class PortalConnection {
 
 	@ObjectClassDefinition(name = "Gecko Weather connection", description = "Reads the sites of one access from a weather server")
 	public @interface Config {
-		@AttributeDefinition(description = "Name of this connection.")
+		@AttributeDefinition(description = "Name of this connection; the ids of its sites begin with it.")
 		String connection();
 
 		@AttributeDefinition(description = "Seconds between two rounds.")
@@ -63,17 +66,23 @@ public class PortalConnection {
 	private final DdsrClient client;
 	private final ServiceProxyFactory proxies;
 	private final String name;
-	private final Fetch fetch = new Fetch(Clock.systemUTC());
+	private final Fetch fetch;
 	private final ScheduledExecutorService executor;
 	/** Only touched by the executor's thread. */
 	private SiteWeather server;
+	/** What was said last; the same again is not worth a line every few minutes. */
+	private String said;
 
 	@Activate
 	public PortalConnection(@Reference(name = "client") DdsrClient client, @Reference(name = "proxies") ServiceProxyFactory proxies,
-			Config config) {
+			@Reference WeatherRepository repository, @Reference WeatherDataSink sink, Config config) {
 		this.client = client;
 		this.proxies = proxies;
 		this.name = config.connection();
+		if (name == null || name.isBlank() || name.contains("/")) {
+			throw new IllegalArgumentException("A connection needs a name without '/': " + name);
+		}
+		fetch = new Fetch(name, repository, sink, Clock.systemUTC());
 		// a thread of its own: a remote call waits, and DS's activating thread is shared
 		executor = Executors.newSingleThreadScheduledExecutor(r -> {
 			Thread t = new Thread(r, "weather-connection-" + name);
@@ -95,25 +104,38 @@ public class PortalConnection {
 						.map(found -> proxies.newProxy(SiteWeather.class, found)).orElse(null);
 			}
 			if (server == null) {
-				LOG.info("[" + name + "] no weather server at the registry; " + describe());
+				say(Level.WARNING, "no weather server at the registry", null);
 				return;
 			}
 			int fetched = fetch.run(server);
-			LOG.info("[" + name + "] " + fetched + " new dataset(s); " + describe());
+			if (fetched > 0) {
+				said = null;
+			}
+			say(Level.INFO, fetched > 0 ? fetched + " new dataset(s)" : "up to date", null);
 		} catch (RuntimeException e) {
 			// looked up anew next time; thrown out of here, there would be no next time
 			server = null;
-			LOG.log(Level.INFO, "[" + name + "] failed: " + e + "; " + describe());
+			say(Level.WARNING, "failed, the stored state stays: " + e, e);
 		}
 	}
 
+	private void say(Level level, String what, RuntimeException cause) {
+		if (what.equals(said)) {
+			return;
+		}
+		said = what;
+		LOG.log(level, "[" + name + "] " + what + "; " + describe());
+		LOG.log(Level.FINE, "[" + name + "] cause", cause);
+	}
+
 	private String describe() {
-		return fetch.held().isEmpty() ? "holds nothing"
-				: "holds " + fetch.held().entrySet().stream().sorted(Map.Entry.comparingByKey())
-						.map(e -> e.getKey() + " (" + e.getValue().datasets().stream()
-								.map(d -> d.getProductId() + "@" + d.getStationId() + ": " + d.getValues().size() + " values of " + d.getIssuedAt())
-								.collect(Collectors.joining(", ")) + "), fetched " + e.getValue().fetchedAt())
-						.collect(Collectors.joining("; "));
+		try {
+			String sites = fetch.stored().stream().filter(Site::isActive)
+					.map(s -> s.getId() + " (fetched " + s.getAttributes().get(Fetch.FETCHED_AT) + ")").collect(Collectors.joining(", "));
+			return sites.isEmpty() ? "no sites stored" : "stored: " + sites;
+		} catch (RuntimeException e) {
+			return "the repository cannot be read: " + e.getMessage();
+		}
 	}
 
 }

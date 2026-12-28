@@ -1,8 +1,10 @@
-# The client of the weather server alone, without a companion around it: reads SiteWeather through
-# the DDSR broker, on SJRWS' client. Java 25 at runtime. See org.gecko.weather.runtime.server/README.md.
+# The companion: fetches the sites of its connections from the weather server, stores them and offers
+# them as WeatherOutlook at the registry next to it. No provider, no ingest: the DWD is the server's
+# business. On SJRWS like the server, Java 25 at runtime.
 #
-#   ./gradlew :org.gecko.weather.portal.client:resolve.client
-#   ./gradlew :org.gecko.weather.portal.client:export.client
+#   ./gradlew :org.gecko.weather.runtime.companion:resolve.companion
+#   ./gradlew :org.gecko.weather.runtime.companion:export.companion
+#   see README.md for the environment
 
 -runfw: org.apache.felix.framework
 -runee: JavaSE-25
@@ -11,6 +13,8 @@
 
 -runvm: -Xmx256m
 
+# http.port=-1: no default Jetty on 8080, the provider role configures its own.
+# felix.cm.config.plugins: no configuration is delivered before its placeholders are interpolated.
 -runproperties: \
 	org.osgi.framework.bootdelegation=sun.*,com.sun.*,\
 	org.osgi.service.http.port=-1,\
@@ -18,42 +22,63 @@
 	felix.cm.config.plugins=org.apache.felix.configadmin.plugin.interpolation
 
 -runrequires: \
+	bnd.identity;id='org.gecko.weather.runtime.companion',\
+	bnd.identity;id='org.gecko.weather.core',\
+	bnd.identity;id='org.gecko.weather.repository.file',\
+	bnd.identity;id='org.gecko.weather.solar',\
+	bnd.identity;id='org.gecko.weather.outlook',\
 	bnd.identity;id='org.gecko.weather.portal.client',\
 	bnd.identity;id='org.eclipse.fennec.emf.osgi.component.minimal',\
 	bnd.identity;id='org.eclipse.fennec.emf.osgi.eobject.registry',\
 	bnd.identity;id='org.apache.felix.configurator',\
 	bnd.identity;id='org.apache.felix.configadmin.plugin.interpolation',\
+	bnd.identity;id='org.apache.felix.http.jetty12',\
 	bnd.identity;id='org.eclipse.parsson.jakarta.json',\
 	bnd.identity;id='slf4j.simple',\
 	bnd.identity;id='org.apache.aries.spifly.dynamic.bundle',\
 	bnd.identity;id='org.gecko.sjrws.common',\
+	bnd.identity;id='org.gecko.sjrws.server',\
+	bnd.identity;id='org.gecko.sjrws.whiteboard',\
+	bnd.identity;id='org.gecko.sjrws.server.servlet',\
 	bnd.identity;id='org.gecko.sjrws.client',\
 	bnd.identity;id='org.gecko.sjrws.client.apache',\
 	bnd.identity;id='org.eclipse.fennec.services.rsa',\
 	bnd.identity;id='org.eclipse.fennec.services.rsa.config',\
+	bnd.identity;id='org.eclipse.fennec.services.rsa.distribution.rest',\
 	bnd.identity;id='org.eclipse.fennec.services.rsa.discovery.rest',\
 	bnd.identity;id='org.eclipse.fennec.services.rsa.topology',\
 	bnd.identity;id='org.eclipse.fennec.services.client.java',\
 	bnd.identity;id='org.eclipse.fennec.services.client.rest',\
+	bnd.identity;id='org.eclipse.fennec.services.provider.rest',\
+	bnd.identity;id='org.eclipse.fennec.services.xmi.codec.jakartars.whiteboard',\
+	bnd.identity;id='org.eclipse.fennec.services.security.rest',\
 	bnd.identity;id='org.eclipse.fennec.services.security.oauth'
 
+# Jersey, HK2 and the published whiteboard API stay out: SJRWS brings the API itself.
 -runblacklist: \
 	bnd.identity;id='org.osgi.service.cm',\
 	bnd.identity;id='org.osgi.service.jakartars',\
 	bnd.identity;id='org.eclipse.osgitech.rest',\
+	bnd.identity;id='org.eclipse.osgitech.rest.servlet.whiteboard',\
+	bnd.identity;id='org.eclipse.osgitech.rest.sse',\
 	bnd.identity;id='org.glassfish.jersey.core.jersey-common',\
 	bnd.identity;id='org.glassfish.hk2.api',\
 	bnd.identity;id='org.apache.aries.spifly.dynamic.framework.extension',\
 	bnd.identity;id='org.apache.felix.http.jetty'
 -runbundles: \
+	com.nimbusds.nimbus-jose-jwt;version='[10.3.1,10.3.2)',\
 	io.cloudevents.model;version='[1.0.2,1.0.3)',\
 	jakarta.annotation-api;version='[3.0.0,3.0.1)',\
 	jakarta.ws.rs-api;version='[4.0.0,4.0.1)',\
 	org.apache.aries.spifly.dynamic.bundle;version='[1.3.8,1.3.9)',\
+	org.apache.commons.commons-fileupload;version='[1.6.0,1.6.1)',\
+	org.apache.commons.commons-io;version='[2.22.0,2.22.1)',\
 	org.apache.felix.cm.json;version='[2.0.6,2.0.7)',\
 	org.apache.felix.configadmin;version='[1.9.26,1.9.27)',\
 	org.apache.felix.configadmin.plugin.interpolation;version='[1.2.8,1.2.9)',\
 	org.apache.felix.configurator;version='[1.0.18,1.0.19)',\
+	org.apache.felix.http.jetty12;version='[1.1.10,1.1.11)',\
+	org.apache.felix.http.servlet-api;version='[6.1.0,6.1.1)',\
 	org.apache.felix.scr;version='[2.3.0,2.3.1)',\
 	org.eclipse.emf.common;version='[2.47.0,2.47.1)',\
 	org.eclipse.emf.ecore;version='[2.44.0,2.44.1)',\
@@ -66,24 +91,35 @@
 	org.eclipse.fennec.services.cloudevents;version='[0.1.0,0.1.1)',\
 	org.eclipse.fennec.services.flavor.rest;version='[0.1.0,0.1.1)',\
 	org.eclipse.fennec.services.model;version='[0.1.0,0.1.1)',\
+	org.eclipse.fennec.services.provider.rest;version='[0.1.0,0.1.1)',\
 	org.eclipse.fennec.services.rsa;version='[0.1.0,0.1.1)',\
 	org.eclipse.fennec.services.rsa.config;version='[0.1.0,0.1.1)',\
 	org.eclipse.fennec.services.rsa.discovery.rest;version='[0.1.0,0.1.1)',\
+	org.eclipse.fennec.services.rsa.distribution.rest;version='[0.1.0,0.1.1)',\
 	org.eclipse.fennec.services.rsa.topology;version='[0.1.0,0.1.1)',\
 	org.eclipse.fennec.services.runtime;version='[0.1.0,0.1.1)',\
+	org.eclipse.fennec.services.security.jwt;version='[0.1.0,0.1.1)',\
 	org.eclipse.fennec.services.security.oauth;version='[0.1.0,0.1.1)',\
+	org.eclipse.fennec.services.security.rest;version='[0.1.0,0.1.1)',\
 	org.eclipse.fennec.services.xmi.codec;version='[0.1.0,0.1.1)',\
 	org.eclipse.fennec.services.xmi.codec.jakartars;version='[0.1.0,0.1.1)',\
+	org.eclipse.fennec.services.xmi.codec.jakartars.whiteboard;version='[0.1.0,0.1.1)',\
+	org.eclipse.parsson.jakarta.json;version='[1.1.7,1.1.8)',\
 	org.gecko.sjrws.client;version='[0.1.0,0.1.1)',\
 	org.gecko.sjrws.client.apache;version='[0.1.0,0.1.1)',\
 	org.gecko.sjrws.common;version='[0.1.0,0.1.1)',\
 	org.gecko.sjrws.server;version='[0.1.0,0.1.1)',\
+	org.gecko.sjrws.server.servlet;version='[0.1.0,0.1.1)',\
 	org.gecko.sjrws.whiteboard;version='[0.1.0,0.1.1)',\
-	org.eclipse.parsson.jakarta.json;version='[1.1.7,1.1.8)',\
 	org.gecko.weather.api;version=snapshot,\
+	org.gecko.weather.core;version=snapshot,\
 	org.gecko.weather.model;version=snapshot,\
+	org.gecko.weather.outlook;version=snapshot,\
 	org.gecko.weather.portal.client;version=snapshot,\
+	org.gecko.weather.repository.file;version=snapshot,\
+	org.gecko.weather.runtime.companion;version=snapshot,\
 	org.gecko.weather.sites;version=snapshot,\
+	org.gecko.weather.solar;version=snapshot,\
 	org.objectweb.asm;version='[9.10.1,9.10.2)',\
 	org.objectweb.asm.commons;version='[9.10.1,9.10.2)',\
 	org.objectweb.asm.tree;version='[9.10.1,9.10.2)',\
@@ -96,4 +132,5 @@
 	org.osgi.util.function;version='[1.2.0,1.2.1)',\
 	org.osgi.util.promise;version='[1.3.0,1.3.1)',\
 	slf4j.api;version='[2.0.20,2.0.21)',\
-	slf4j.simple;version='[2.0.20,2.0.21)'
+	slf4j.simple;version='[2.0.20,2.0.21)',\
+	solarpositioning-osgi;version='[3.0.1,3.0.2)'

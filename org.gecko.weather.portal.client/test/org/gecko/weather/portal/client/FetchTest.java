@@ -16,98 +16,268 @@ package org.gecko.weather.portal.client;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 
+import org.gecko.weather.api.Reports;
 import org.gecko.weather.api.UnknownSiteException;
+import org.gecko.weather.core.CoreSettings;
+import org.gecko.weather.core.ReportAssembler;
+import org.gecko.weather.core.SolarDatasets;
+import org.gecko.weather.model.weather.GeoPosition;
+import org.gecko.weather.model.weather.MeasuredValue;
+import org.gecko.weather.model.weather.MeasurementKind;
+import org.gecko.weather.model.weather.Origin;
 import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.model.weather.SourceDataset;
 import org.gecko.weather.model.weather.WeatherFactory;
+import org.gecko.weather.repository.file.XmiFolderRepository;
+import org.gecko.weather.sites.ShortForm;
 import org.gecko.weather.sites.SiteWeather;
+import org.gecko.weather.solar.SpaSolarService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+/** Against the real file repository and report assembly; only the server is made up. */
 class FetchTest {
 
 	private static final Instant NINE = Instant.parse("2026-12-28T09:00:00Z");
 	private static final Instant THREE = Instant.parse("2026-12-28T15:00:00Z");
 
+	@TempDir
+	Path tmp;
+
 	private final SiteWeather server = mock(SiteWeather.class);
-	private final Fetch fetch = new Fetch(Clock.systemUTC());
+	private XmiFolderRepository repository;
+	private Fetch fetch;
 
-	@Test
-	void aDatasetIsFetchedOnceUntilANewerOneIsIssued() {
-		serve("home", NINE);
-		assertThat(fetch.run(server)).isEqualTo(1);
-		assertThat(fetch.run(server)).isZero();
-		verify(server, times(1)).dataset(any(), any(), any(), any());
-
-		serve("home", THREE);
-		assertThat(fetch.run(server)).isEqualTo(1);
-		assertThat(fetch.held().get("home").datasets()).extracting(SourceDataset::getIssuedAt).containsExactly(THREE);
+	@BeforeEach
+	void setUp() {
+		repository = new XmiFolderRepository(tmp);
+		fetch = at("default", THREE);
 	}
 
 	@Test
-	void aFailedRoundLeavesTheLastState() {
-		serve("home", NINE);
+	void aSiteIsStoredWithItsValuesWholeAndTheSunComputed() {
+		list(site("home"));
+		offer("home", dataset("10487", NINE));
+
+		assertThat(fetch.run(server)).isEqualTo(1);
+
+		Site stored = repository.loadSite("default/home").orElseThrow();
+		assertThat(stored.isActive()).isTrue();
+		assertThat(stored.getName()).isEqualTo("Home");
+		assertThat(stored.getAttributes().get(Fetch.FETCHED_AT)).isEqualTo(THREE.toString());
+		SourceDataset mosmix = mosmix("default/home").getFirst();
+		assertThat(mosmix.getValues()).singleElement().satisfies(v -> {
+			assertThat(v.getValue()).isEqualTo(4.5);
+			assertThat(v.getProvenance().getIssuedAt()).as("said once on the way, whole again here").isEqualTo(NINE);
+		});
+		assertThat(Reports.dataset(repository.loadReport("default/home").orElseThrow(), "gecko", "solar")).isPresent();
+	}
+
+	@Test
+	void aDatasetIsFetchedOnceUntilANewerOneIsIssuedAlsoAfterARestart() {
+		list(site("home"));
+		offer("home", dataset("10487", NINE));
+		fetch.run(server);
+		assertThat(fetch.run(server)).isZero();
+		assertThat(at("default", THREE).run(server)).as("a new process").isZero();
+		verify(server, times(1)).dataset(any(), any(), any(), any());
+
+		offer("home", dataset("10487", THREE));
+		assertThat(fetch.run(server)).isEqualTo(1);
+		assertThat(mosmix("default/home")).extracting(SourceDataset::getIssuedAt).containsExactly(THREE);
+	}
+
+	@Test
+	void aServerThatIsAwayChangesNothing() {
+		list(site("home"));
+		offer("home", dataset("10487", NINE));
 		fetch.run(server);
 		when(server.sites()).thenThrow(new IllegalStateException("away"));
 
-		assertThatThrownBy(() -> fetch.run(server)).hasMessage("away");
-		assertThat(fetch.held()).containsOnlyKeys("home");
+		assertThatThrownBy(() -> at("default", THREE.plus(Duration.ofDays(30))).run(server)).hasMessage("away");
+
+		assertThat(repository.loadSite("default/home").orElseThrow().isActive()).isTrue();
+		assertThat(mosmix("default/home")).hasSize(1);
 	}
 
 	@Test
-	void aSiteThatIsNoLongerListedIsNoLongerHeld() {
-		serve("home", NINE);
+	void aSiteNoLongerListedIsOffAtOnceAndDeletedAfterSevenDays() {
+		list(site("home"));
+		offer("home", dataset("10487", NINE));
 		fetch.run(server);
-		when(server.sites()).thenReturn(List.of());
+
+		list();
+		fetch.run(server);
+		assertThat(repository.loadSite("default/home").orElseThrow().isActive()).isFalse();
+		at("default", THREE.plus(Duration.ofDays(6))).run(server);
+		assertThat(repository.loadReport("default/home")).as("six days later").isPresent();
+		at("default", THREE.plus(Duration.ofDays(8))).run(server);
+		assertThat(repository.loadSite("default/home")).isEmpty();
+		assertThat(repository.loadReport("default/home")).isEmpty();
+	}
+
+	@Test
+	void aSiteListedAgainIsBackWithoutAFetch() {
+		list(site("home"));
+		offer("home", dataset("10487", NINE));
+		fetch.run(server);
+		list();
+		fetch.run(server);
+
+		list(site("home"));
+		assertThat(fetch.run(server)).isZero();
+
+		Site stored = repository.loadSite("default/home").orElseThrow();
+		assertThat(stored.isActive()).isTrue();
+		assertThat(stored.getAttributes().containsKey(Fetch.GONE_SINCE)).isFalse();
+	}
+
+	@Test
+	void theDatasetOfAFormerStationGoes() {
+		list(site("home"));
+		offer("home", dataset("10487", NINE));
+		fetch.run(server);
+		offer("home", dataset("10488", NINE));
 
 		fetch.run(server);
 
-		assertThat(fetch.held()).isEmpty();
+		assertThat(mosmix("default/home")).extracting(SourceDataset::getStationId).containsExactly("10488");
+	}
+
+	@Test
+	void aServerThatHasNothingYetTakesNothingAway() {
+		list(site("home"));
+		offer("home", dataset("10487", NINE));
+		fetch.run(server);
+		when(server.datasets("home")).thenReturn(List.of());
+
+		fetch.run(server);
+
+		assertThat(mosmix("default/home")).hasSize(1);
+	}
+
+	@Test
+	void aSiteThatFailsKeepsNoOtherFromBeingFetchedAndIsNotGone() {
+		list(site("broken"), site("home"));
+		offer("broken", dataset("10487", NINE));
+		offer("home", dataset("10487", NINE));
+		fetch.run(server);
+		when(server.datasets("broken")).thenThrow(new IllegalStateException("no"));
+		offer("home", dataset("10487", THREE));
+
+		assertThatThrownBy(() -> fetch.run(server)).hasMessage("no");
+
+		assertThat(mosmix("default/home")).extracting(SourceDataset::getIssuedAt).containsExactly(THREE);
+		assertThat(repository.loadSite("default/broken").orElseThrow().isActive()).isTrue();
 	}
 
 	@Test
 	void aSiteRemovedInBetweenDoesNotSpoilTheRound() {
-		serve("home", NINE);
-		Site gone = site("gone");
-		Site home = site("home");
-		when(server.sites()).thenReturn(List.of(gone, home));
+		list(site("gone"), site("home"));
+		offer("home", dataset("10487", NINE));
 		when(server.datasets("gone")).thenThrow(new UnknownSiteException("gone"));
 
 		fetch.run(server);
 
-		assertThat(fetch.held()).containsOnlyKeys("home");
+		assertThat(repository.loadSites()).extracting(Site::getId).containsExactly("default/home");
 	}
 
-	private void serve(String id, Instant issued) {
-		Site site = site(id);
-		SourceDataset header = dataset(issued);
-		SourceDataset full = dataset(issued);
-		full.getValues().add(WeatherFactory.eINSTANCE.createMeasuredValue());
-		when(server.sites()).thenReturn(List.of(site));
-		when(server.datasets(id)).thenReturn(List.of(header));
-		when(server.dataset(id, "dwd", "MOSMIX_L", "10487")).thenReturn(full);
+	@Test
+	void whatIsNotOfThisConnectionIsLeftAlone() {
+		Site own = site("roof");
+		repository.saveSite(own);
+		SiteWeather other = mock(SiteWeather.class);
+		Site home = site("home");
+		when(other.sites()).thenReturn(List.of(home));
+		at("anna", THREE).run(other);
+		list();
+
+		fetch.run(server);
+
+		assertThat(repository.loadSites()).allMatch(Site::isActive).extracting(Site::getId).containsExactly("anna/home", "roof");
+		verify(server, never()).datasets(any());
+	}
+
+	@Test
+	void supersededIssuesAreKeptForSevenDaysOnly() {
+		list(site("home"));
+		offer("home", dataset("10487", NINE));
+		fetch.run(server);
+		offer("home", dataset("10487", THREE));
+		fetch.run(server);
+		assertThat(repository.loadArchive("default/home", "dwd", "MOSMIX_L", Instant.EPOCH, Instant.MAX)).hasSize(1);
+
+		Instant later = THREE.plus(Duration.ofDays(8));
+		offer("home", dataset("10487", later));
+		at("default", later).run(server);
+
+		assertThat(repository.loadArchive("default/home", "dwd", "MOSMIX_L", Instant.EPOCH, Instant.MAX)).isEmpty();
+	}
+
+	private Fetch at(String connection, Instant now) {
+		Clock clock = Clock.fixed(now, ZoneOffset.UTC);
+		return new Fetch(connection, repository,
+				new ReportAssembler(repository, new SolarDatasets(new SpaSolarService(clock)), CoreSettings.DEFAULTS, clock), clock);
+	}
+
+	private List<SourceDataset> mosmix(String id) {
+		return repository.loadReport(id).orElseThrow().getDatasets().stream().filter(d -> "MOSMIX_L".equals(d.getProductId())).toList();
+	}
+
+	private void list(Site... sites) {
+		when(server.sites()).thenReturn(List.of(sites));
+	}
+
+	private void offer(String site, SourceDataset full) {
+		SourceDataset header = ShortForm.header(full);
+		when(server.datasets(site)).thenReturn(List.of(header));
+		// a new object every time, as over the wire: the caller makes it whole in place
+		when(server.dataset(eq(site), eq("dwd"), eq("MOSMIX_L"), eq(full.getStationId()))).thenAnswer(i -> ShortForm.shorten(full));
 	}
 
 	private static Site site(String id) {
 		Site site = WeatherFactory.eINSTANCE.createSite();
 		site.setId(id);
+		site.setName(id.substring(0, 1).toUpperCase() + id.substring(1));
+		site.setTimeZone("Europe/Berlin");
+		GeoPosition position = WeatherFactory.eINSTANCE.createGeoPosition();
+		position.setLatitude(51.05);
+		position.setLongitude(13.74);
+		site.setPosition(position);
 		return site;
 	}
 
-	private static SourceDataset dataset(Instant issued) {
+	private static SourceDataset dataset(String station, Instant issued) {
 		SourceDataset d = WeatherFactory.eINSTANCE.createSourceDataset();
 		d.setProviderId("dwd");
 		d.setProductId("MOSMIX_L");
-		d.setStationId("10487");
+		d.setStationId(station);
+		d.setOrigin(Origin.STATION);
 		d.setIssuedAt(issued);
+		d.setHorizonStart(issued);
+		d.setHorizonEnd(issued.plus(Duration.ofHours(6)));
+		MeasuredValue v = WeatherFactory.eINSTANCE.createMeasuredValue();
+		v.setKind(MeasurementKind.AIR_TEMPERATURE);
+		v.setValue(4.5);
+		v.setValidAt(issued.plus(Duration.ofHours(1)));
+		v.setProvenance(WeatherFactory.eINSTANCE.createProvenance());
+		v.getProvenance().setIssuedAt(issued);
+		d.getValues().add(v);
 		return d;
 	}
 

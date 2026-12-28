@@ -1,5 +1,5 @@
 # SJRWS — the Jakarta REST 4 implementation of org.geckoprojects.sjrws, in place of Jersey. Snapshots
-# only so far, and Java 25 at runtime. Used by the server and the portal client launches alone.
+# only so far, and Java 25 at runtime. Used by the server and the companion launches alone.
 org.geckoprojects.sjrws:org.gecko.sjrws.common:0.1.0-SNAPSHOT
 org.geckoprojects.sjrws:org.gecko.sjrws.server:0.1.0-SNAPSHOT
 org.geckoprojects.sjrws:org.gecko.sjrws.whiteboard:0.1.0-SNAPSHOT

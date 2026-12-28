@@ -14,84 +14,171 @@
 package org.gecko.weather.portal.client;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
+import org.eclipse.emf.ecore.util.EcoreUtil;
+import org.gecko.weather.api.Reports;
 import org.gecko.weather.api.UnknownSiteException;
+import org.gecko.weather.api.WeatherConstants;
+import org.gecko.weather.api.repository.WeatherRepository;
+import org.gecko.weather.api.spi.WeatherDataSink;
 import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.model.weather.SourceDataset;
+import org.gecko.weather.model.weather.WeatherReport;
 import org.gecko.weather.sites.ShortForm;
 import org.gecko.weather.sites.SiteWeather;
 
 /**
- * Brings what is held of one connection up to date: sites, headers, then only the datasets that are
- * newer than the held ones. Whatever fails leaves the last state standing.
+ * Brings the stored sites of one connection up to date: sites, headers, then only the datasets that
+ * are newer than the stored ones. A site is stored under {@code <connection>/<its id at the server>},
+ * so that two connections never share one. Whatever fails leaves the stored state standing.
+ * <p>
+ * A site the server no longer lists is switched off at once and deleted after {@link #KEPT}: an
+ * answer that is empty by mistake then costs nothing.
  *
  * @author Mark Hoffmann
  * @since 28.12.2026
  */
 class Fetch {
 
-	/** One site as last fetched. */
-	record Held(Site site, List<SourceDataset> datasets, Instant fetchedAt) {
-	}
+	/** How long a site that is gone, and a superseded dataset, stay on the disk. */
+	static final Duration KEPT = Duration.ofDays(7);
 
+	/** Site attribute: when the newest dataset of the site was fetched. */
+	static final String FETCHED_AT = "portal.client.fetchedAt";
+	/** Site attribute: since when the server does not list the site any more. */
+	static final String GONE_SINCE = "portal.client.goneSince";
+
+	private final String prefix;
+	private final WeatherRepository repository;
+	private final WeatherDataSink sink;
 	private final Clock clock;
-	private volatile Map<String, Held> held = Map.of();
+	/** Site id → source → issue: a report has megabytes, too much to read again every round. */
+	private final Map<String, Map<String, Instant>> issues = new HashMap<>();
 
-	Fetch(Clock clock) {
+	Fetch(String connection, WeatherRepository repository, WeatherDataSink sink, Clock clock) {
+		this.prefix = connection + "/";
+		this.repository = repository;
+		this.sink = sink;
 		this.clock = clock;
 	}
 
 	/**
-	 * One round.
+	 * One round. A site that fails does not keep the others from being fetched; the first failure is
+	 * thrown at the end.
 	 *
 	 * @return how many datasets were new
 	 */
 	int run(SiteWeather server) {
-		Map<String, Held> before = held;
-		Map<String, Held> after = new LinkedHashMap<>();
+		List<Site> listed = server.sites();
+		Set<String> present = new HashSet<>();
+		RuntimeException failure = null;
 		int fetched = 0;
-		for (Site site : server.sites()) {
-			String id = site.getId();
-			List<SourceDataset> known = before.containsKey(id) ? before.get(id).datasets() : List.of();
-			List<SourceDataset> current = new ArrayList<>();
+		for (Site site : listed) {
+			String id = prefix + site.getId();
 			try {
-				for (SourceDataset header : server.datasets(id)) {
-					SourceDataset have = known.stream().filter(d -> sameSource(d, header)).findFirst().orElse(null);
-					if (have == null || !Objects.equals(have.getIssuedAt(), header.getIssuedAt())) {
-						SourceDataset fresh = server.dataset(id, header.getProviderId(), header.getProductId(), header.getStationId());
-						if (fresh != null) {
-							have = ShortForm.restore(fresh);
-							fetched++;
-						}
-					}
-					if (have != null) {
-						current.add(have);
-					}
-				}
+				fetched += update(id, site, server);
+				present.add(id);
 			} catch (UnknownSiteException e) {
 				// removed between the two calls
-				continue;
+			} catch (RuntimeException e) {
+				present.add(id);
+				failure = failure == null ? e : failure;
 			}
-			after.put(id, new Held(site, List.copyOf(current), clock.instant()));
 		}
-		held = Map.copyOf(after);
+		for (Site stored : stored()) {
+			if (!present.contains(stored.getId())) {
+				gone(stored);
+			}
+		}
+		if (failure != null) {
+			throw failure;
+		}
 		return fetched;
 	}
 
-	/** What the last successful round brought, by site id. */
-	Map<String, Held> held() {
-		return held;
+	/** The stored sites of this connection, those that are gone included. */
+	List<Site> stored() {
+		return repository.loadSites().stream().filter(s -> s.getId().startsWith(prefix)).toList();
 	}
 
-	private static boolean sameSource(SourceDataset a, SourceDataset b) {
-		return Objects.equals(a.getProviderId(), b.getProviderId()) && Objects.equals(a.getProductId(), b.getProductId())
-				&& Objects.equals(a.getStationId(), b.getStationId());
+	private int update(String id, Site site, SiteWeather server) {
+		List<SourceDataset> headers = server.datasets(site.getId());
+		Optional<Site> before = repository.loadSite(id);
+		Site after = EcoreUtil.copy(site);
+		after.setId(id);
+		after.setActive(true);
+		before.map(b -> b.getAttributes().get(FETCHED_AT)).ifPresent(at -> after.getAttributes().put(FETCHED_AT, at));
+		if (before.isEmpty() || !EcoreUtil.equals(before.get(), after)) {
+			repository.saveSite(after);
+		}
+		Map<String, Instant> known = issues.computeIfAbsent(id, this::storedIssues);
+		int fetched = 0;
+		for (SourceDataset header : headers) {
+			String source = Reports.sourceKey(header);
+			if (Objects.equals(known.get(source), header.getIssuedAt())) {
+				continue;
+			}
+			SourceDataset fresh = server.dataset(site.getId(), header.getProviderId(), header.getProductId(), header.getStationId());
+			if (fresh != null) {
+				sink.replace(id, ShortForm.restore(fresh));
+				known.put(source, fresh.getIssuedAt());
+				fetched++;
+			}
+		}
+		dropOthers(id, known, headers);
+		if (fetched > 0) {
+			after.getAttributes().put(FETCHED_AT, clock.instant().toString());
+			repository.saveSite(after);
+			repository.evictArchive(id, clock.instant().minus(KEPT));
+		}
+		return fetched;
+	}
+
+	private Map<String, Instant> storedIssues(String id) {
+		return repository.loadReport(id).stream().flatMap(r -> r.getDatasets().stream()).filter(Fetch::isFetched)
+				.collect(Collectors.toMap(Reports::sourceKey, SourceDataset::getIssuedAt, (a, b) -> b, HashMap::new));
+	}
+
+	/** Another station was chosen, say: what the server has no header for is not the site's any more. */
+	private void dropOthers(String id, Map<String, Instant> known, List<SourceDataset> headers) {
+		Set<String> current = headers.stream().map(Reports::sourceKey).collect(Collectors.toSet());
+		// no header at all is a server that has just started and has nothing yet
+		if (current.isEmpty() || current.containsAll(known.keySet())) {
+			return;
+		}
+		Optional<WeatherReport> report = repository.loadReport(id);
+		if (report.isPresent()) {
+			report.get().getDatasets().removeIf(d -> isFetched(d) && !current.contains(Reports.sourceKey(d)));
+			repository.saveReport(report.get());
+		}
+		known.keySet().retainAll(current);
+	}
+
+	private void gone(Site site) {
+		String since = site.getAttributes().get(GONE_SINCE);
+		if (since == null) {
+			site.setActive(false);
+			site.getAttributes().put(GONE_SINCE, clock.instant().toString());
+			repository.saveSite(site);
+		} else if (Instant.parse(since).plus(KEPT).isBefore(clock.instant())) {
+			repository.deleteSite(site.getId());
+			issues.remove(site.getId());
+		}
+	}
+
+	/** The sun is computed here and in no header. */
+	private static boolean isFetched(SourceDataset dataset) {
+		return !WeatherConstants.COMPUTED_PROVIDER_ID.equals(dataset.getProviderId());
 	}
 
 }

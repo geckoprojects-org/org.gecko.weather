@@ -143,15 +143,16 @@ first household.
 | --- | --- | --- |
 | `model`, `api`, `core`, `repository.file`, `solar`, `outlook` | as today | there |
 | `provider.ecowitt` | the WS90 | there; needs the portal's hardware module |
-| `portal.client` | connections, fetching, storing | new, grows out of `outlook.client` |
-| `companion.view` | what a user sees: both connections, duplicates, own station | new |
-| `runtime.companion` | launch and configuration | new |
+| `portal.client` | connections, fetching, storing | there |
+| `runtime.companion` | launch and configuration | there, default connection only |
+| `companion.view` | what a user sees: both connections, duplicates, own station | new, with step 4 |
 
 - **One named RSA node per connection** (`rsa.consumer~default`, later `~user-…`), each with the
   account of its access. `import.policy=manual`: the client looks the contract up through its own
   node (`(fennec.node=<name>)`), so data of two connections never meets as the same OSGi service.
 - **Fetched data is stored per connection** under `<connection>/<siteId>`, with the time of the
-  fetch. The page reads from there and never from the server.
+  fetch, in the same repository every other site lies in. So `core`, `solar` and `outlook` run on the
+  companion unchanged, and the page reads `WeatherOutlook` from it, never from the server.
 - **A site that is no longer in `sites()`** disappears from the page at once and from the disk after
   seven days, so that an empty answer by mistake costs nothing. A failed call removes nothing: the
   last state stays, with its age. A refused one (401, 403) says so on the page.
@@ -221,6 +222,10 @@ first household.
   and whether Fennec Services can show one there. The first step uses id and secret.
 - **Moving the first page** onto the portal's login: the web app exists as a prototype only.
 - **The 100 m** for duplicates is a guess.
+- **The age of the data on the page**, and that an access was refused: `Outlook` has no field for either.
+
+**Step 2 is done** (2026-12-28, on a PC): a restart without the server keeps the last state, see the
+[companion's README](../../org.gecko.weather.runtime.companion/README.md).
 
 **Settled by steps 0 and 1** (2026-12-28, one machine, a Keycloak and a broker of our own; results in
 the [server's README](../../org.gecko.weather.runtime.server/README.md)): the claim as owner, 401

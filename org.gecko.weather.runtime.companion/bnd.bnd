@@ -1,0 +1,9 @@
+Bundle-Name: Gecko Weather Companion
+Bundle-Description: Deployment glue of the companion: Configurator defaults with every value \
+	overridable from the environment — the default connection to the weather server, the repository \
+	and the outlook offered at the registry next to it.
+
+-resourceonly: true
+-includeresource: OSGI-INF/configurator/=configs/
+Require-Capability: \
+	osgi.extender;filter:='(osgi.extender=osgi.configurator)'

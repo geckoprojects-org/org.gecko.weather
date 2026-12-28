@@ -1,0 +1,73 @@
+{
+	":configurator:resource-version": 1,
+
+	"org.gecko.weather.repository.file": {
+		"root": "$[env:WEATHER_DATA;default=data/weather-companion]"
+	},
+
+	"org.gecko.weather.core": {
+		"defaultTimeZone": "Europe/Berlin",
+		"solarStep": "PT1H",
+		"streamWindow": "P7D"
+	},
+
+	"org.gecko.weather.outlook.internal.WeatherOutlookComponent": {
+		"hours": "$[env:WEATHER_OUTLOOK_HOURS;type=Integer;default=24]",
+		"days": "$[env:WEATHER_OUTLOOK_DAYS;type=Integer;default=7]",
+		"pastHours": "$[env:WEATHER_OUTLOOK_PAST_HOURS;type=Integer;default=6]",
+		"defaultTimeZone": "Europe/Berlin"
+	},
+
+	"org.gecko.weather.portal.client~default": {
+		"connection": "default",
+		"client.target": "(fennec.node=default)",
+		"proxies.target": "(fennec.node=default)",
+		"intervalSeconds": "$[env:WEATHER_DEFAULT_INTERVAL;type=Integer;default=300]"
+	},
+
+	"org.eclipse.fennec.services.rsa.consumer~default": {
+		"broker.url": "$[env:WEATHER_DEFAULT_BROKER_URL;default=http://localhost:18887/ddsr/rest]",
+		"registry.name": "gecko-weather-companion-default",
+		"import.policy": "manual",
+		"policy": "manual",
+		"client.id": "$[env:WEATHER_DEFAULT_CLIENT_ID;default=]",
+		".client.secret": "$[secret:weather_default_client_secret;default=]",
+		"token.uri": "$[env:WEATHER_DEFAULT_TOKEN_URI;default=]",
+		"scope": "$[env:WEATHER_DEFAULT_BROKER_SCOPE;default=ddsr-broker]",
+		"max.body.bytes": "8388608",
+		"tls.truststore": "$[env:WEATHER_DEFAULT_TRUSTSTORE;default=]",
+		".tls.truststore.password": "$[env:WEATHER_DEFAULT_TRUSTSTORE_PASSWORD;default=]",
+		"session.interval.seconds": "0"
+	},
+
+	"org.apache.felix.http~weatherCompanion": {
+		"org.apache.felix.http.host": "$[env:WEATHER_HTTP_HOST;default=127.0.0.1]",
+		"org.osgi.service.http.port": "$[env:WEATHER_HTTP_PORT;default=19094]",
+		"org.apache.felix.http.context_path": "$[env:WEATHER_CONTEXT_PATH;default=weather]",
+		"org.apache.felix.http.name": "Gecko Weather Companion",
+		"org.apache.felix.http.runtime.init.id": "weatherCompanionHttp"
+	},
+
+	"org.gecko.sjrws.whiteboard": {
+		"sjrws.max.requests:Integer": 64,
+		"osgi.http.whiteboard.target": "(id=weatherCompanionHttp)"
+	},
+
+	"org.eclipse.fennec.services.rsa.provider~local": {
+		"broker.url": "$[env:DDSR_BROKER_URL;default=http://localhost:8887/ddsr/rest]",
+		"manage.http": false,
+		"http.id": "weatherCompanionHttp",
+		"context.path": "$[env:WEATHER_CONTEXT_PATH;default=weather]",
+		"public.url": "$[env:WEATHER_PUBLIC_URL;default=http://localhost:19094/weather]",
+		"registry.name": "gecko-weather-companion",
+		"import.policy": "manual",
+		"client.id": "$[env:WEATHER_CLIENT_ID;default=]",
+		".client.secret": "$[secret:weather_client_secret;default=]",
+		"token.uri": "$[env:WEATHER_TOKEN_URI;default=]",
+		"scope": "$[env:WEATHER_BROKER_SCOPE;default=ddsr-broker]",
+		"tls.truststore": "$[env:WEATHER_TRUSTSTORE;default=]",
+		".tls.truststore.password": "$[env:WEATHER_TRUSTSTORE_PASSWORD;default=]",
+		"provider.heartbeat.seconds": "30",
+		"session.interval.seconds": "0"
+	}
+}

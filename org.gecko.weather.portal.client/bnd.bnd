@@ -1,6 +1,6 @@
 Bundle-Name: Gecko Weather Portal Client
 Bundle-Description: One connection to a weather server: reads the sites of the access's owner and the \
-	datasets that are new, through a node of its own, and keeps the last state while the server is away.
+	datasets that are new, through a node of its own, and stores them in the weather repository.
 
 -buildpath: \
 	org.gecko.weather.sites;version=snapshot,\
@@ -14,11 +14,12 @@ Bundle-Description: One connection to a weather server: reads the sites of the a
 	org.osgi.service.component.annotations;version=latest,\
 	org.osgi.service.metatype.annotations;version=latest
 
+# the tests run against the real file repository, core and solar service
 -testpath: \
+	org.gecko.weather.repository.file;version=snapshot,\
+	org.gecko.weather.core;version=snapshot;packages=*,\
+	org.gecko.weather.solar;version=snapshot;packages=*,\
+	solarpositioning-osgi;version=latest,\
+	org.eclipse.emf.ecore.xmi;version=latest,\
 	assertj-core;version=latest,\
 	jakarta.annotation-api;version=latest
-
--includeresource: \
-	OSGI-INF/configurator/=configs/
-Require-Capability: \
-	osgi.extender;filter:='(osgi.extender=osgi.configurator)'

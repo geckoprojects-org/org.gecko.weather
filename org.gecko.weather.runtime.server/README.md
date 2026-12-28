@@ -11,7 +11,7 @@ and needs **Java 25** at runtime; the bundles of this workspace stay on Java 21.
 | `SiteSetup` | registers a site with its owner from configuration, rebinds it when a provider appears, starts the first run |
 | [`org.gecko.weather.sites`](../org.gecko.weather.sites) | the contract and the short form datasets travel in, for both sides |
 | [`org.gecko.weather.tenant`](../org.gecko.weather.tenant) | whose site is whose |
-| [`org.gecko.weather.portal.client`](../org.gecko.weather.portal.client) | the counterpart: one connection, fetches what is new, keeps the last state **in memory only** |
+| [`org.gecko.weather.portal.client`](../org.gecko.weather.portal.client) | the counterpart: one connection, fetches what is new and stores it; runs in the [companion](../org.gecko.weather.runtime.companion) |
 
 ## Environment
 
@@ -25,14 +25,13 @@ and needs **Java 25** at runtime; the bundles of this workspace stay on Java 21.
 | `WEATHER_HTTP_HOST`, `WEATHER_HTTP_PORT` | `127.0.0.1`, `19093` | what the server binds |
 | `WEATHER_CONTEXT_PATH` | `weather` | the path everything lies under, without a leading slash; `WEATHER_PUBLIC_URL` has to end with it |
 | `WEATHER_PUBLIC_URL` | `http://localhost:19093/weather` | what it announces; the address the caller dials |
-| `DDSR_BROKER_URL` | `http://localhost:18887/ddsr/rest` | the broker, for server and client |
-| `WEATHER_CLIENT_ID`, `WEATHER_TOKEN_URI` | *(empty)* | the account and where it gets tokens, for server and client |
+| `DDSR_BROKER_URL` | `http://localhost:18887/ddsr/rest` | the broker |
+| `WEATHER_CLIENT_ID`, `WEATHER_TOKEN_URI` | *(empty)* | the account and where it gets tokens |
 | `WEATHER_BROKER_SCOPE` | `ddsr-broker` | the scope that brings the broker's audience |
 | `WEATHER_ISSUER`, `WEATHER_JWKS_URI` | *(empty)* | whose tokens the server accepts. **Without them the service is not offered**, never offered open |
 | `WEATHER_AUDIENCE` | `weather` | what a caller's token must be for |
 | `WEATHER_ROLES_CLAIM`, `WEATHER_OWNER_CLAIM` | `realm_access.roles`, `portal_owner` | where roles and owner are read |
 | `WEATHER_TRUSTSTORE`, `WEATHER_TRUSTSTORE_PASSWORD` | *(empty)* | an own CA (PKCS12); not tested yet |
-| `WEATHER_CLIENT_INTERVAL` | `300` | client: seconds between two rounds |
 
 The **client secret** is a file named `weather_client_secret` in the folder given as
 `-Dorg.apache.felix.configadmin.plugin.interpolation.secretsdir=…`, `/run/secrets` in a container.
@@ -49,12 +48,14 @@ The **client secret** is a file named `weather_client_secret` in the folder give
 ## Export
 
 ```bash
-./gradlew :org.gecko.weather.runtime.server:export.server --rerun :org.gecko.weather.portal.client:export.client --rerun
+./gradlew jar
+./gradlew :org.gecko.weather.runtime.server:export.server --rerun
 java -Xmx512m -Dorg.apache.felix.configadmin.plugin.interpolation.secretsdir=/run/secrets \
   -jar org.gecko.weather.runtime.server/generated/distributions/executable/server.jar
 ```
 
-`--rerun` after each task, it counts for the one before it: export does not notice a changed bundle.
+Both, in this order: export takes the bundles as they lie there and does not build a changed one.
+`--rerun` counts only for the task right before it.
 
 bnd does not notice a new snapshot of Fennec Services or SJRWS by itself, nor with
 `--refresh-dependencies`. Look at `Bundle-Version` of `org.eclipse.fennec.services.*` in the exported
