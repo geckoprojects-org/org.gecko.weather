@@ -1,0 +1,62 @@
+{
+	":configurator:resource-version": 1,
+
+	"org.gecko.weather.repository.file": {
+		"root": "$[env:WEATHER_DATA;default=data/weather-server]"
+	},
+
+	"org.gecko.weather.core": {
+		"defaultTimeZone": "Europe/Berlin",
+		"maxStationBindings": 3,
+		"solarStep": "PT1H",
+		"streamWindow": "P7D"
+	},
+
+	"org.gecko.weather.ingest": {
+		"pollInterval": "PT20M",
+		"initialDelay": "PT10S"
+	},
+
+	"org.gecko.weather.provider.dwd.mosmix": {
+	},
+
+	"org.gecko.weather.runtime.server.site~default": {
+		"siteId": "$[env:WEATHER_SITE_ID;default=]",
+		"name": "$[env:WEATHER_SITE_NAME;default=]",
+		"latitude": "$[env:WEATHER_SITE_LATITUDE;type=Double;default=NaN]",
+		"longitude": "$[env:WEATHER_SITE_LONGITUDE;type=Double;default=NaN]",
+		"elevation": "$[env:WEATHER_SITE_ELEVATION;type=Double;default=NaN]"
+	},
+
+	"org.gecko.weather.outlook.internal.WeatherOutlookComponent": {
+		"hours": "$[env:WEATHER_OUTLOOK_HOURS;type=Integer;default=24]",
+		"days": "$[env:WEATHER_OUTLOOK_DAYS;type=Integer;default=7]",
+		"pastHours": "$[env:WEATHER_OUTLOOK_PAST_HOURS;type=Integer;default=6]",
+		"defaultTimeZone": "Europe/Berlin"
+	},
+
+	"org.apache.felix.http~weatherServer": {
+		"org.apache.felix.http.host": "$[env:WEATHER_HTTP_HOST;default=127.0.0.1]",
+		"org.osgi.service.http.port": "$[env:WEATHER_HTTP_PORT;default=19093]",
+		"org.apache.felix.http.context_path": "weather",
+		"org.apache.felix.http.name": "Gecko Weather Server",
+		"org.apache.felix.http.runtime.init.id": "weatherServerHttp"
+	},
+
+	"org.eclipse.osgitech.sjrws.whiteboard": {
+		"sjrws.max.requests:Integer": 256,
+		"osgi.http.whiteboard.target": "(id=weatherServerHttp)"
+	},
+
+	"org.eclipse.fennec.services.rsa.provider": {
+		"broker.url": "$[env:DDSR_BROKER_URL;default=http://localhost:18887/ddsr/rest]",
+		"manage.http": false,
+		"http.id": "weatherServerHttp",
+		"context.path": "weather",
+		"public.url": "$[env:WEATHER_PUBLIC_URL;default=http://localhost:19093/weather]",
+		"registry.name": "gecko-weather",
+		"import.policy": "manual",
+		"provider.heartbeat.seconds": "30",
+		"session.interval.seconds": "0"
+	}
+}

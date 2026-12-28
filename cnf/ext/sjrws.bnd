@@ -1,0 +1,10 @@
+# SJRWS, the Jakarta REST 4 implementation the weather server runs on instead of Jersey. A repository
+# of its own, so that the launches that stay on Jersey (demo.bndrun) can be told apart from it.
+-plugin.7.Sjrws: \
+	aQute.bnd.repository.maven.provider.MavenBndRepository; \
+		snapshotUrl="https://central.sonatype.com/repository/maven-snapshots/"; \
+		releaseUrl=https://repo.maven.apache.org/maven2/; \
+		index=${.}/sjrws.mvn; \
+		readOnly=true; \
+		poll.time=-1; \
+		name="SJRWS"

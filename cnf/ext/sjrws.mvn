@@ -1,0 +1,17 @@
+# SJRWS — the Jakarta REST 4 implementation of org.geckoprojects.sjrws, in place of Jersey. Snapshots
+# only so far, and Java 25 at runtime. Used by the server and the outlook client launches alone.
+org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.common:0.1.0-SNAPSHOT
+org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.server:0.1.0-SNAPSHOT
+org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.whiteboard:0.1.0-SNAPSHOT
+org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.server.servlet:0.1.0-SNAPSHOT
+org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.client:0.1.0-SNAPSHOT
+org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.client.apache:0.1.0-SNAPSHOT
+jakarta.ws.rs:jakarta.ws.rs-api:4.0.0
+# What the current snapshots of Fennec Services need beyond the list in central.mvn
+org.eclipse.fennec.services:org.eclipse.fennec.services.xmi.codec.jakartars:0.1.0-SNAPSHOT
+# Since 2026-12-28 an application is only offered with its authentication mode in the framework, the
+# mode "none" included; the filters need the token verifier, and that needs nimbus.
+org.eclipse.fennec.services:org.eclipse.fennec.services.xmi.codec.jakartars.whiteboard:0.1.0-SNAPSHOT
+org.eclipse.fennec.services:org.eclipse.fennec.services.security.rest:0.1.0-SNAPSHOT
+org.eclipse.fennec.services:org.eclipse.fennec.services.security.jwt:0.1.0-SNAPSHOT
+com.nimbusds:nimbus-jose-jwt:10.3.1
