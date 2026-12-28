@@ -9,7 +9,7 @@
  * imported raw and registered once in the global EPackage registry (see ../emf.ts).
  */
 import type { EObject, EPackage } from '@emfts/core'
-import type { DayValue, HourValue, MeasuredPoint, ObservationValue, OutlookSnapshot, SiteInfo, SourceInfo } from '../contracts.js'
+import type { ConnectionState, DayValue, HourValue, MeasuredPoint, ObservationValue, OutlookSnapshot, SiteInfo, SourceInfo } from '../contracts.js'
 import { date, expect, flag, many, num, one, registerPackage, text } from '../emf.js'
 
 import ecoreXml from '../../../../org.gecko.weather.outlook/model/outlook.ecore?raw'
@@ -129,6 +129,12 @@ export function toSnapshot(outlook: EObject): OutlookSnapshot {
 }
 
 /** The `SiteDirectory` EObject as a list */
+const CONNECTIONS: ConnectionState[] = ['PENDING', 'CONNECTED', 'FAILED']
+
+export function toConnection(directory: EObject): ConnectionState | undefined {
+  return CONNECTIONS.find((c) => c === text(directory, 'connection'))
+}
+
 export function toSites(directory: EObject): SiteInfo[] {
   expect(directory, 'SiteDirectory')
   return many(directory, 'sites').map((o) => ({

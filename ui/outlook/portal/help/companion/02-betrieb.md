@@ -22,6 +22,8 @@ Personen mit der Rolle `weather-companion-user`. Sie sehen alle Standorte des Zu
 
 ## Wenn keine Standorte erscheinen
 
+Die Seite sagt, ob es an der Verbindung liegt oder am Wetterserver kein Standort angelegt ist.
+
 1. Hat der Eigentümer des Zugangs am Wetterserver Standorte angelegt?
 2. Gilt der Zugang noch? Wird er widerrufen, bleibt der letzte Stand stehen und altert.
 3. Erreicht der Companion das andere Portal? Im Protokoll steht `[default]` vor allem, was die Verbindung betrifft.

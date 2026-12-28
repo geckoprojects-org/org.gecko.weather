@@ -3,14 +3,15 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 /** The page's two sources inside a portal, over {@link Calls}. */
-import type { OutlookSnapshot, OwnSite, SiteAdministration, SiteInfo, StationInfo, WeatherOutlook } from '../contracts.js'
+import type { ConnectionState, OutlookSnapshot, OwnSite, SiteAdministration, SiteInfo, StationInfo, WeatherOutlook } from '../contracts.js'
 import { fromPlace, fromWanted, registerWeatherPackage, rootsOf, toOwnSite, toStation } from '../sites.ddsr/model.js'
 import { problemText } from '../view.sites/sites.js'
-import { registerOutlookPackage, rootOf, toSites, toSnapshot } from '../weather.ddsr/model.js'
+import { registerOutlookPackage, rootOf, toConnection, toSites, toSnapshot } from '../weather.ddsr/model.js'
 import type { Calls } from './calls.js'
 
 export class PortalOutlook implements WeatherOutlook {
   readonly examples = false
+  private state: ConnectionState | undefined
 
   constructor(private readonly calls: Calls) {
     registerOutlookPackage()
@@ -21,7 +22,13 @@ export class PortalOutlook implements WeatherOutlook {
   }
 
   async sites(): Promise<SiteInfo[]> {
-    return toSites(rootOf(await this.call('sites'), 'Der Wetterserver'))
+    const directory = rootOf(await this.call('sites'), 'Der Wetterserver')
+    this.state = toConnection(directory)
+    return toSites(directory)
+  }
+
+  connection(): ConnectionState | undefined {
+    return this.state
   }
 
   async outlook(siteId: string): Promise<OutlookSnapshot> {

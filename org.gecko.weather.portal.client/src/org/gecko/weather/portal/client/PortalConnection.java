@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
 
 import org.eclipse.fennec.services.client.DdsrClient;
 import org.eclipse.fennec.services.client.ServiceProxyFactory;
+import org.gecko.weather.api.WeatherConnection;
 import org.gecko.weather.api.repository.WeatherRepository;
 import org.gecko.weather.api.spi.WeatherDataSink;
 import org.gecko.weather.model.weather.Site;
@@ -47,8 +48,8 @@ import org.osgi.service.metatype.annotations.ObjectClassDefinition;
  * @since 28.12.2026
  */
 @Designate(ocd = PortalConnection.Config.class, factory = true)
-@Component(name = PortalConnection.PID, configurationPolicy = ConfigurationPolicy.REQUIRE, service = PortalConnection.class, immediate = true)
-public class PortalConnection {
+@Component(name = PortalConnection.PID, configurationPolicy = ConfigurationPolicy.REQUIRE, service = WeatherConnection.class, immediate = true)
+public class PortalConnection implements WeatherConnection {
 
 	static final String PID = "org.gecko.weather.portal.client";
 
@@ -70,6 +71,7 @@ public class PortalConnection {
 	private final ScheduledExecutorService executor;
 	/** Only touched by the executor's thread. */
 	private SiteWeather server;
+	private volatile State state = State.PENDING;
 	/** What was said last; the same again is not worth a line every few minutes. */
 	private String said;
 
@@ -97,6 +99,11 @@ public class PortalConnection {
 		executor.shutdownNow();
 	}
 
+	@Override
+	public State state() {
+		return state;
+	}
+
 	private void round() {
 		try {
 			if (server == null) {
@@ -104,10 +111,12 @@ public class PortalConnection {
 						.map(found -> proxies.newProxy(SiteWeather.class, found)).orElse(null);
 			}
 			if (server == null) {
+				state = State.FAILED;
 				say(Level.WARNING, "no weather server at the registry", null);
 				return;
 			}
 			int fetched = fetch.run(server);
+			state = State.CONNECTED;
 			if (fetched > 0) {
 				said = null;
 			}
@@ -115,6 +124,7 @@ public class PortalConnection {
 		} catch (RuntimeException e) {
 			// looked up anew next time; thrown out of here, there would be no next time
 			server = null;
+			state = State.FAILED;
 			say(Level.WARNING, "failed, the stored state stays: " + e, e);
 		}
 	}

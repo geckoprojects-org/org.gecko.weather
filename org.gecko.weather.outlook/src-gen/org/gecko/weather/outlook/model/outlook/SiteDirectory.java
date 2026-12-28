@@ -33,6 +33,7 @@ import org.osgi.annotation.versioning.ProviderType;
  * </p>
  * <ul>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#getSites <em>Sites</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#getConnection <em>Connection</em>}</li>
  * </ul>
  *
  * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getSiteDirectory()
@@ -52,5 +53,30 @@ public interface SiteDirectory extends EObject {
 	 * @generated
 	 */
 	EList<SiteEntry> getSites();
+
+	/**
+	 * Returns the value of the '<em><b>Connection</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * <!-- begin-model-doc -->
+	 * How the weather server these sites are fetched from was last found: PENDING, not asked yet; CONNECTED; FAILED, not reached or refused, and the sites are the stored ones. Absent where nothing is fetched from another server.
+	 * <!-- end-model-doc -->
+	 * @return the value of the '<em>Connection</em>' attribute.
+	 * @see #setConnection(String)
+	 * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getSiteDirectory_Connection()
+	 * @model
+	 * @generated
+	 */
+	String getConnection();
+
+	/**
+	 * Sets the value of the '{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#getConnection <em>Connection</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @param value the new value of the '<em>Connection</em>' attribute.
+	 * @see #getConnection()
+	 * @generated
+	 */
+	void setConnection(String value);
 
 } // SiteDirectory

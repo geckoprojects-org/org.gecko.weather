@@ -2,6 +2,8 @@
  * Copyright (c) 2026 Data In Motion and others.
  * SPDX-License-Identifier: EPL-2.0
  */
+import type { ConnectionState } from '../contracts.js'
+
 /**
  * What the view derives from the values: an icon per hour or day, and the formatting. No Vue in
  * here, so that it is testable on its own.
@@ -170,4 +172,18 @@ export function forecastOverdue(fetchedAt: Date | undefined, now: Date = new Dat
 export function clockSeconds(d: Date | undefined, timeZone: string): string {
   if (!d || Number.isNaN(d.getTime())) return '–'
   return new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone }).format(d)
+}
+
+/** Why there is no site to show */
+export function noSites(connection: ConnectionState | undefined): string {
+  switch (connection) {
+    case 'FAILED':
+      return 'Keine Verbindung zum Wetterserver, oder er lehnt den Zugang ab. Sobald es klappt, erscheinen die Standorte von selbst.'
+    case 'PENDING':
+      return 'Die Standorte werden gerade vom Wetterserver geholt.'
+    case 'CONNECTED':
+      return 'Am Wetterserver ist noch kein Standort angelegt.'
+    default:
+      return 'Kein Standort registriert.'
+  }
 }

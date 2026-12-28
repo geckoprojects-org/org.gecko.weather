@@ -15,6 +15,7 @@ package org.gecko.weather.outlook.model.outlook.impl;
 
 import java.util.Collection;
 
+import org.eclipse.emf.common.notify.Notification;
 import org.eclipse.emf.common.notify.NotificationChain;
 
 import org.eclipse.emf.common.util.EList;
@@ -22,6 +23,7 @@ import org.eclipse.emf.common.util.EList;
 import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.InternalEObject;
 
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
 import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
 
 import org.eclipse.emf.ecore.util.EObjectContainmentEList;
@@ -40,6 +42,7 @@ import org.gecko.weather.outlook.model.outlook.SiteEntry;
  * </p>
  * <ul>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteDirectoryImpl#getSites <em>Sites</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteDirectoryImpl#getConnection <em>Connection</em>}</li>
  * </ul>
  *
  * @generated
@@ -54,6 +57,26 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 	 * @ordered
 	 */
 	protected EList<SiteEntry> sites;
+
+	/**
+	 * The default value of the '{@link #getConnection() <em>Connection</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getConnection()
+	 * @generated
+	 * @ordered
+	 */
+	protected static final String CONNECTION_EDEFAULT = null;
+
+	/**
+	 * The cached value of the '{@link #getConnection() <em>Connection</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getConnection()
+	 * @generated
+	 * @ordered
+	 */
+	protected String connection = CONNECTION_EDEFAULT;
 
 	/**
 	 * <!-- begin-user-doc -->
@@ -93,6 +116,29 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 	 * @generated
 	 */
 	@Override
+	public String getConnection() {
+		return connection;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public void setConnection(String newConnection) {
+		String oldConnection = connection;
+		connection = newConnection;
+		if (eNotificationRequired())
+			eNotify(new ENotificationImpl(this, Notification.SET, OutlookPackage.SITE_DIRECTORY__CONNECTION, oldConnection, connection));
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs) {
 		switch (featureID) {
 			case OutlookPackage.SITE_DIRECTORY__SITES:
@@ -111,6 +157,8 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 		switch (featureID) {
 			case OutlookPackage.SITE_DIRECTORY__SITES:
 				return getSites();
+			case OutlookPackage.SITE_DIRECTORY__CONNECTION:
+				return getConnection();
 		}
 		return super.eGet(featureID, resolve, coreType);
 	}
@@ -128,6 +176,9 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 				getSites().clear();
 				getSites().addAll((Collection<? extends SiteEntry>)newValue);
 				return;
+			case OutlookPackage.SITE_DIRECTORY__CONNECTION:
+				setConnection((String)newValue);
+				return;
 		}
 		super.eSet(featureID, newValue);
 	}
@@ -143,6 +194,9 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 			case OutlookPackage.SITE_DIRECTORY__SITES:
 				getSites().clear();
 				return;
+			case OutlookPackage.SITE_DIRECTORY__CONNECTION:
+				setConnection(CONNECTION_EDEFAULT);
+				return;
 		}
 		super.eUnset(featureID);
 	}
@@ -157,8 +211,26 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 		switch (featureID) {
 			case OutlookPackage.SITE_DIRECTORY__SITES:
 				return sites != null && !sites.isEmpty();
+			case OutlookPackage.SITE_DIRECTORY__CONNECTION:
+				return CONNECTION_EDEFAULT == null ? connection != null : !CONNECTION_EDEFAULT.equals(connection);
 		}
 		return super.eIsSet(featureID);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public String toString() {
+		if (eIsProxy()) return super.toString();
+
+		StringBuilder result = new StringBuilder(super.toString());
+		result.append(" (connection: ");
+		result.append(connection);
+		result.append(')');
+		return result.toString();
 	}
 
 } //SiteDirectoryImpl

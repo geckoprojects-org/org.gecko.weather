@@ -15,9 +15,14 @@ package org.gecko.weather.outlook.internal;
 
 import java.time.Clock;
 import java.time.ZoneId;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.gecko.weather.api.SiteRegistry;
 import org.gecko.weather.api.UnknownSiteException;
+import org.gecko.weather.api.WeatherConnection;
+import org.gecko.weather.api.WeatherConnection.State;
 import org.gecko.weather.api.WeatherService;
 import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.outlook.Outlooks;
@@ -29,6 +34,8 @@ import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
 import org.osgi.service.component.annotations.Reference;
+import org.osgi.service.component.annotations.ReferenceCardinality;
+import org.osgi.service.component.annotations.ReferencePolicy;
 import org.osgi.service.metatype.annotations.AttributeDefinition;
 import org.osgi.service.metatype.annotations.Designate;
 import org.osgi.service.metatype.annotations.ObjectClassDefinition;
@@ -70,6 +77,10 @@ public class WeatherOutlookComponent implements WeatherOutlook {
 	@Reference
 	private SiteRegistry registry;
 
+	/** Where the sites come from, when they are fetched from another server. */
+	@Reference(cardinality = ReferenceCardinality.MULTIPLE, policy = ReferencePolicy.DYNAMIC)
+	volatile List<WeatherConnection> connections;
+
 	/** Holds the export until the outlook model is registered with Fennec EMF. */
 	@Reference
 	private OutlookFactory factory;
@@ -83,7 +94,15 @@ public class WeatherOutlookComponent implements WeatherOutlook {
 
 	@Override
 	public SiteDirectory sites() {
-		return outlooks.directory(registry.list());
+		SiteDirectory directory = outlooks.directory(registry.list());
+		connection(connections).map(State::name).ifPresent(directory::setConnection);
+		return directory;
+	}
+
+	/** The state that needs attention most: one connection that failed explains a missing site. */
+	static Optional<State> connection(List<WeatherConnection> connections) {
+		List<State> states = connections.stream().map(WeatherConnection::state).toList();
+		return Stream.of(State.FAILED, State.PENDING, State.CONNECTED).filter(states::contains).findFirst();
 	}
 
 	@Override

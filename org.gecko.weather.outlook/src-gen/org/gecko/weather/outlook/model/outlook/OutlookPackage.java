@@ -42,7 +42,7 @@ import org.osgi.annotation.versioning.ProviderType;
  * @generated
  */
 @ProviderType
-@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:e376ddc2e12d0e846785bf0584728a46cc3129785e0ed0976796920c03ea707c", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
+@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:710ffe3054175dd540851b759669a8f7390e290d28b2ca06ec4c0884aebf11c6", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
 public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	/**
 	 * The package name.
@@ -96,13 +96,22 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	int SITE_DIRECTORY__SITES = 0;
 
 	/**
+	 * The feature id for the '<em><b>Connection</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int SITE_DIRECTORY__CONNECTION = 1;
+
+	/**
 	 * The number of structural features of the '<em>Site Directory</em>' class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
 	 * @generated
 	 * @ordered
 	 */
-	int SITE_DIRECTORY_FEATURE_COUNT = 1;
+	int SITE_DIRECTORY_FEATURE_COUNT = 2;
 
 	/**
 	 * The number of operations of the '<em>Site Directory</em>' class.
@@ -1023,6 +1032,17 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 */
 	EReference getSiteDirectory_Sites();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#getConnection <em>Connection</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Connection</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.SiteDirectory#getConnection()
+	 * @see #getSiteDirectory()
+	 * @generated
+	 */
+	EAttribute getSiteDirectory_Connection();
 
 	/**
 	 * Returns the meta object for class '{@link org.gecko.weather.outlook.model.outlook.SiteEntry <em>Site Entry</em>}'.
@@ -1981,6 +2001,14 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 		 * @generated
 		 */
 		EReference SITE_DIRECTORY__SITES = eINSTANCE.getSiteDirectory_Sites();
+
+		/**
+		 * The meta object literal for the '<em><b>Connection</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute SITE_DIRECTORY__CONNECTION = eINSTANCE.getSiteDirectory_Connection();
 
 		/**
 		 * The meta object literal for the '{@link org.gecko.weather.outlook.model.outlook.impl.SiteEntryImpl <em>Site Entry</em>}' class.

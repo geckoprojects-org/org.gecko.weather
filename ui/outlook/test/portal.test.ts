@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { Calls } from '../src/portal/calls.js'
+import { noSites } from '../src/view.weather/weather.js'
 import { PortalOutlook, PortalSites } from '../src/portal/services.js'
 
 interface Asked { url: string; init: RequestInit }
@@ -51,5 +52,15 @@ describe('calls inside the portal', () => {
     await expect(new PortalOutlook(server(403, 'x').calls).sites()).rejects.toThrow('kein Wetter zu sehen')
     await expect(new PortalOutlook(server(404, 'x').calls).sites()).rejects.toThrow('nicht erreichbar')
     await expect(new PortalOutlook(server(200, '<!DOCTYPE html><html></html>').calls).sites()).rejects.toThrow('nicht erreichbar')
+  })
+
+  it('tell no connection from no sites', async () => {
+    const directory = (a: string) => `<?xml version="1.0" encoding="UTF-8"?><outlook:SiteDirectory xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:outlook="https://geckoprojects.org/weather/outlook/1.0"${a}/>`
+    for (const [xml, state] of [[directory(' connection="FAILED"'), 'FAILED'], [directory(' connection="CONNECTED"'), 'CONNECTED'], [directory(''), undefined]] as const) {
+      const outlook = new PortalOutlook(server(200, xml).calls)
+      expect(await outlook.sites()).toEqual([])
+      expect(outlook.connection()).toBe(state)
+    }
+    expect(new Set([noSites('FAILED'), noSites('CONNECTED'), noSites('PENDING'), noSites(undefined)]).size).toBe(4)
   })
 })

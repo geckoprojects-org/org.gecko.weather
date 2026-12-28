@@ -41,7 +41,7 @@ public class OutlookEPackageConfigurator implements EPackageConfigurator {
 	 * service property.
 	 * @generated
 	 */
-	public static final String FINGERPRINT = "fp1:e376ddc2e12d0e846785bf0584728a46cc3129785e0ed0976796920c03ea707c";
+	public static final String FINGERPRINT = "fp1:710ffe3054175dd540851b759669a8f7390e290d28b2ca06ec4c0884aebf11c6";
 
 	private OutlookPackage ePackage;
 

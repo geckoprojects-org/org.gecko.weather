@@ -85,6 +85,7 @@ other.
 | first round | site and dataset fetched and stored (97 KB on disk with the sun) |
 | server, its registry and Keycloak gone, companion restarted | page shows the stored state |
 | all of them back | connection goes on by itself and fetches nothing twice |
+| server not reachable from the start, or the access refused | `connection="FAILED"` in the answer of `sites`, and the page says so instead of "no site" |
 | no token, a forged one, one for another audience | 401 |
 | no issuer configured | not offered (404) |
 
@@ -93,5 +94,6 @@ It took about 350 MB of memory with `-Xmx256m`. Not tested: a Pi, HTTPS with an 
 ## Not there yet
 
 - The page says when the forecast was fetched from the DWD, and in red when none newer has come for
-  nine hours. It does not say why: that an access was refused is in the log only.
+  nine hours, and that there is no connection to the server. Whether the server was not reached or
+  refused the access is in the log only.
 - Connections of single users, duplicates, the own station (steps 4 and 5 of the ADR).

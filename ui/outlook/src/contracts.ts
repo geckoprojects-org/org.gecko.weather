@@ -142,6 +142,12 @@ export interface OutlookSnapshot {
   measured: MeasuredPoint[]
 }
 
+/**
+ * How the weather server was last found that a companion fetches its sites from. FAILED: not reached or
+ * refused, the sites are the stored ones.
+ */
+export type ConnectionState = 'PENDING' | 'CONNECTED' | 'FAILED'
+
 /** What the weather view asks; one implementation reads the registry, one makes up examples. */
 export interface WeatherOutlook {
   /** Where the answers come from, for the line under the view */
@@ -149,6 +155,8 @@ export interface WeatherOutlook {
   /** True for made-up data — the view says so */
   readonly examples: boolean
   sites(): Promise<SiteInfo[]>
+  /** As the last answer of `sites` said it; undefined where nothing is fetched from another server */
+  connection?(): ConnectionState | undefined
   outlook(siteId: string): Promise<OutlookSnapshot>
 }
 

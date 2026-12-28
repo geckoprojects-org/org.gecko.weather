@@ -180,6 +180,16 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	@Override
+	public EAttribute getSiteDirectory_Connection() {
+		return (EAttribute)siteDirectoryEClass.getEStructuralFeatures().get(1);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public EClass getSiteEntry() {
 		return siteEntryEClass;
 	}
@@ -1045,6 +1055,7 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		// Create classes and their features
 		siteDirectoryEClass = createEClass(SITE_DIRECTORY);
 		createEReference(siteDirectoryEClass, SITE_DIRECTORY__SITES);
+		createEAttribute(siteDirectoryEClass, SITE_DIRECTORY__CONNECTION);
 
 		siteEntryEClass = createEClass(SITE_ENTRY);
 		createEAttribute(siteEntryEClass, SITE_ENTRY__ID);
@@ -1170,6 +1181,7 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		// Initialize classes, features, and operations; add parameters
 		initEClass(siteDirectoryEClass, SiteDirectory.class, "SiteDirectory", !IS_ABSTRACT, !IS_INTERFACE, IS_GENERATED_INSTANCE_CLASS);
 		initEReference(getSiteDirectory_Sites(), this.getSiteEntry(), null, "sites", null, 0, -1, SiteDirectory.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_COMPOSITE, !IS_RESOLVE_PROXIES, !IS_UNSETTABLE, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getSiteDirectory_Connection(), ecorePackage.getEString(), "connection", null, 0, 1, SiteDirectory.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 
 		initEClass(siteEntryEClass, SiteEntry.class, "SiteEntry", !IS_ABSTRACT, !IS_INTERFACE, IS_GENERATED_INSTANCE_CLASS);
 		initEAttribute(getSiteEntry_Id(), ecorePackage.getEString(), "id", null, 0, 1, SiteEntry.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);

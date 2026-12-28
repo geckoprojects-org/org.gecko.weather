@@ -6,6 +6,7 @@
 import { ref } from 'vue'
 import SitesPage from '../view.sites/SitesPage.vue'
 import WeatherPage from '../view.weather/WeatherPage.vue'
+import { noSites } from '../view.weather/weather.js'
 import { Calls, type TokenSource } from './calls.js'
 import { PortalOutlook, PortalSites } from './services.js'
 
@@ -26,13 +27,13 @@ const tab = ref<'weather' | 'sites'>('weather')
     </nav>
     <SitesPage v-if="sites && tab === 'sites'" :source="sites" embedded />
     <WeatherPage v-else :outlook="outlook" embedded>
-      <template #empty>
+      <template #empty="{ connection }">
         <div role="status">
           <template v-if="sites">
             <p>Sie haben noch keinen Standort angelegt.</p>
             <button type="button" class="btn" @click="tab = 'sites'">Standort anlegen</button>
           </template>
-          <p v-else>Vom Wetterserver ist noch kein Standort angekommen.</p>
+          <p v-else>{{ noSites(connection) }}</p>
         </div>
       </template>
     </WeatherPage>

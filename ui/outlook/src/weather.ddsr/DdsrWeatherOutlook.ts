@@ -13,8 +13,8 @@
  */
 import { DdsrClientImpl, type ServiceLocator } from '@ddsr/client'
 import { RestFlavorPlugin } from '@ddsr/flavor-rest'
-import type { OutlookSnapshot, SiteInfo, WeatherOutlook } from '../contracts.js'
-import { registerOutlookPackage, rootOf, toSites, toSnapshot } from './model.js'
+import type { ConnectionState, OutlookSnapshot, SiteInfo, WeatherOutlook } from '../contracts.js'
+import { registerOutlookPackage, rootOf, toConnection, toSites, toSnapshot } from './model.js'
 
 /**
  * The contracts' names in the broker's catalog — the Java interfaces' simple names. A weather server
@@ -27,6 +27,7 @@ export class DdsrWeatherOutlook implements WeatherOutlook {
   readonly examples = false
   private client: DdsrClientImpl | undefined
   private contract = 'WeatherOutlook'
+  private state: ConnectionState | undefined
   private locator: ServiceLocator | undefined
 
   constructor(private readonly brokerUrl: string) {}
@@ -37,7 +38,13 @@ export class DdsrWeatherOutlook implements WeatherOutlook {
 
   async sites(): Promise<SiteInfo[]> {
     registerOutlookPackage()
-    return toSites(rootOf(await (await this.find()).invoke('sites'), this.contract))
+    const directory = rootOf(await (await this.find()).invoke('sites'), this.contract)
+    this.state = toConnection(directory)
+    return toSites(directory)
+  }
+
+  connection(): ConnectionState | undefined {
+    return this.state
   }
 
   async outlook(siteId: string): Promise<OutlookSnapshot> {

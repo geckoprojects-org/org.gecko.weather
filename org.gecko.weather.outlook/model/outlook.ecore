@@ -16,6 +16,11 @@
       <details key="documentation" value="The sites an outlook can be asked for."/>
     </eAnnotations>
     <eStructuralFeatures xsi:type="ecore:EReference" name="sites" upperBound="-1" eType="#//SiteEntry" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="connection" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="How the weather server these sites are fetched from was last found: PENDING, not asked yet; CONNECTED; FAILED, not reached or refused, and the sites are the stored ones. Absent where nothing is fetched from another server."/>
+      </eAnnotations>
+    </eStructuralFeatures>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="SiteEntry">
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="id" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>

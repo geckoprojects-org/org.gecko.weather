@@ -14,4 +14,4 @@ Alle, die hier das Wetter sehen dürfen, sehen dieselben Standorte.
 
 ## Wenn die Vorhersage alt ist
 
-Die Seite zeigt immer den zuletzt geholten Stand, auch wenn der Wetterserver gerade nicht erreichbar ist. Wann die Vorhersage vom DWD geholt wurde, steht neben **Neu lesen**. Kommt lange keine neue, sagt die Seite das in Rot.
+Die Seite zeigt immer den zuletzt geholten Stand, auch wenn der Wetterserver gerade nicht erreichbar ist. Dann steht oben „Zurzeit keine Verbindung zum Wetterserver“. Wann die Vorhersage vom DWD geholt wurde, steht neben **Neu lesen**. Kommt lange keine neue, sagt die Seite das in Rot.

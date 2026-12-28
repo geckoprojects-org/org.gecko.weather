@@ -6,11 +6,11 @@
  * shows examples and says so — as view.persistence does.
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import type { OutlookSnapshot, SiteInfo, WeatherOutlook } from '../contracts.js'
+import type { ConnectionState, OutlookSnapshot, SiteInfo, WeatherOutlook } from '../contracts.js'
 import DayOverview from './DayOverview.vue'
 import HourlyForecast from './HourlyForecast.vue'
 import SourceChip from './SourceChip.vue'
-import { ago, clock, clockSeconds, compass, degrees, fixed1, forecastOverdue, hourLabel, kmh, whole } from './weather.js'
+import { ago, clock, clockSeconds, compass, degrees, fixed1, forecastOverdue, hourLabel, kmh, noSites, whole } from './weather.js'
 
 /** The page reads itself anew this often while it is visible — the station reports every minute */
 const REFRESH_MS = 60_000
@@ -28,6 +28,7 @@ const siteId = ref<string>(props.embedded ? '' : (new URLSearchParams(window.loc
 const snapshot = ref<OutlookSnapshot | null>(null)
 const state = ref<'loading' | 'ready' | 'empty' | 'error'>('loading')
 const error = ref<string>('')
+const connection = ref<ConnectionState>()
 
 const timeZone = computed(() => snapshot.value?.timeZone ?? 'Europe/Berlin')
 const generated = computed(() => clockSeconds(snapshot.value?.generatedAt, timeZone.value))
@@ -42,14 +43,17 @@ async function loadSites(): Promise<void> {
     source.value = props.fallback
     sites.value = await source.value.sites()
   }
+  connection.value = source.value.connection?.()
   if (!sites.value.some((s) => s.id === siteId.value)) siteId.value = sites.value[0]?.id ?? ''
 }
 
 async function load(): Promise<void> {
   state.value = 'loading'
   try {
-    if (sites.value.length === 0) await loadSites()
+    // every time: sites come and go, and the connection with them
+    await loadSites()
     if (!siteId.value) {
+      snapshot.value = null
       state.value = 'empty'
       return
     }
@@ -64,9 +68,12 @@ async function load(): Promise<void> {
 let timer: number | undefined
 let first: number | undefined
 let tries = 0
-watch(snapshot, (now) => {
+/** Asks again soon where the answer is on its way: the first forecast, or the first round of a companion */
+watch(state, (now) => {
+  if (now === 'loading') return
   window.clearTimeout(first)
-  if (!now || now.hours.length) tries = 0
+  const waiting = now === 'empty' ? connection.value === 'PENDING' : now === 'ready' && !snapshot.value?.hours.length
+  if (!waiting) tries = 0
   else if (tries++ < FIRST_TRIES) first = window.setTimeout(() => void load(), FIRST_MS)
 })
 onMounted(() => {
@@ -162,7 +169,8 @@ function issued(d: Date | undefined): string {
     </div>
 
     <p v-if="state === 'error'" class="problem" role="alert">{{ error }}</p>
-    <slot v-if="state === 'empty'" name="empty"><p class="problem" role="status">Kein Standort registriert</p></slot>
+    <slot v-if="state === 'empty'" name="empty" :connection="connection"><p class="problem" role="status">{{ noSites(connection) }}</p></slot>
+    <p v-else-if="connection === 'FAILED'" class="dim" role="status">Zurzeit keine Verbindung zum Wetterserver. Zu sehen ist der zuletzt geholte Stand.</p>
     <p v-if="overdue" class="problem" role="status">
       Diese Vorhersage ist alt: Es kommt seit {{ issued(snapshot?.fetchedAt) }} keine neuere an.
     </p>
