@@ -102,6 +102,8 @@ nine seconds, and `<topic>/status`, `online` or `offline`. The companion subscri
 - **The broker is checked** by its CA and by its name: the certificate has to be valid for the host in the
   URL. The certificates are read again for each connection.
 - **What the broker had retained is not kept**, it may be of any age. After a start the next telegram counts.
+- **A telegram with `"test": true`** is written to the log and not kept, nor is its sensor taken for the
+  station.
 - **One station.** Topic and sensor heard first are the ones listened to until the next start. Where a
   neighbour's WS90 can be heard, set `WEATHER_STATION_SENSOR`.
 

@@ -113,6 +113,19 @@ class ReceiverStationTest {
 	}
 
 	@Test
+	void aTestTelegramIsNeitherKeptNorTakenForTheStation() {
+		String gusty = "{\"id\":\"00ffff\",\"wind_max_m_s\":50,\"test\":";
+		for (String test : new String[] { "true", "1", "\"true\"", "null" }) {
+			send(TOPIC, gusty + test + "}");
+		}
+		assertThat(kept).isEmpty();
+		send(TOPIC, gust(3).replace("}", ",\"test\":false}"));
+		assertThat(kept).hasSize(1);
+		assertThat(kept.getFirst().getStationId()).isEqualTo("00342b");
+		assertThat(value(kept.getFirst(), MeasurementKind.WIND_GUST)).isEqualTo(3);
+	}
+
+	@Test
 	void aNeighboursStationDoesNotMixIn() {
 		send(TOPIC, TELEGRAM);
 		now = now.plusSeconds(600);

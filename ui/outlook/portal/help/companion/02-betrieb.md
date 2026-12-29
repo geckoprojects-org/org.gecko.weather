@@ -45,5 +45,6 @@ Erscheinen keine Messwerte, steht der Grund im Protokoll hinter `[station]`:
 | `no connection to …` | Broker nicht erreichbar oder Zertifikat nicht angenommen; der Companion versucht es weiter |
 | `connected to …`, danach nichts | Der Empfänger sendet nicht, oder der Companion darf das Topic nicht lesen |
 | `… offline` | Der Empfänger ist vom Broker getrennt |
+| `test telegram from …` | Ein Testtelegramm des Empfängers ist angekommen; es wird nicht als Messwert gespeichert |
 | `ignored: … sensor …` | Eine zweite Station ist zu hören, etwa die eines Nachbarn; die eigene über ihre Sensor-Id festlegen |
 | `needs its latitude and longitude …` | Koordinaten fehlen oder sind keine Dezimalgrad |

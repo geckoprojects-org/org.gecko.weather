@@ -37,11 +37,12 @@ import jakarta.json.JsonValue;
  *
  * @param sensorId as the receiver writes it: {@code 00342b}
  * @param time     when the receiver heard it, or null while its clock is not set
+ * @param test     made up by the receiver to try the way here; no measurement
  *
  * @author Mark Hoffmann
  * @since 29.12.2026
  */
-record ReceiverTelegram(String sensorId, Instant time, Reading reading) {
+record ReceiverTelegram(String sensorId, Instant time, boolean test, Reading reading) {
 
 	/** Made once and up front: without a JSON provider this class fails, and not every telegram in silence. */
 	private static final JsonReaderFactory JSON = Json.createReaderFactory(Map.of());
@@ -68,7 +69,7 @@ record ReceiverTelegram(String sensorId, Instant time, Reading reading) {
 			number(o, "battery_mV", mV -> r.setBatteryMilliVolts(mV.intValue()));
 			number(o, "supercap_V", r::setSupercapVolts);
 			number(o, "rssi", r::setRssi);
-			return new ReceiverTelegram(id.toLowerCase(), time(o), r);
+			return new ReceiverTelegram(id.toLowerCase(), time(o), isTest(o), r);
 		} catch (JsonException | ClassCastException e) {
 			throw new IllegalArgumentException("no telegram", e);
 		}
@@ -79,6 +80,11 @@ record ReceiverTelegram(String sensorId, Instant time, Reading reading) {
 		if (v instanceof JsonNumber n) {
 			set.accept(n.doubleValue());
 		}
+	}
+
+	/** Whatever stands there but false: rather lose a measurement than keep a made-up one. */
+	private static boolean isTest(JsonObject o) {
+		return o.containsKey("test") && !JsonValue.FALSE.equals(o.get("test"));
 	}
 
 	private static Instant time(JsonObject o) {

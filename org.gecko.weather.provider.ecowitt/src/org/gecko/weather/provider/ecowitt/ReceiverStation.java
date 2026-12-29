@@ -150,6 +150,12 @@ public class ReceiverStation {
 			LOG.log(Level.DEBUG, "[station] {0}: {1}", topic, e.getMessage());
 			return;
 		}
+		if (telegram.test()) {
+			Reading r = telegram.reading();
+			LOG.log(Level.INFO, "[station] test telegram from {0} sensor {1}, not kept: {2} °C, {3} %, wind {4} m/s, gust {5} m/s", topic,
+					telegram.sensorId(), r.getTemperature(), r.getHumidity(), r.getWindAverage(), r.getWindGust());
+			return;
+		}
 		if (isOurs(topic, telegram.sensorId())) {
 			keep(telegram);
 		}
