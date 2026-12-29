@@ -29,7 +29,7 @@ Nach wenigen Sekunden steht dort „verbunden“, und die Standorte erscheinen i
 
 Ist an dieses Portal eine Wetterstation angeschlossen, stehen ihre Messwerte unter **Jetzt**, die Vorhersage zum Vergleich darunter. Das gilt für Standorte bis 1 km von der Station entfernt. Gibt es dort keinen, erscheint die Station als eigener Standort. Die Messwerte sehen alle, die hier das Wetter sehen dürfen.
 
-Kommen seit mehr als zehn Minuten keine Messwerte, steht dort „keine Telegramme seit“.
+Kommen seit mehr als zehn Minuten keine Messwerte, steht dort nur noch die Vorhersage, mit dem Hinweis, wann die letzten Werte kamen.
 
 ## Wenn die Vorhersage alt ist
 

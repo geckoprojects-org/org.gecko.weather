@@ -33,6 +33,7 @@ import org.gecko.weather.model.weather.MeasurementKind;
 import org.gecko.weather.model.weather.Origin;
 import org.gecko.weather.model.weather.Quality;
 import org.gecko.weather.model.weather.SourceDataset;
+import org.gecko.weather.model.weather.WeatherFactory;
 import org.gecko.weather.model.weather.WeatherReport;
 import org.gecko.weather.repository.file.XmiFolderRepository;
 import org.gecko.weather.solar.SpaSolarService;
@@ -173,6 +174,29 @@ class ReportAssemblerTest {
 
 		// the solar part spans the observation window, days cover it
 		assertThat(report.getDays()).hasSizeBetween(7, 9);
+	}
+
+	@Test
+	void aReplacedStationsValuesGoWhenTheWindowHasPassed() {
+		Instant start = NOW.minus(CoreSettings.DEFAULTS.streamWindow());
+		SourceDataset former = TestData.observation(start.minusSeconds(60), 10);
+		former.setStationId("former");
+		SourceDataset recent = TestData.observation(start.plusSeconds(60), 11);
+		recent.setStationId("recent");
+		repo.saveReport(reportOf(former, recent));
+
+		sink.append("home", TestData.observation(NOW, 12));
+
+		assertThat(repo.loadReport("home").orElseThrow().getDatasets()).filteredOn(d -> "ecowitt".equals(d.getProviderId()))
+				.extracting(SourceDataset::getStationId).containsExactly("recent", "GW1100-roof");
+	}
+
+	private static WeatherReport reportOf(SourceDataset... datasets) {
+		WeatherReport report = WeatherFactory.eINSTANCE.createWeatherReport();
+		report.setSiteId("home");
+		report.setGeneratedAt(NOW);
+		report.getDatasets().addAll(List.of(datasets));
+		return report;
 	}
 
 	@Test

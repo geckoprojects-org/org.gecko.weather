@@ -185,12 +185,12 @@ function issued(d: Date | undefined): string {
           <span>Tageslänge <b>{{ dayLength(snapshot.today.daylightHours) }}</b></span>
           <span v-if="snapshot.today.uvIndexMax !== undefined">UV-Index max. <b>{{ fixed1(snapshot.today.uvIndexMax) }}</b>{{ snapshot.today.solarNoon ? ` um ${clock(snapshot.today.solarNoon, timeZone)}` : '' }}</span>
         </p>
-        <div v-if="snapshot.observation" class="now" :class="{ stale: observationStale }" aria-label="Jetzt">
+        <div v-if="snapshot.observation" class="now" aria-label="Jetzt">
           <div class="now-head">
             <span class="label">Jetzt</span>
-            <span class="dim">gemessen an der eigenen Station{{ currentHour ? ', Vorhersage daneben' : '' }}</span>
+            <span class="dim">{{ observationStale ? 'keine aktuellen Werte der eigenen Station, die letzten kamen' : 'gemessen an der eigenen Station' }}{{ observationStale ? ` ${ago(snapshot.observation.time, snapshot.generatedAt)}` : currentHour ? ', Vorhersage daneben' : '' }}</span>
           </div>
-          <table class="now-table">
+          <table v-if="!observationStale || currentHour" class="now-table">
             <thead>
               <tr>
                 <th scope="col"></th>
@@ -203,10 +203,10 @@ function issued(d: Date | undefined): string {
               </tr>
             </thead>
             <tbody>
-              <tr class="measured">
+              <tr v-if="!observationStale" class="measured">
                 <th scope="row">
                   <SourceChip :provider-id="snapshot.observation.providerId" :product-id="snapshot.observation.productId" :location="snapshot.observation.stationId ? `Station ${snapshot.observation.stationId}` : undefined" />
-                  <span class="dim">{{ observationStale ? 'keine Telegramme seit' : '' }} {{ ago(snapshot.observation.time, snapshot.generatedAt) }}</span>
+                  <span class="dim">{{ ago(snapshot.observation.time, snapshot.generatedAt) }}</span>
                 </th>
                 <td>{{ degrees(snapshot.observation.temperature) }}C</td>
                 <td>{{ whole(snapshot.observation.humidity) }} %</td>
@@ -229,7 +229,7 @@ function issued(d: Date | undefined): string {
               </tr>
             </tbody>
           </table>
-          <p v-if="snapshot.observation.batteryLevel !== undefined && snapshot.observation.batteryLevel < 1" class="problem">
+          <p v-if="!observationStale && snapshot.observation.batteryLevel !== undefined && snapshot.observation.batteryLevel < 1" class="problem">
             Die Station meldet eine schwache Batterie.
           </p>
         </div>
@@ -301,7 +301,6 @@ function issued(d: Date | undefined): string {
 .now-table tbody th { font-weight: 500; display: flex; gap: 8px; align-items: center; }
 .now-table .measured td { color: var(--ink); font-weight: 600; }
 .now-table .forecast td { color: var(--ink-2); }
-.now.stale .measured td { color: var(--muted); font-weight: 500; }
 .product { font-family: var(--mono); font-size: 12.5px; }
 .dim { color: var(--muted); }
 @media (max-width: 760px) {

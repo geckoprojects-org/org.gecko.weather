@@ -38,6 +38,8 @@ Ein Standort, den es am Wetterserver nicht mehr gibt, verschwindet beim nächste
 
 Eine WS90 lässt sich über einen Funkempfänger anschließen, der ihre Werte per MQTT an den Broker dieses Portals sendet. Der Companion braucht dafür die Adresse des Brokers, ein eigenes Zertifikat und die Koordinaten der Station.
 
+Entfernen Sie die Koordinaten oder verschieben Sie die Station um mehr als 100 m, werden ihre bisherigen Messwerte gelöscht.
+
 Erscheinen keine Messwerte, steht der Grund im Protokoll hinter `[station]`:
 
 | Meldung | Bedeutung |

@@ -107,6 +107,10 @@ public class ReportAssembler implements WeatherDataSink {
 					.ifPresent(target::setHorizonEnd);
 			Instant cutoff = clock.instant().minus(settings.streamWindow());
 			target.getValues().removeIf(v -> v.getValidAt().isBefore(cutoff));
+			// a station that was replaced: nothing is appended to it any more, so nothing else would clear it
+			report.getDatasets().removeIf(d -> d != target && d.getStationId() != null && d.getOrigin() == partial.getOrigin()
+					&& Objects.equals(d.getProviderId(), partial.getProviderId()) && Objects.equals(d.getProductId(), partial.getProductId())
+					&& d.getValues().stream().allMatch(v -> v.getValidAt().isBefore(cutoff)));
 			target.getValues().stream().map(MeasuredValue::getValidAt).min(Comparator.naturalOrder())
 					.ifPresent(target::setHorizonStart);
 			finish(site, report);

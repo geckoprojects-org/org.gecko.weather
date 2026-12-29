@@ -19,6 +19,7 @@ import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.util.Optional;
 
+import org.gecko.weather.api.Geo;
 import org.gecko.weather.api.repository.WeatherRepository;
 import org.gecko.weather.model.weather.GeoPosition;
 import org.gecko.weather.model.weather.Site;
@@ -45,6 +46,8 @@ public class OwnStation {
 	static final String PID = "org.gecko.weather.companion.station";
 	/** No connection's name, and without the "/" the ids of fetched sites have. */
 	static final String SITE = "station";
+	/** Further away it is another place, and what was measured does not belong to it. */
+	private static final double MOVED_METERS = 100;
 
 	private static final Logger LOG = System.getLogger(OwnStation.class.getName());
 
@@ -71,9 +74,17 @@ public class OwnStation {
 	@Activate
 	public OwnStation(@Reference WeatherRepository repository, Config config) {
 		site = config.url().isBlank() ? null : site(config);
+		repository.loadSite(SITE).filter(former -> site == null || moved(former, site)).ifPresent(former -> {
+			LOG.log(Level.INFO, "The own station is {0}: its measurements are deleted", site == null ? "gone" : "at another place");
+			repository.deleteSite(SITE);
+		});
 		if (site != null) {
 			repository.saveSite(site);
 		}
+	}
+
+	private static boolean moved(Site former, Site site) {
+		return former.getPosition() == null || Geo.distanceMeters(former.getPosition(), site.getPosition()) > MOVED_METERS;
 	}
 
 	/** The station's site, or nothing where there is no station. */

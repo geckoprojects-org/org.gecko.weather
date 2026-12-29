@@ -104,6 +104,8 @@ nine seconds, and `<topic>/status`, `online` or `offline`. The companion subscri
 - **What the broker had retained is not kept**, it may be of any age. After a start the next telegram counts.
 - **A telegram with `"test": true`** is written to the log and not kept, nor is its sensor taken for the
   station.
+- **Measurements stay with their place.** Without coordinates or broker, or more than 100 m away, the
+  stored ones are deleted at the start.
 - **One station.** Topic and sensor heard first are the ones listened to until the next start. Where a
   neighbour's WS90 can be heard, set `WEATHER_STATION_SENSOR`.
 
