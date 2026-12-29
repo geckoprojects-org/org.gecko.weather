@@ -22,6 +22,8 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
@@ -39,12 +41,8 @@ import org.junit.jupiter.api.Test;
 class ReceiverStationTest {
 
 	private static final String TOPIC = "weather-companion/stations/garden/state";
-	/** The example of the receiver's README. */
-	private static final String TELEGRAM = """
-			{"id":"00342b","temperature_C":21.04,"humidity":57,"wind_avg_m_s":0.0,"wind_max_m_s":0.0,
-			 "wind_dir_deg":62,"uvi":0.0,"light_lux":1267,"rain_mm":0.0,"raining":false,"rain_state":0,
-			 "battery_mV":3280,"battery_pct":100,"supercap_V":3.8,"ultrasonic_status":0,
-			 "ultrasonic_signal":2,"firmware":130,"rssi":-78}""";
+	/** The example of the receiver's README; the portal's tests send it too. */
+	private static final String TELEGRAM = telegram();
 
 	private final WeatherDataSink sink = mock(WeatherDataSink.class);
 	private final Clock clock = mock(Clock.class);
@@ -136,6 +134,14 @@ class ReceiverStationTest {
 		now = now.plusSeconds(9);
 		send(TOPIC, gust(1));
 		assertThat(value(kept.getFirst(), MeasurementKind.WIND_GUST)).isEqualTo(7);
+	}
+
+	private static String telegram() {
+		try {
+			return TestSupport.lines("receiver-state.json").getFirst();
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	private ReceiverStation station(String sensor) {
