@@ -32,7 +32,21 @@ class WeatherOutlookComponentTest {
 	}
 
 	private static List<WeatherConnection> of(State... states) {
-		return List.of(states).stream().<WeatherConnection>map(s -> () -> s).toList();
+		return List.of(states).stream().<WeatherConnection>map(Known::new).toList();
+	}
+
+	private record Known(State state) implements WeatherConnection {
+
+		@Override
+		public String name() {
+			return "default";
+		}
+
+		@Override
+		public void purge() {
+			throw new UnsupportedOperationException();
+		}
+
 	}
 
 }
