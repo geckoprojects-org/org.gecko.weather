@@ -183,7 +183,7 @@ function issued(d: Date | undefined): string {
           <span>Sonnenaufgang <b>{{ clock(snapshot.today.sunrise, timeZone) }}</b></span>
           <span>Sonnenuntergang <b>{{ clock(snapshot.today.sunset, timeZone) }}</b></span>
           <span>Tageslänge <b>{{ dayLength(snapshot.today.daylightHours) }}</b></span>
-          <span>UV-Index max. <b>{{ fixed1(snapshot.today.uvIndexMax) }}</b>{{ snapshot.today.solarNoon ? ` um ${clock(snapshot.today.solarNoon, timeZone)}` : '' }}</span>
+          <span v-if="snapshot.today.uvIndexMax !== undefined">UV-Index max. <b>{{ fixed1(snapshot.today.uvIndexMax) }}</b>{{ snapshot.today.solarNoon ? ` um ${clock(snapshot.today.solarNoon, timeZone)}` : '' }}</span>
         </p>
         <div v-if="snapshot.observation" class="now" :class="{ stale: observationStale }" aria-label="Jetzt">
           <div class="now-head">
@@ -225,7 +225,7 @@ function issued(d: Date | undefined): string {
                 <td>{{ kmh(currentHour.windSpeed) }} km/h {{ compass(currentHour.windDirection) }}</td>
                 <td>{{ kmh(currentHour.windGust) }} km/h</td>
                 <td>{{ whole(currentHour.globalRadiation) }} W/m²</td>
-                <td class="dim">{{ snapshot.today ? `max. ${fixed1(snapshot.today.uvIndexMax)}` : '–' }}</td>
+                <td class="dim">{{ snapshot.today?.uvIndexMax !== undefined ? `max. ${fixed1(snapshot.today.uvIndexMax)}` : '–' }}</td>
               </tr>
             </tbody>
           </table>

@@ -265,6 +265,15 @@ class OutlookBuilderTest {
 	}
 
 	@Test
+	void withoutMeasurementsThereIsNoLookBack() {
+		Outlook o = new OutlookBuilder(24, 2, 2).build(site, Optional.of(report), BERLIN, NOW);
+
+		assertThat(o.getMeasured()).isEmpty();
+		assertThat(o.getHours()).hasSize(24);
+		assertThat(o.getHours().get(0).getTime()).isEqualTo(Date.from(T0));
+	}
+
+	@Test
 	void theLookBackStartsEarlierAndCarriesTheStationInTenMinuteSlots() {
 		SourceDataset ws90 = dataset("ecowitt", "WS90", NOW);
 		ws90.setOrigin(Origin.LOCAL_STATION);

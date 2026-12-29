@@ -131,11 +131,13 @@ public final class OutlookBuilder {
 		Sources s = new Sources(site, report.get());
 		s.fetchedAt().map(Date::from).ifPresent(outlook::setFetchedAt);
 		Instant current = now.truncatedTo(ChronoUnit.HOURS);
-		Instant start = current.minus(HOUR.multipliedBy(pastHours));
-		for (int h = 0; h < pastHours + hours; h++) {
+		outlook.getMeasured().addAll(s.measured(current.minus(HOUR.multipliedBy(pastHours)), now));
+		// without measurements there is nothing to look back at: a forecast says little about hours gone
+		int past = outlook.getMeasured().isEmpty() ? 0 : pastHours;
+		Instant start = current.minus(HOUR.multipliedBy(past));
+		for (int h = 0; h < past + hours; h++) {
 			outlook.getHours().add(hour(s, start.plus(HOUR.multipliedBy(h)), report.get()));
 		}
-		outlook.getMeasured().addAll(s.measured(start, now));
 		LocalDate today = LocalDate.ofInstant(now, zone);
 		outlook.setToday(day(s, today, zone, report.get()));
 		for (int d = 1; d <= days; d++) {

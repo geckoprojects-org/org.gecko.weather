@@ -173,7 +173,7 @@ const tooltipLeft = computed(() => {
           </span>
           <span><i class="key box rain" />Niederschlag · mm pro Stunde</span>
           <span><i class="key night" />Nacht</span>
-          <span><i class="key uv" />UV-Index, Tagesmaximum</span>
+          <span v-if="sunDays.some((d) => d.uvIndexMax !== undefined)"><i class="key uv" />UV-Index, Tagesmaximum</span>
         </figcaption>
         <Meteogram :hours="hours" :days="sunDays" :measured="measured" :now="now" :time-zone="timeZone" :col="COL" :active="active" />
       </figure>

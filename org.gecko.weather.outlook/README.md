@@ -23,7 +23,7 @@ per quantity and hour by a fixed rule and says which datasets it picked from.
 | insolation per day | the hourly global radiation summed, kWh/m² on a horizontal surface |
 | UV index | the daily maximum of the UV product |
 | sun elevation, sunrise, sunset, day length | the computed solar dataset and day events |
-| `measured` — the own station over the look-back | the `LOCAL_STATION` values of the `pastHours` before the current hour, in ten-minute slots (means, the gust its maximum); the hours list starts `pastHours` earlier too, with what the sources had forecast, so measurement and forecast can be drawn over each other |
+| `measured` — the own station over the look-back | the `LOCAL_STATION` values of the `pastHours` before the current hour, in ten-minute slots (means, the gust its maximum); the hours list starts `pastHours` earlier too (at the current hour when nothing was measured), with what the sources had forecast, so measurement and forecast can be drawn over each other |
 | `observation` — what the own station measured last | the newest value per quantity of the site's `Origin.LOCAL_STATION` dataset (Ecowitt WS90 via rtl_433), shown beside the forecast and never merged into it; absent without a station |
 
 Instant quantities are read at the hour's start, period quantities from the value ending one hour
