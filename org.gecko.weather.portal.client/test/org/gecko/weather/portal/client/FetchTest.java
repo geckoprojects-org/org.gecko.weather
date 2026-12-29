@@ -103,6 +103,23 @@ class FetchTest {
 	}
 
 	@Test
+	void whatIsPurgedStaysPurgedAlsoWithARoundUnderWay() {
+		list(site("home"), site("office"));
+		offer("home", dataset("10487", NINE));
+		offer("office", dataset("10487", NINE));
+		at("other", THREE).run(server);
+		when(server.datasets("office")).thenAnswer(call -> {
+			fetch.purge();
+			return List.of(dataset("10487", NINE));
+		});
+
+		assertThatThrownBy(() -> fetch.run(server)).isInstanceOf(IllegalStateException.class);
+
+		assertThat(repository.loadSites()).extracting(Site::getId).containsExactlyInAnyOrder("other/home", "other/office");
+		assertThat(repository.loadReport("default/home")).isEmpty();
+	}
+
+	@Test
 	void aServerThatIsAwayChangesNothing() {
 		list(site("home"));
 		offer("home", dataset("10487", NINE));

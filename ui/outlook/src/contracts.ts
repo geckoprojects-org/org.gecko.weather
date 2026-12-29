@@ -181,7 +181,7 @@ export interface OwnSite {
 }
 
 /** Why the server refuses something; UNKNOWN_SITE also stands for a site of somebody else */
-export type RefusalReason = 'NAME' | 'POSITION' | 'STATION' | 'NOT_COVERED' | 'LIMIT' | 'NOT_READY' | 'UNKNOWN_SITE' | 'SIGNED_OUT' | 'NOT_ALLOWED'
+export type RefusalReason = 'ACCESS' | 'IN_USE' | 'FULL' | 'NAME' | 'POSITION' | 'STATION' | 'NOT_COVERED' | 'LIMIT' | 'NOT_READY' | 'UNKNOWN_SITE' | 'SIGNED_OUT' | 'NOT_ALLOWED'
 
 export class Refusal extends Error {
   constructor(readonly reason: RefusalReason) {
@@ -205,6 +205,20 @@ export interface SiteAdministration {
   rename(siteId: string, name: string): Promise<OwnSite>
   assignStation(siteId: string, stationId: string): Promise<OwnSite>
   remove(siteId: string): Promise<void>
+}
+
+/** The access a person has given a companion; the secret is never read back */
+export interface OwnAccess {
+  /** undefined when there is none */
+  clientId?: string
+  connection?: ConnectionState
+}
+
+/** The person's own connection from a companion to the weather server */
+export interface OwnConnection {
+  access(): Promise<OwnAccess>
+  connect(clientId: string, secret: string): Promise<OwnAccess>
+  disconnect(): Promise<void>
 }
 
 // --- PV ------------------------------------------------------------------------------------------

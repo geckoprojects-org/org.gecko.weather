@@ -13,6 +13,7 @@ without one, changes nothing but the age of the data.
 | --- | --- |
 | `companion.bndrun`, `configs/companion.json` | the launch, and defaults that the environment overrides |
 | [`org.gecko.weather.portal.client`](../org.gecko.weather.portal.client) | one connection: fetches what is new, stores it under `<connection>/<site id>` |
+| [`org.gecko.weather.companion`](../org.gecko.weather.companion) | who sees what, and the connections of single persons |
 | `repository.file`, `core`, `solar`, `outlook` | as everywhere: files, the computed sun, the page's view |
 
 A site the server no longer lists disappears at once and is deleted after seven days. Superseded
@@ -42,16 +43,37 @@ The companion itself:
 | `WEATHER_TRUSTSTORE`, `WEATHER_TRUSTSTORE_PASSWORD` | *(empty)* | |
 | `WEATHER_ISSUER`, `WEATHER_JWKS_URI` | *(empty)* | whose tokens it accepts |
 | `WEATHER_AUDIENCE` | `weather-companion` | what a caller's token must be for |
+| `WEATHER_OWNER_CLAIM`, `WEATHER_ROLES_CLAIM` | `portal_owner`, `realm_access.roles` | who is calling, and with which roles |
+| `WEATHER_OWN_CONNECTIONS` | `20` | how many persons can have a connection of their own |
 | `WEATHER_OUTLOOK_INTENTS` | `fennec.bearer` | empty: no login |
 | `WEATHER_OUTLOOK_HOURS`, `WEATHER_OUTLOOK_DAYS`, `WEATHER_OUTLOOK_PAST_HOURS` | `24`, `7`, `6` | what the page gets |
 
 The secrets are the files `weather_default_client_secret` and `weather_client_secret` in the folder
 given as `-Dorg.apache.felix.configadmin.plugin.interpolation.secretsdir=…`.
 
-**`WeatherOutlook` asks for a login.** Any valid token for the companion's audience does; which people
-get one is the identity provider's business, and all of them see the same sites. Without an issuer the
-service is not offered. Only `WEATHER_OUTLOOK_INTENTS` set to nothing opens it to everybody who reaches
-the port, sites with their coordinates: for a trial on `127.0.0.1`.
+**`WeatherOutlook` asks for a login.** A valid token for the companion's audience does; which people
+get one is the identity provider's business. It has to say who the person is (`portal_owner`), or it is
+refused: everybody sees the sites of the default connection, and those of a connection of their own
+nobody but them. Without an issuer the service is not offered. Only `WEATHER_OUTLOOK_INTENTS` set to
+nothing opens it to everybody who reaches the port, the shared sites with their coordinates: for a trial
+on `127.0.0.1`.
+
+## Connections of single persons
+
+A person gives the access they have created at the weather server (`OwnConnection`: `access`, `connect`,
+`disconnect`); the server is the one of the default connection. Each connection is a node of its own,
+written as configuration like the default one.
+
+- **Each needs an access of its own.** Two nodes with one client id get in each other's way at the
+  registry, so one that is in use here is refused.
+- **The secret** lies in `$WEATHER_DATA/connections`, readable for the companion's account only (0600), not
+  encrypted, and so in every backup of that folder. It is never handed out or logged.
+- **The same place in both connections** (same station, at most 100 m apart) is shown once, under the
+  name the person gave it and with the newer forecast.
+- `OwnerData.forget`, as at the server, removes connection, secret and forecasts of a deleted person. It
+  has the role `owner-data-eraser`.
+
+One takes about 0.7 MB of heap and eight threads, measured with two.
 
 ## Export
 
@@ -88,6 +110,10 @@ other.
 | server not reachable from the start, or the access refused | `connection="FAILED"` in the answer of `sites`, and the page says so instead of "no site" |
 | no token, a forged one, one for another audience | 401 |
 | no issuer configured | not offered (404) |
+| a person's own connection (2026-12-29) | their sites 2 s later; in nobody else's list, and unknown when asked for by id |
+| wrong secret, an access in use, a placeholder as secret | the connection says so, the shared sites stay; refused; refused |
+| restart | connected again, nothing to enter |
+| `forget`: no token, a person, the portal, the portal again | 401, 403, 204, 204, and nothing left on the disk |
 
 It took about 350 MB of memory with `-Xmx256m`. Not tested: a Pi, HTTPS with an own CA, the portal.
 
@@ -96,4 +122,5 @@ It took about 350 MB of memory with `-Xmx256m`. Not tested: a Pi, HTTPS with an 
 - The page says when the forecast was fetched from the DWD, and in red when none newer has come for
   nine hours, and that there is no connection to the server. Whether the server was not reached or
   refused the access is in the log only.
-- Connections of single users, duplicates, the own station (steps 4 and 5 of the ADR).
+- The own station (step 5 of the ADR).
+- More than one weather server.

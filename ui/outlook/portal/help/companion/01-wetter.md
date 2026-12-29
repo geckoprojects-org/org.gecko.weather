@@ -10,7 +10,20 @@ Diese Seite zeigt die Vorhersage für die Standorte, die dieses Portal von einem
 
 Standorte werden am Portal des Wetterservers gepflegt, nicht hier. Eine Änderung dort erscheint hier nach einigen Minuten.
 
-Alle, die hier das Wetter sehen dürfen, sehen dieselben Standorte.
+Die gemeinsamen Standorte sehen alle, die hier das Wetter sehen dürfen.
+
+## Eigene Standorte dazunehmen
+
+Haben Sie am Portal des Wetterservers selbst Standorte, können Sie sie hier zusätzlich anzeigen. Nur Sie sehen sie.
+
+1. Am Portal des Wetterservers einen Zugang anlegen. Es zeigt Client-Id und Geheimnis einmal an.
+2. Hier **Eigene Verbindung** öffnen, beides eingeben und **Verbinden** wählen.
+
+Nach wenigen Sekunden steht dort „verbunden“, und die Standorte erscheinen in der Vorhersage. Liegt einer davon am selben Ort wie ein gemeinsamer, sehen Sie ihn nur einmal, unter Ihrem Namen.
+
+- Jeder Zugang lässt sich hier nur einmal verwenden.
+- Das Geheimnis wird gespeichert und nicht wieder angezeigt. Sie können den Zugang nur ersetzen oder löschen.
+- **Verbindung löschen** entfernt auch Ihre hier gespeicherten Vorhersagen. Den Zugang selbst widerrufen Sie am Portal des Wetterservers.
 
 ## Wenn die Vorhersage alt ist
 

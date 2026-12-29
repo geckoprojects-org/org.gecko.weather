@@ -37,4 +37,13 @@ public interface WeatherConnection {
 
 	State state();
 
+	/** The connection's name; the ids of its sites are {@code <name>/<id at the server>}. */
+	String name();
+
+	/**
+	 * Ends the connection and deletes every site it has stored, for good: when it returns they are gone,
+	 * and a round still under way stores nothing any more.
+	 */
+	void purge();
+
 }

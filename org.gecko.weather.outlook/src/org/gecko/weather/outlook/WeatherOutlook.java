@@ -13,6 +13,7 @@
  */
 package org.gecko.weather.outlook;
 
+import org.gecko.weather.api.UnknownSiteException;
 import org.gecko.weather.outlook.model.outlook.Outlook;
 import org.gecko.weather.outlook.model.outlook.SiteDirectory;
 import org.osgi.annotation.versioning.ProviderType;
@@ -35,7 +36,7 @@ public interface WeatherOutlook {
 	 * The next 24 hours from the current full hour and the days after, as configured (seven by default;
 	 * MOSMIX reaches ten), in the site's time zone.
 	 *
-	 * @throws org.gecko.weather.api.UnknownSiteException if no such site is registered
+	 * @throws UnknownSiteException if no such site is registered
 	 */
-	Outlook outlook(String siteId);
+	Outlook outlook(String siteId) throws UnknownSiteException;
 }

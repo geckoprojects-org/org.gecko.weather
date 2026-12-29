@@ -72,7 +72,7 @@ export function fromWanted(name: string, latitude: number, longitude: number): E
   return site
 }
 
-const REASONS: RefusalReason[] = ['NAME', 'POSITION', 'STATION', 'NOT_COVERED', 'LIMIT', 'NOT_READY']
+const REASONS: RefusalReason[] = ['ACCESS', 'IN_USE', 'FULL', 'NAME', 'POSITION', 'STATION', 'NOT_COVERED', 'LIMIT', 'NOT_READY']
 
 /**
  * The client reports a failed call as "REST call failed: <status> … — <url>", then the body on a line

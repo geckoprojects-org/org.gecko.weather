@@ -1,0 +1,25 @@
+Bundle-Name: Gecko Weather Companion View
+Bundle-Description: Who sees what on a companion: the sites of the shared connection for everybody, \
+	those of a person's own connection for that person alone. Keeps the accesses people give it.
+
+-buildpath: \
+	org.gecko.weather.sites;version=snapshot,\
+	org.gecko.weather.model;version=snapshot,\
+	org.gecko.weather.api;version=snapshot,\
+	org.gecko.weather.outlook;version=snapshot,\
+	org.osgi.framework;version=latest,\
+	org.osgi.service.cm;version=latest,\
+	org.osgi.service.metatype.annotations;version=latest,\
+	org.eclipse.emf.common;version=latest,\
+	org.eclipse.emf.ecore;version=latest,\
+	org.eclipse.fennec.services.api;version=latest,\
+	org.eclipse.fennec.services.model;version=latest,\
+	jakarta.annotation-api;version=latest,\
+	org.osgi.service.component.annotations;version=latest
+
+# the tests run against the real registry and file repository
+-testpath: \
+	org.gecko.weather.core;version=snapshot;packages=*,\
+	org.gecko.weather.repository.file;version=snapshot,\
+	org.eclipse.emf.ecore.xmi;version=latest,\
+	assertj-core;version=latest

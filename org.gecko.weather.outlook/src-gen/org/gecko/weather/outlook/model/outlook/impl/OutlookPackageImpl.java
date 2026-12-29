@@ -20,6 +20,7 @@ import org.eclipse.emf.ecore.EReference;
 
 import org.eclipse.emf.ecore.impl.EPackageImpl;
 
+import org.gecko.weather.outlook.model.outlook.Access;
 import org.gecko.weather.outlook.model.outlook.DayOutlook;
 import org.gecko.weather.outlook.model.outlook.HourOutlook;
 import org.gecko.weather.outlook.model.outlook.MeasuredPoint;
@@ -93,6 +94,13 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	private EClass sourceNoteEClass = null;
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	private EClass accessEClass = null;
 
 	/**
 	 * Creates an instance of the model <b>Package</b>, registered with
@@ -1030,6 +1038,46 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	@Override
+	public EClass getAccess() {
+		return accessEClass;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getAccess_ClientId() {
+		return (EAttribute)accessEClass.getEStructuralFeatures().get(0);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getAccess_Secret() {
+		return (EAttribute)accessEClass.getEStructuralFeatures().get(1);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getAccess_Connection() {
+		return (EAttribute)accessEClass.getEStructuralFeatures().get(2);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public OutlookFactory getOutlookFactory() {
 		return (OutlookFactory)getEFactoryInstance();
 	}
@@ -1147,6 +1195,11 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		createEAttribute(sourceNoteEClass, SOURCE_NOTE__LOCATION);
 		createEAttribute(sourceNoteEClass, SOURCE_NOTE__DISTANCE_METERS);
 		createEAttribute(sourceNoteEClass, SOURCE_NOTE__ISSUED_AT);
+
+		accessEClass = createEClass(ACCESS);
+		createEAttribute(accessEClass, ACCESS__CLIENT_ID);
+		createEAttribute(accessEClass, ACCESS__SECRET);
+		createEAttribute(accessEClass, ACCESS__CONNECTION);
 	}
 
 	/**
@@ -1273,6 +1326,11 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		initEAttribute(getSourceNote_Location(), ecorePackage.getEString(), "location", null, 0, 1, SourceNote.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEAttribute(getSourceNote_DistanceMeters(), ecorePackage.getEDouble(), "distanceMeters", null, 0, 1, SourceNote.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEAttribute(getSourceNote_IssuedAt(), ecorePackage.getEDate(), "issuedAt", null, 0, 1, SourceNote.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+
+		initEClass(accessEClass, Access.class, "Access", !IS_ABSTRACT, !IS_INTERFACE, IS_GENERATED_INSTANCE_CLASS);
+		initEAttribute(getAccess_ClientId(), ecorePackage.getEString(), "clientId", null, 0, 1, Access.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getAccess_Secret(), ecorePackage.getEString(), "secret", null, 0, 1, Access.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getAccess_Connection(), ecorePackage.getEString(), "connection", null, 0, 1, Access.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 
 		// Create resource
 		createResource(eNS_URI);

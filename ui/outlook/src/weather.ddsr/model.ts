@@ -8,8 +8,8 @@
  * outlook.ecore is the very file the Java bundle is generated from (org.gecko.weather.outlook),
  * imported raw and registered once in the global EPackage registry (see ../emf.ts).
  */
-import type { EObject, EPackage } from '@emfts/core'
-import type { ConnectionState, DayValue, HourValue, MeasuredPoint, ObservationValue, OutlookSnapshot, SiteInfo, SourceInfo } from '../contracts.js'
+import type { EClass, EObject, EPackage } from '@emfts/core'
+import type { ConnectionState, DayValue, HourValue, MeasuredPoint, ObservationValue, OutlookSnapshot, OwnAccess, SiteInfo, SourceInfo } from '../contracts.js'
 import { date, expect, flag, many, num, one, registerPackage, text } from '../emf.js'
 
 import ecoreXml from '../../../../org.gecko.weather.outlook/model/outlook.ecore?raw'
@@ -144,4 +144,18 @@ export function toSites(directory: EObject): SiteInfo[] {
     longitude: num(o, 'longitude'),
     timeZone: text(o, 'timeZone') ?? 'UTC',
   }))
+}
+
+export function toOwnAccess(access: EObject): OwnAccess {
+  expect(access, 'Access')
+  return { clientId: text(access, 'clientId'), connection: toConnection(access) }
+}
+
+/** What goes to the companion; in the body, for the address of a request is what gateways log */
+export function fromAccess(clientId: string, secret: string): EObject {
+  const pkg = registerOutlookPackage()
+  const access = pkg.getEFactoryInstance().create(pkg.getEClassifier('Access') as EClass)
+  access.eSet(access.eClass().getEStructuralFeature('clientId')!, clientId)
+  access.eSet(access.eClass().getEStructuralFeature('secret')!, secret)
+  return access
 }

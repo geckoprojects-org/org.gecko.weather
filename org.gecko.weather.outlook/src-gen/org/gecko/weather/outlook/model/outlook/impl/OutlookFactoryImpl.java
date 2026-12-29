@@ -75,6 +75,7 @@ public class OutlookFactoryImpl extends EFactoryImpl implements OutlookFactory {
 			case OutlookPackage.HOUR_OUTLOOK: return createHourOutlook();
 			case OutlookPackage.DAY_OUTLOOK: return createDayOutlook();
 			case OutlookPackage.SOURCE_NOTE: return createSourceNote();
+			case OutlookPackage.ACCESS: return createAccess();
 			default:
 				throw new IllegalArgumentException("The class '" + eClass.getName() + "' is not a valid classifier");
 		}
@@ -166,6 +167,17 @@ public class OutlookFactoryImpl extends EFactoryImpl implements OutlookFactory {
 	public SourceNote createSourceNote() {
 		SourceNoteImpl sourceNote = new SourceNoteImpl();
 		return sourceNote;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public Access createAccess() {
+		AccessImpl access = new AccessImpl();
+		return access;
 	}
 
 	/**

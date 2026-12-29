@@ -166,8 +166,8 @@ first household.
 | `model`, `api`, `core`, `repository.file`, `solar`, `outlook` | as today | there |
 | `provider.ecowitt` | the WS90 | there; needs the portal's hardware module |
 | `portal.client` | connections, fetching, storing | there |
-| `runtime.companion` | launch and configuration | there, default connection only |
-| `companion.view` | what a user sees: both connections, duplicates, own station | new, with step 4 |
+| `runtime.companion` | launch and configuration | there |
+| `companion` | what a user sees: both connections, duplicates; keeps the accesses. Own station with step 5 | there |
 
 - **One named RSA node per connection** (`rsa.consumer~default`, later `~user-…`), each with the
   account of its access. `import.policy=manual`: the client looks the contract up through its own
@@ -252,6 +252,13 @@ first household.
 
 **Step 3 is done on our side** (2026-12-28, on a PC): `SiteAdministration` and its page,
 the tab "Standorte" of `ui/outlook`. The page has run with a login of the trial, not with the portal's.
+
+**Step 4 is done on our side** (2026-12-29, on a PC): a person gives an access of their own; the server
+stays the one the administrator has set, or everybody could make the companion call any address. Results
+in the README of `runtime.companion`. Duplicates are covered by unit tests only.
+
+**Step 5 will use MQTT** (decided 2026-12-29, Mark Hoffmann): a LILYGO T3 receives the station and
+publishes it, with a client certificate and a topic the portal gives out. No radio stick at the Pi.
 
 **Settled by steps 0 and 1** (2026-12-28, one machine, a Keycloak and a broker of our own; results in
 the [server's README](../../org.gecko.weather.runtime.server/README.md)): the claim as owner, 401

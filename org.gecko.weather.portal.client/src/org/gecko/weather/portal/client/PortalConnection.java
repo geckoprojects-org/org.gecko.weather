@@ -104,6 +104,17 @@ public class PortalConnection implements WeatherConnection {
 		return state;
 	}
 
+	@Override
+	public String name() {
+		return name;
+	}
+
+	@Override
+	public void purge() {
+		executor.shutdownNow();
+		fetch.purge();
+	}
+
 	private void round() {
 		try {
 			if (server == null) {

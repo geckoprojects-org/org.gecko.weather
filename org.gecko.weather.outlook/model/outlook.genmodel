@@ -271,5 +271,17 @@
         <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//SourceNote/issuedAt"/>
       </genFeatures>
     </genClasses>
+    <genClasses>
+      <ecoreClass href="outlook.ecore#//Access"/>
+      <genFeatures createChild="false">
+        <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//Access/clientId"/>
+      </genFeatures>
+      <genFeatures createChild="false">
+        <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//Access/secret"/>
+      </genFeatures>
+      <genFeatures createChild="false">
+        <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//Access/connection"/>
+      </genFeatures>
+    </genClasses>
   </genPackages>
 </genmodel:GenModel>

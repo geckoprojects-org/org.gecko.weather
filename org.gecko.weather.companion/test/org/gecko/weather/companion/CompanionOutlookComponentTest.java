@@ -1,0 +1,167 @@
+/**
+ * Copyright (c) 2012 - 2026 Data In Motion and others.
+ * All rights reserved.
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
+ * Contributors:
+ *     Data In Motion - initial API and implementation
+ */
+package org.gecko.weather.companion;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Optional;
+
+import org.gecko.weather.api.SiteRegistry;
+import org.gecko.weather.api.UnknownSiteException;
+import org.gecko.weather.api.WeatherConnection.State;
+import org.gecko.weather.api.WeatherService;
+import org.gecko.weather.model.weather.GeoPosition;
+import org.gecko.weather.model.weather.Site;
+import org.gecko.weather.model.weather.SourceDataset;
+import org.gecko.weather.model.weather.Station;
+import org.gecko.weather.model.weather.StationBinding;
+import org.gecko.weather.model.weather.WeatherFactory;
+import org.gecko.weather.model.weather.WeatherReport;
+import org.gecko.weather.outlook.Outlooks;
+import org.gecko.weather.outlook.model.outlook.SiteEntry;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class CompanionOutlookComponentTest {
+
+	private static final String ANNA = Connections.nameOf("anna");
+	private static final String BERT = Connections.nameOf("bert");
+	private static final Instant NINE = Instant.parse("2026-12-29T09:00:00Z");
+
+	private final SiteRegistry registry = mock(SiteRegistry.class);
+	private final WeatherService weather = mock(WeatherService.class);
+	private final Connections connections = mock(Connections.class);
+	private final List<Site> sites = new ArrayList<>();
+	private String caller = "anna";
+	private CompanionOutlookComponent service;
+
+	@BeforeEach
+	void setUp() {
+		when(registry.list()).thenReturn(sites);
+		when(weather.report(anyString())).thenReturn(Optional.empty());
+		when(connections.state(anyString())).thenReturn(State.CONNECTED);
+		when(connections.clientId(anyString())).thenReturn(Optional.empty());
+		service = new CompanionOutlookComponent(registry, weather, connections, () -> caller,
+				new Outlooks(24, 7, 6, ZoneOffset.UTC, Clock.fixed(NINE, ZoneOffset.UTC)));
+		sites.add(site("default/dresden", 51.05, "10487"));
+		sites.add(site(ANNA + "/cabin", 50.8, "10577"));
+		sites.add(site(BERT + "/boat", 53.5, "10147"));
+		sites.add(site("local", 52, "10381"));
+	}
+
+	@Test
+	void everybodySeesTheSharedSitesAndTheirOwn() {
+		assertThat(ids()).containsExactly("default/dresden", ANNA + "/cabin");
+		caller = "bert";
+		assertThat(ids()).containsExactly("default/dresden", BERT + "/boat");
+		for (String other : new String[] { "carl", "", null }) {
+			caller = other;
+			assertThat(ids()).containsExactly("default/dresden");
+		}
+	}
+
+	@Test
+	void theSiteOfSomebodyElseIsUnknownAndItsReportNotEvenRead() {
+		for (String id : new String[] { BERT + "/boat", "local", "nowhere", null }) {
+			assertThatThrownBy(() -> service.outlook(id)).isInstanceOf(UnknownSiteException.class);
+		}
+		caller = null;
+		assertThatThrownBy(() -> service.outlook(ANNA + "/cabin")).isInstanceOf(UnknownSiteException.class);
+		verify(weather, never()).report(anyString());
+		assertThat(service.outlook("default/dresden").getSiteId()).isEqualTo("default/dresden");
+	}
+
+	@Test
+	void theSamePlaceIsShownOnceWithTheNewerForecast() {
+		sites.add(site(ANNA + "/home", 51.0505, "10487"));
+		assertThat(ids()).containsExactly(ANNA + "/cabin", ANNA + "/home");
+		report("default/dresden", NINE);
+		report(ANNA + "/home", NINE.minusSeconds(3600));
+		assertThat(service.outlook(ANNA + "/home").getFetchedAt()).isEqualTo(Date.from(NINE));
+		assertThat(service.outlook(ANNA + "/home").getSiteName()).isEqualTo(ANNA + "/home");
+		report(ANNA + "/home", NINE.plusSeconds(3600));
+		assertThat(service.outlook(ANNA + "/home").getFetchedAt()).isEqualTo(Date.from(NINE.plusSeconds(3600)));
+		caller = "bert";
+		assertThat(ids()).as("no trace of it for others").containsExactly("default/dresden", BERT + "/boat");
+		assertThat(service.outlook("default/dresden").getFetchedAt()).isEqualTo(Date.from(NINE));
+	}
+
+	@Test
+	void twoPlacesWithOneStationOrOnePlaceWithTwoStationsStayTwo() {
+		sites.add(site(ANNA + "/across", 51.06, "10487"));
+		sites.add(site(ANNA + "/other", 51.05, "10488"));
+		assertThat(ids()).contains("default/dresden", ANNA + "/across", ANNA + "/other");
+	}
+
+	@Test
+	void theStateIsThatOfTheConnectionThePageRestsOn() {
+		when(connections.clientId("anna")).thenReturn(Optional.of("access-anna"));
+		when(connections.state(ANNA)).thenReturn(State.FAILED);
+		assertThat(service.sites().getConnection()).as("the shared sites are fine").isEqualTo("CONNECTED");
+		when(connections.state("default")).thenReturn(State.FAILED);
+		when(connections.state(ANNA)).thenReturn(State.CONNECTED);
+		sites.removeIf(s -> s.getId().startsWith("default/"));
+		assertThat(service.sites().getConnection()).as("nothing is shared").isEqualTo("CONNECTED");
+		caller = "carl";
+		assertThat(service.sites().getConnection()).isEqualTo("FAILED");
+	}
+
+	private List<String> ids() {
+		return service.sites().getSites().stream().map(SiteEntry::getId).toList();
+	}
+
+	private void report(String id, Instant issued) {
+		SourceDataset d = WeatherFactory.eINSTANCE.createSourceDataset();
+		d.setProviderId("dwd");
+		d.setProductId("MOSMIX_L");
+		d.setStationId("10487");
+		d.setIssuedAt(issued);
+		d.setRetrievedAt(issued);
+		WeatherReport report = WeatherFactory.eINSTANCE.createWeatherReport();
+		report.getDatasets().add(d);
+		when(weather.report(id)).thenReturn(Optional.of(report));
+	}
+
+	private static Site site(String id, double latitude, String stationId) {
+		Site site = WeatherFactory.eINSTANCE.createSite();
+		site.setId(id);
+		site.setName(id);
+		site.setActive(true);
+		GeoPosition position = WeatherFactory.eINSTANCE.createGeoPosition();
+		position.setLatitude(latitude);
+		position.setLongitude(13.74);
+		site.setPosition(position);
+		Station station = WeatherFactory.eINSTANCE.createStation();
+		station.setId(stationId);
+		StationBinding binding = WeatherFactory.eINSTANCE.createStationBinding();
+		binding.setProviderId("dwd");
+		binding.setProductId("MOSMIX_L");
+		binding.setStation(station);
+		site.getBindings().add(binding);
+		return site;
+	}
+
+}

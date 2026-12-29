@@ -33,6 +33,9 @@ export function distanceText(meters: number | undefined): string {
 }
 
 const TEXTS: Record<RefusalReason, string> = {
+  ACCESS: 'Bitte Client-Id und Geheimnis genau so eingeben, wie das Portal des Wetterservers sie anzeigt.',
+  IN_USE: 'Dieser Zugang wird hier schon verwendet. Bitte legen Sie am Portal des Wetterservers einen weiteren an.',
+  FULL: 'Hier sind keine weiteren eigenen Verbindungen möglich. Bitte wenden Sie sich an den Betreiber.',
   NAME: 'Bitte einen Namen mit 1 bis 100 Zeichen angeben.',
   POSITION: 'Diese Koordinaten gibt es nicht.',
   STATION: 'Diese Station gibt es nicht.',

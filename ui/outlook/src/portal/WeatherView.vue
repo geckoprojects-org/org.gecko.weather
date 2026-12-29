@@ -1,37 +1,41 @@
 <script setup lang="ts">
 /**
  * The weather as a view of the portal. At the weather server (`server`) a person sees the forecast of
- * their own sites and maintains them; at a companion only the forecast it has fetched.
+ * their own sites and maintains them; at a companion the forecast it has fetched, for everybody and
+ * through the person's own connection.
  */
 import { ref } from 'vue'
 import SitesPage from '../view.sites/SitesPage.vue'
 import WeatherPage from '../view.weather/WeatherPage.vue'
 import { noSites } from '../view.weather/weather.js'
 import { Calls, type TokenSource } from './calls.js'
-import { PortalOutlook, PortalSites } from './services.js'
+import ConnectionPage from './ConnectionPage.vue'
+import { PortalConnection, PortalOutlook, PortalSites } from './services.js'
 
 const props = defineProps<{ kind: 'server' | 'companion'; token: TokenSource; base?: string }>()
 
 const base = props.base ?? (props.kind === 'server' ? '/api/weather/gecko-weather' : '/api/weather-companion/gecko-weather')
 const outlook = new PortalOutlook(new Calls(`${base}/${props.kind === 'server' ? 'ownoutlook' : 'weatheroutlook'}`, props.token))
 const sites = props.kind === 'server' ? new PortalSites(new Calls(`${base}/siteadministration`, props.token)) : undefined
+const connection = props.kind === 'companion' ? new PortalConnection(new Calls(`${base}/ownconnection`, props.token)) : undefined
 
-const tab = ref<'weather' | 'sites'>('weather')
+const tab = ref<'weather' | 'own'>('weather')
 </script>
 
 <template>
   <div>
-    <nav v-if="sites" class="weather-tabs" aria-label="Wetter">
+    <nav class="weather-tabs" aria-label="Wetter">
       <button type="button" class="chip" :aria-pressed="tab === 'weather'" @click="tab = 'weather'">Vorhersage</button>
-      <button type="button" class="chip" :aria-pressed="tab === 'sites'" @click="tab = 'sites'">Meine Standorte</button>
+      <button type="button" class="chip" :aria-pressed="tab === 'own'" @click="tab = 'own'">{{ sites ? 'Meine Standorte' : 'Eigene Verbindung' }}</button>
     </nav>
-    <SitesPage v-if="sites && tab === 'sites'" :source="sites" embedded />
+    <SitesPage v-if="sites && tab === 'own'" :source="sites" embedded />
+    <ConnectionPage v-else-if="connection && tab === 'own'" :source="connection" />
     <WeatherPage v-else :outlook="outlook" embedded>
       <template #empty="{ connection }">
         <div role="status">
           <template v-if="sites">
             <p>Sie haben noch keinen Standort angelegt.</p>
-            <button type="button" class="btn" @click="tab = 'sites'">Standort anlegen</button>
+            <button type="button" class="btn" @click="tab = 'own'">Standort anlegen</button>
           </template>
           <p v-else>{{ noSites(connection) }}</p>
         </div>

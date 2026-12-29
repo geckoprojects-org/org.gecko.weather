@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { Calls } from '../src/portal/calls.js'
 import { noSites } from '../src/view.weather/weather.js'
-import { PortalOutlook, PortalSites } from '../src/portal/services.js'
+import { PortalConnection, PortalOutlook, PortalSites } from '../src/portal/services.js'
 
 interface Asked { url: string; init: RequestInit }
 
@@ -62,5 +62,15 @@ describe('calls inside the portal', () => {
       expect(outlook.connection()).toBe(state)
     }
     expect(new Set([noSites('FAILED'), noSites('CONNECTED'), noSites('PENDING'), noSites(undefined)]).size).toBe(4)
+  })
+
+  it('give an access in the body, and read it back without its secret', async () => {
+    const xml = '<?xml version="1.0" encoding="UTF-8"?><outlook:Access xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:outlook="https://geckoprojects.org/weather/outlook/1.0" clientId="access-1" connection="PENDING"/>'
+    const { asked, calls } = server(200, xml)
+    expect(await new PortalConnection(calls).connect('access-1', 'gehe&im')).toEqual({ clientId: 'access-1', connection: 'PENDING' })
+    expect(asked[0].url).toBe('/api/weather/x/connect')
+    expect(String(asked[0].init.body)).toContain('secret="gehe&amp;im"')
+    expect(await new PortalConnection(server(200, xml.replace(/ clientId.*"PENDING"/, '')).calls).access()).toEqual({ clientId: undefined, connection: undefined })
+    await expect(new PortalConnection(server(500, 'IN_USE: each').calls).connect('a', 'b')).rejects.toMatchObject({ reason: 'IN_USE' })
   })
 })

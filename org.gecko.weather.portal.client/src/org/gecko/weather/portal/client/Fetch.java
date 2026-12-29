@@ -64,6 +64,8 @@ class Fetch {
 	private final Clock clock;
 	/** Site id → source → issue: a report has megabytes, too much to read again every round. */
 	private final Map<String, Map<String, Instant>> issues = new HashMap<>();
+	/** Guarded by this, like everything written: what is purged stays purged. */
+	private boolean purged;
 
 	Fetch(String connection, WeatherRepository repository, WeatherDataSink sink, Clock clock) {
 		this.prefix = connection + "/";
@@ -106,6 +108,19 @@ class Fetch {
 		return fetched;
 	}
 
+	/** Deletes every site of this connection; a round under way fails at its next write. */
+	synchronized void purge() {
+		purged = true;
+		stored().forEach(s -> repository.deleteSite(s.getId()));
+	}
+
+	private synchronized void write(Runnable change) {
+		if (purged) {
+			throw new IllegalStateException("the connection is closed");
+		}
+		change.run();
+	}
+
 	/** The stored sites of this connection, those that are gone included. */
 	List<Site> stored() {
 		return repository.loadSites().stream().filter(s -> s.getId().startsWith(prefix)).toList();
@@ -119,7 +134,7 @@ class Fetch {
 		after.setActive(true);
 		before.map(b -> b.getAttributes().get(FETCHED_AT)).ifPresent(at -> after.getAttributes().put(FETCHED_AT, at));
 		if (before.isEmpty() || !EcoreUtil.equals(before.get(), after)) {
-			repository.saveSite(after);
+			write(() -> repository.saveSite(after));
 		}
 		Map<String, Instant> known = issues.computeIfAbsent(id, this::storedIssues);
 		int fetched = 0;
@@ -130,7 +145,7 @@ class Fetch {
 			}
 			SourceDataset fresh = server.dataset(site.getId(), header.getProviderId(), header.getProductId(), header.getStationId());
 			if (fresh != null) {
-				sink.replace(id, ShortForm.restore(fresh));
+				write(() -> sink.replace(id, ShortForm.restore(fresh)));
 				known.put(source, fresh.getIssuedAt());
 				fetched++;
 			}
@@ -138,7 +153,7 @@ class Fetch {
 		dropOthers(id, known, headers);
 		if (fetched > 0) {
 			after.getAttributes().put(FETCHED_AT, clock.instant().toString());
-			repository.saveSite(after);
+			write(() -> repository.saveSite(after));
 			repository.evictArchive(id, clock.instant().minus(KEPT));
 		}
 		return fetched;
@@ -159,7 +174,7 @@ class Fetch {
 		Optional<WeatherReport> report = repository.loadReport(id);
 		if (report.isPresent()) {
 			report.get().getDatasets().removeIf(d -> isFetched(d) && !current.contains(Reports.sourceKey(d)));
-			repository.saveReport(report.get());
+			write(() -> repository.saveReport(report.get()));
 		}
 		known.keySet().retainAll(current);
 	}
@@ -169,7 +184,7 @@ class Fetch {
 		if (since == null) {
 			site.setActive(false);
 			site.getAttributes().put(GONE_SINCE, clock.instant().toString());
-			repository.saveSite(site);
+			write(() -> repository.saveSite(site));
 		} else if (Instant.parse(since).plus(KEPT).isBefore(clock.instant())) {
 			repository.deleteSite(site.getId());
 			issues.remove(site.getId());

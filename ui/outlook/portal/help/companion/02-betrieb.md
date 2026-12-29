@@ -18,7 +18,11 @@ Der Companion holt Standorte und Vorhersagen von einem Wetterserver in einem and
 
 ## Wer die Standorte sieht
 
-Personen mit der Rolle `weather-companion-user`. Sie sehen alle Standorte des Zugangs mit ihren Koordinaten.
+Personen mit der Rolle `weather-companion-user`. Sie sehen alle Standorte des gemeinsamen Zugangs mit ihren Koordinaten.
+
+Jede dieser Personen kann dazu einen eigenen Zugang eingeben. Dessen Standorte sieht nur sie. Möglich sind höchstens 20 solche Verbindungen, alle zum selben Wetterserver.
+
+Die Geheimnisse dieser Zugänge liegen unverschlüsselt im Datenverzeichnis des Companion und damit auch in dessen Sicherungen. Bewahren Sie die Sicherungen entsprechend auf.
 
 ## Wenn keine Standorte erscheinen
 

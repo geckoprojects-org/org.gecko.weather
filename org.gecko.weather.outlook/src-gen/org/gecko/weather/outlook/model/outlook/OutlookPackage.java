@@ -42,7 +42,7 @@ import org.osgi.annotation.versioning.ProviderType;
  * @generated
  */
 @ProviderType
-@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:710ffe3054175dd540851b759669a8f7390e290d28b2ca06ec4c0884aebf11c6", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
+@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:04ca0162e45c444455c4aa9cedee222b2a8da3b4e0bc7683f8ae69bb6d3f30b1", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
 public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	/**
 	 * The package name.
@@ -1011,6 +1011,61 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 */
 	int SOURCE_NOTE_OPERATION_COUNT = 0;
 
+	/**
+	 * The meta object id for the '{@link org.gecko.weather.outlook.model.outlook.impl.AccessImpl <em>Access</em>}' class.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see org.gecko.weather.outlook.model.outlook.impl.AccessImpl
+	 * @see org.gecko.weather.outlook.model.outlook.impl.OutlookPackageImpl#getAccess()
+	 * @generated
+	 */
+	int ACCESS = 8;
+
+	/**
+	 * The feature id for the '<em><b>Client Id</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int ACCESS__CLIENT_ID = 0;
+
+	/**
+	 * The feature id for the '<em><b>Secret</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int ACCESS__SECRET = 1;
+
+	/**
+	 * The feature id for the '<em><b>Connection</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int ACCESS__CONNECTION = 2;
+
+	/**
+	 * The number of structural features of the '<em>Access</em>' class.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int ACCESS_FEATURE_COUNT = 3;
+
+	/**
+	 * The number of operations of the '<em>Access</em>' class.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int ACCESS_OPERATION_COUNT = 0;
+
 
 	/**
 	 * Returns the meta object for class '{@link org.gecko.weather.outlook.model.outlook.SiteDirectory <em>Site Directory</em>}'.
@@ -1962,6 +2017,49 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	EAttribute getSourceNote_IssuedAt();
 
 	/**
+	 * Returns the meta object for class '{@link org.gecko.weather.outlook.model.outlook.Access <em>Access</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for class '<em>Access</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.Access
+	 * @generated
+	 */
+	EClass getAccess();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.Access#getClientId <em>Client Id</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Client Id</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.Access#getClientId()
+	 * @see #getAccess()
+	 * @generated
+	 */
+	EAttribute getAccess_ClientId();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.Access#getSecret <em>Secret</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Secret</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.Access#getSecret()
+	 * @see #getAccess()
+	 * @generated
+	 */
+	EAttribute getAccess_Secret();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.Access#getConnection <em>Connection</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Connection</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.Access#getConnection()
+	 * @see #getAccess()
+	 * @generated
+	 */
+	EAttribute getAccess_Connection();
+
+	/**
 	 * Returns the factory that creates the instances of the model.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
@@ -2695,6 +2793,40 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 		 * @generated
 		 */
 		EAttribute SOURCE_NOTE__ISSUED_AT = eINSTANCE.getSourceNote_IssuedAt();
+
+		/**
+		 * The meta object literal for the '{@link org.gecko.weather.outlook.model.outlook.impl.AccessImpl <em>Access</em>}' class.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @see org.gecko.weather.outlook.model.outlook.impl.AccessImpl
+		 * @see org.gecko.weather.outlook.model.outlook.impl.OutlookPackageImpl#getAccess()
+		 * @generated
+		 */
+		EClass ACCESS = eINSTANCE.getAccess();
+
+		/**
+		 * The meta object literal for the '<em><b>Client Id</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute ACCESS__CLIENT_ID = eINSTANCE.getAccess_ClientId();
+
+		/**
+		 * The meta object literal for the '<em><b>Secret</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute ACCESS__SECRET = eINSTANCE.getAccess_Secret();
+
+		/**
+		 * The meta object literal for the '<em><b>Connection</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute ACCESS__CONNECTION = eINSTANCE.getAccess_Connection();
 
 	}
 

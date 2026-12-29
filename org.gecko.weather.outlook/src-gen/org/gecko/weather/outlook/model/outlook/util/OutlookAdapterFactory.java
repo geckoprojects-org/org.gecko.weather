@@ -111,6 +111,10 @@ public class OutlookAdapterFactory extends AdapterFactoryImpl {
 				return createSourceNoteAdapter();
 			}
 			@Override
+			public Adapter caseAccess(Access object) {
+				return createAccessAdapter();
+			}
+			@Override
 			public Adapter defaultCase(EObject object) {
 				return createEObjectAdapter();
 			}
@@ -239,6 +243,20 @@ public class OutlookAdapterFactory extends AdapterFactoryImpl {
 	 * @generated
 	 */
 	public Adapter createSourceNoteAdapter() {
+		return null;
+	}
+
+	/**
+	 * Creates a new adapter for an object of class '{@link org.gecko.weather.outlook.model.outlook.Access <em>Access</em>}'.
+	 * <!-- begin-user-doc -->
+	 * This default implementation returns null so that we can easily ignore cases;
+	 * it's useful to ignore a case when inheritance will catch all the cases anyway.
+	 * <!-- end-user-doc -->
+	 * @return the new adapter.
+	 * @see org.gecko.weather.outlook.model.outlook.Access
+	 * @generated
+	 */
+	public Adapter createAccessAdapter() {
 		return null;
 	}
 

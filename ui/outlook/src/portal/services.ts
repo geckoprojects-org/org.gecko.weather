@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 /** The page's two sources inside a portal, over {@link Calls}. */
-import type { ConnectionState, OutlookSnapshot, OwnSite, SiteAdministration, SiteInfo, StationInfo, WeatherOutlook } from '../contracts.js'
+import type { ConnectionState, OutlookSnapshot, OwnAccess, OwnConnection, OwnSite, SiteAdministration, SiteInfo, StationInfo, WeatherOutlook } from '../contracts.js'
 import { fromPlace, fromWanted, registerWeatherPackage, rootsOf, toOwnSite, toStation } from '../sites.ddsr/model.js'
 import { problemText } from '../view.sites/sites.js'
-import { registerOutlookPackage, rootOf, toConnection, toSites, toSnapshot } from '../weather.ddsr/model.js'
+import { fromAccess, registerOutlookPackage, rootOf, toConnection, toOwnAccess, toSites, toSnapshot } from '../weather.ddsr/model.js'
 import type { Calls } from './calls.js'
 
 export class PortalOutlook implements WeatherOutlook {
@@ -88,5 +88,23 @@ export class PortalSites implements SiteAdministration {
     const [site] = rootsOf(await this.calls.call(...call), 'Site')
     if (!site) throw new Error('Der Wetterserver hat keinen Standort geantwortet')
     return toOwnSite(site)
+  }
+}
+
+export class PortalConnection implements OwnConnection {
+  constructor(private readonly calls: Calls) {
+    registerOutlookPackage()
+  }
+
+  async access(): Promise<OwnAccess> {
+    return toOwnAccess(rootOf(await this.calls.call('access'), 'Der Companion'))
+  }
+
+  async connect(clientId: string, secret: string): Promise<OwnAccess> {
+    return toOwnAccess(rootOf(await this.calls.call('connect', {}, fromAccess(clientId, secret)), 'Der Companion'))
+  }
+
+  async disconnect(): Promise<void> {
+    await this.calls.call('disconnect')
   }
 }
