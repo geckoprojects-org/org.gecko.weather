@@ -34,6 +34,9 @@ import org.gecko.weather.api.UnknownSiteException;
 import org.gecko.weather.api.WeatherConnection.State;
 import org.gecko.weather.api.WeatherService;
 import org.gecko.weather.model.weather.GeoPosition;
+import org.gecko.weather.model.weather.MeasuredValue;
+import org.gecko.weather.model.weather.MeasurementKind;
+import org.gecko.weather.model.weather.Origin;
 import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.model.weather.SourceDataset;
 import org.gecko.weather.model.weather.Station;
@@ -41,6 +44,7 @@ import org.gecko.weather.model.weather.StationBinding;
 import org.gecko.weather.model.weather.WeatherFactory;
 import org.gecko.weather.model.weather.WeatherReport;
 import org.gecko.weather.outlook.Outlooks;
+import org.gecko.weather.outlook.model.outlook.Outlook;
 import org.gecko.weather.outlook.model.outlook.SiteEntry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,6 +59,7 @@ class CompanionOutlookComponentTest {
 	private final WeatherService weather = mock(WeatherService.class);
 	private final Connections connections = mock(Connections.class);
 	private final List<Site> sites = new ArrayList<>();
+	private final OwnStation station = mock(OwnStation.class);
 	private String caller = "anna";
 	private CompanionOutlookComponent service;
 
@@ -64,7 +69,8 @@ class CompanionOutlookComponentTest {
 		when(weather.report(anyString())).thenReturn(Optional.empty());
 		when(connections.state(anyString())).thenReturn(State.CONNECTED);
 		when(connections.clientId(anyString())).thenReturn(Optional.empty());
-		service = new CompanionOutlookComponent(registry, weather, connections, () -> caller,
+		when(station.site()).thenReturn(Optional.empty());
+		service = new CompanionOutlookComponent(registry, weather, connections, station, () -> caller,
 				new Outlooks(24, 7, 6, ZoneOffset.UTC, Clock.fixed(NINE, ZoneOffset.UTC)));
 		sites.add(site("default/dresden", 51.05, "10487"));
 		sites.add(site(ANNA + "/cabin", 50.8, "10577"));
@@ -127,6 +133,67 @@ class CompanionOutlookComponentTest {
 		assertThat(service.sites().getConnection()).as("nothing is shared").isEqualTo("CONNECTED");
 		caller = "carl";
 		assertThat(service.sites().getConnection()).isEqualTo("FAILED");
+	}
+
+	@Test
+	void theStationStandsBesideTheForecastOfASiteAroundItForEverybody() {
+		station(51.055);
+		report("default/dresden", NINE);
+		for (String somebody : new String[] { "anna", "bert", null }) {
+			caller = somebody;
+			assertThat(ids()).doesNotContain("station");
+			Outlook o = service.outlook("default/dresden");
+			assertThat(o.getObservation().getTemperature()).isEqualTo(4.5);
+			assertThat(o.getFetchedAt()).isEqualTo(Date.from(NINE));
+		}
+		caller = "anna";
+		assertThat(service.outlook(ANNA + "/cabin").getObservation()).as("28 km away").isNull();
+		assertThat(weather.report("default/dresden").orElseThrow().getDatasets()).as("nothing is mixed into what is stored").hasSize(1);
+	}
+
+	@Test
+	void aStationWithoutASiteAroundItIsAPlaceOfItsOwn() {
+		station(51.15);
+		report("default/dresden", NINE);
+		assertThat(ids()).containsExactly("default/dresden", "station", ANNA + "/cabin");
+		assertThat(service.outlook("default/dresden").getObservation()).isNull();
+		Outlook o = service.outlook("station");
+		assertThat(o.getObservation().getTemperature()).isEqualTo(4.5);
+		assertThat(o.getFetchedAt()).as("the forecast of the nearest site").isEqualTo(Date.from(NINE));
+		sites.clear();
+		assertThat(ids()).containsExactly("station");
+		assertThat(service.outlook("station").getFetchedAt()).isNull();
+		assertThat(service.outlook("station").getObservation().getTemperature()).isEqualTo(4.5);
+	}
+
+	@Test
+	void theStationTakesNoForecastFromASiteTheCallerDoesNotSee() {
+		station(53.5);
+		report(BERT + "/boat", NINE);
+		assertThat(service.outlook("station").getFetchedAt()).as("anna").isNull();
+		assertThat(ids()).contains("station");
+		caller = "bert";
+		assertThat(ids()).doesNotContain("station");
+		assertThat(service.outlook(BERT + "/boat").getObservation()).isNotNull();
+	}
+
+	private void station(double latitude) {
+		Site site = site(OwnStation.SITE, latitude, "x");
+		site.getBindings().clear();
+		when(station.site()).thenReturn(Optional.of(site));
+		MeasuredValue v = WeatherFactory.eINSTANCE.createMeasuredValue();
+		v.setKind(MeasurementKind.AIR_TEMPERATURE);
+		v.setValidAt(NINE);
+		v.setValue(4.5);
+		SourceDataset d = WeatherFactory.eINSTANCE.createSourceDataset();
+		d.setProviderId("ecowitt");
+		d.setProductId("WS90");
+		d.setOrigin(Origin.LOCAL_STATION);
+		d.setIssuedAt(NINE);
+		d.getValues().add(v);
+		WeatherReport report = WeatherFactory.eINSTANCE.createWeatherReport();
+		report.getDatasets().add(d);
+		when(weather.report(OwnStation.SITE)).thenReturn(Optional.of(report));
 	}
 
 	private List<String> ids() {

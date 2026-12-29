@@ -17,10 +17,18 @@ src: src-gen,src
 
 -includeresource.model: model=model
 
+# only the station behind MQTT needs them
+Import-Package: \
+	org.eclipse.paho.client.mqttv3.*;resolution:=optional,\
+	jakarta.json.*;resolution:=optional,\
+	*
+
 -buildpath: \
 	org.gecko.weather.model;version=snapshot,\
 	org.gecko.weather.api;version=snapshot,\
 	org.eclipse.fennec.codec.api;version=latest,\
+	org.eclipse.paho.client.mqttv3;version=latest,\
+	jakarta.json-api;version=latest,\
 	org.osgi.service.component.annotations;version=latest,\
 	org.osgi.service.metatype.annotations;version=latest
 
@@ -33,4 +41,5 @@ src: src-gen,src
 	tools.jackson.core.jackson-core;version=latest,\
 	tools.jackson.core.jackson-databind;version=latest,\
 	com.fasterxml.jackson.core.jackson-annotations;version=latest,\
+	org.eclipse.parsson.jakarta.json;version=latest,\
 	assertj-core;version=latest

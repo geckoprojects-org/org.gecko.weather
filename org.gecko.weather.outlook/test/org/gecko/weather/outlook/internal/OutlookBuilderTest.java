@@ -90,6 +90,15 @@ class OutlookBuilderTest {
 	}
 
 	@Test
+	void theSunAloneIsNoForecast() {
+		report.getDatasets().removeIf(d -> d.getProviderId().equals("dwd"));
+		Outlook o = new OutlookBuilder(24, 2).build(site, Optional.of(report), BERLIN, NOW);
+		assertThat(o.getHours()).isEmpty();
+		assertThat(o.getDays()).isEmpty();
+		assertThat(o.getToday().getSunrise()).isNotNull();
+	}
+
+	@Test
 	void fetchedAtIsTheTimeOfTheForecastThatIsShown() {
 		Instant shown = NOW.minus(Duration.ofHours(30));
 		report.getDatasets().get(0).setRetrievedAt(NOW);

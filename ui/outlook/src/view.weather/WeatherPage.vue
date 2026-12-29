@@ -170,14 +170,14 @@ function issued(d: Date | undefined): string {
 
     <p v-if="state === 'error'" class="problem" role="alert">{{ error }}</p>
     <slot v-if="state === 'empty'" name="empty" :connection="connection"><p class="problem" role="status">{{ noSites(connection) }}</p></slot>
-    <p v-else-if="connection === 'FAILED'" class="dim" role="status">Zurzeit keine Verbindung zum Wetterserver. Zu sehen ist der zuletzt geholte Stand.</p>
+    <p v-else-if="connection === 'FAILED'" class="dim" role="status">Zurzeit keine Verbindung zum Wetterserver.{{ snapshot?.fetchedAt ? ' Zu sehen ist der zuletzt geholte Stand.' : '' }}</p>
     <p v-if="overdue" class="problem" role="status">
       Diese Vorhersage ist alt: Es kommt seit {{ issued(snapshot?.fetchedAt) }} keine neuere an.
     </p>
 
     <div :class="{ refreshing: state === 'loading' && snapshot }">
       <template v-if="snapshot">
-        <h2 class="section-title">{{ snapshot.measured.length ? 'Rückblick und nächste 24 Stunden' : 'Nächste 24 Stunden' }}</h2>
+        <h2 v-if="snapshot.hours.length" class="section-title">{{ snapshot.measured.length ? 'Rückblick und nächste 24 Stunden' : 'Nächste 24 Stunden' }}</h2>
         <p v-if="snapshot.today" class="today" aria-label="Heute">
           <span class="label">Heute</span>
           <span>Sonnenaufgang <b>{{ clock(snapshot.today.sunrise, timeZone) }}</b></span>
@@ -188,7 +188,7 @@ function issued(d: Date | undefined): string {
         <div v-if="snapshot.observation" class="now" :class="{ stale: observationStale }" aria-label="Jetzt">
           <div class="now-head">
             <span class="label">Jetzt</span>
-            <span class="dim">gemessen an der eigenen Station, Vorhersage daneben</span>
+            <span class="dim">gemessen an der eigenen Station{{ currentHour ? ', Vorhersage daneben' : '' }}</span>
           </div>
           <table class="now-table">
             <thead>
@@ -243,6 +243,7 @@ function issued(d: Date | undefined): string {
           :now="snapshot.generatedAt"
           :time-zone="timeZone"
         />
+        <p v-else-if="snapshot.observation" class="dim">Eine Vorhersage gibt es hier noch nicht. Sie kommt vom nächsten Standort, der vom Wetterserver geholt wird, bis 20 km entfernt.</p>
         <p v-else class="dim">Für diesen Standort liegen noch keine Werte vor. Die erste Vorhersage ist unterwegs.</p>
 
         <h2 v-if="snapshot.days.length" class="section-title">{{ daysTitle(snapshot.days.length) }}</h2>

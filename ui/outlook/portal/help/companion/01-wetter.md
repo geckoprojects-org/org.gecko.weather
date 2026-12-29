@@ -25,6 +25,12 @@ Nach wenigen Sekunden steht dort „verbunden“, und die Standorte erscheinen i
 - Das Geheimnis wird gespeichert und nicht wieder angezeigt. Sie können den Zugang nur ersetzen oder löschen.
 - **Verbindung löschen** entfernt auch Ihre hier gespeicherten Vorhersagen. Den Zugang selbst widerrufen Sie am Portal des Wetterservers.
 
+## Die eigene Wetterstation
+
+Ist an dieses Portal eine Wetterstation angeschlossen, stehen ihre Messwerte unter **Jetzt**, die Vorhersage zum Vergleich darunter. Das gilt für Standorte bis 1 km von der Station entfernt. Gibt es dort keinen, erscheint die Station als eigener Standort. Die Messwerte sehen alle, die hier das Wetter sehen dürfen.
+
+Kommen seit mehr als zehn Minuten keine Messwerte, steht dort „keine Telegramme seit“.
+
 ## Wenn die Vorhersage alt ist
 
 Die Seite zeigt immer den zuletzt geholten Stand, auch wenn der Wetterserver gerade nicht erreichbar ist. Dann steht oben „Zurzeit keine Verbindung zum Wetterserver“. Wann die Vorhersage vom DWD geholt wurde, steht neben **Neu lesen**. Kommt lange keine neue, sagt die Seite das in Rot.

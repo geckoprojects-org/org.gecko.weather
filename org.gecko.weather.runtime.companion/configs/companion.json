@@ -8,7 +8,7 @@
 	"org.gecko.weather.core": {
 		"defaultTimeZone": "Europe/Berlin",
 		"solarStep": "PT1H",
-		"streamWindow": "P7D"
+		"streamWindow": "PT8H"
 	},
 
 	"org.gecko.weather.companion": {
@@ -23,6 +23,26 @@
 		"pastHours": "$[env:WEATHER_OUTLOOK_PAST_HOURS;type=Integer;default=6]",
 		"defaultTimeZone": "Europe/Berlin",
 		"service.exported.intents": "$[env:WEATHER_OUTLOOK_INTENTS;default=fennec.bearer]"
+	},
+
+	"org.gecko.weather.companion.station": {
+		"url": "$[env:WEATHER_STATION_MQTT_URL;default=]",
+		"name": "$[env:WEATHER_STATION_NAME;default=Eigene Wetterstation]",
+		"latitude": "$[env:WEATHER_STATION_LATITUDE;default=]",
+		"longitude": "$[env:WEATHER_STATION_LONGITUDE;default=]",
+		"timeZone": "$[env:WEATHER_STATION_TIME_ZONE;default=Europe/Berlin]"
+	},
+
+	"org.gecko.weather.provider.ecowitt.receiver": {
+		"url": "$[env:WEATHER_STATION_MQTT_URL;default=]",
+		"topic": "$[env:WEATHER_STATION_MQTT_TOPIC;default=weather-companion/stations/+]",
+		"sensorId": "$[env:WEATHER_STATION_SENSOR;default=]",
+		"siteId": "station",
+		"interval": "$[env:WEATHER_STATION_INTERVAL;default=PT2M]",
+		"keystore": "$[env:WEATHER_STATION_MQTT_KEYSTORE;default=]",
+		".keystore.password": "$[secret:weather_station_mqtt_password;default=]",
+		"truststore": "$[env:WEATHER_STATION_MQTT_TRUSTSTORE;default=]",
+		".truststore.password": "$[secret:weather_station_mqtt_password;default=]"
 	},
 
 	"org.gecko.weather.portal.client~default": {

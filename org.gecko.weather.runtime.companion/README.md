@@ -14,6 +14,7 @@ without one, changes nothing but the age of the data.
 | `companion.bndrun`, `configs/companion.json` | the launch, and defaults that the environment overrides |
 | [`org.gecko.weather.portal.client`](../org.gecko.weather.portal.client) | one connection: fetches what is new, stores it under `<connection>/<site id>` |
 | [`org.gecko.weather.companion`](../org.gecko.weather.companion) | who sees what, and the connections of single persons |
+| [`org.gecko.weather.provider.ecowitt`](../org.gecko.weather.provider.ecowitt) | the measurements of an own WS90, over MQTT |
 | `repository.file`, `core`, `solar`, `outlook` | as everywhere: files, the computed sun, the page's view |
 
 A site the server no longer lists disappears at once and is deleted after seven days. Superseded
@@ -48,7 +49,22 @@ The companion itself:
 | `WEATHER_OUTLOOK_INTENTS` | `fennec.bearer` | empty: no login |
 | `WEATHER_OUTLOOK_HOURS`, `WEATHER_OUTLOOK_DAYS`, `WEATHER_OUTLOOK_PAST_HOURS` | `24`, `7`, `6` | what the page gets |
 
-The secrets are the files `weather_default_client_secret` and `weather_client_secret` in the folder
+An own weather station; without `WEATHER_STATION_MQTT_URL` there is none:
+
+| Variable | Default | |
+| --- | --- | --- |
+| `WEATHER_STATION_MQTT_URL` | *(empty)* | the broker, `ssl://host:8883` |
+| `WEATHER_STATION_MQTT_KEYSTORE` | *(empty)* | PKCS12 file with the companion's certificate and key |
+| `WEATHER_STATION_MQTT_TRUSTSTORE` | *(empty)* | PKCS12 file with the broker's CA; empty: the platform's |
+| `WEATHER_STATION_MQTT_TOPIC` | `weather-companion/stations/+` | the station's topic without `/state` and `/status`; `+`: the first one heard |
+| `WEATHER_STATION_LATITUDE`, `WEATHER_STATION_LONGITUDE` | *(empty)* | where it stands, in decimal degrees; without them it is not shown |
+| `WEATHER_STATION_NAME` | `Eigene Wetterstation` | what the place is called |
+| `WEATHER_STATION_TIME_ZONE` | `Europe/Berlin` | |
+| `WEATHER_STATION_SENSOR` | *(empty)* | the sensor's id as the receiver writes it, `00342b`; empty: the first one heard |
+| `WEATHER_STATION_INTERVAL` | `PT2M` | how often a measurement is kept |
+
+The password of both files is the secret `weather_station_mqtt_password`. The other secrets are the files
+`weather_default_client_secret` and `weather_client_secret` in the folder
 given as `-Dorg.apache.felix.configadmin.plugin.interpolation.secretsdir=…`.
 
 **`WeatherOutlook` asks for a login.** A valid token for the companion's audience does; which people
@@ -74,6 +90,20 @@ written as configuration like the default one.
   has the role `owner-data-eraser`.
 
 One takes about 0.7 MB of heap and eight threads, measured with two.
+
+## An own station
+
+A receiver (an ESP32 with a radio module) hears the WS90 and publishes to `<topic>/state`, JSON about every
+nine seconds, and `<topic>/status`, `online` or `offline`. The companion subscribes to both.
+
+- **Everybody who may see the companion sees the station.** Its measurements stand beside the forecast of
+  the sites at most 1 km away, and are never mixed into it. Without such a site the station is a place of its
+  own, with the forecast of the nearest site up to 20 km away, or with none.
+- **The broker is checked** by its CA and by its name: the certificate has to be valid for the host in the
+  URL. The certificates are read again for each connection.
+- **What the broker had retained is not kept**, it may be of any age. After a start the next telegram counts.
+- **One station.** Topic and sensor heard first are the ones listened to until the next start. Where a
+  neighbour's WS90 can be heard, set `WEATHER_STATION_SENSOR`.
 
 ## Export
 
@@ -117,10 +147,25 @@ other.
 
 It took about 350 MB of memory with `-Xmx256m`. Not tested: a Pi, HTTPS with an own CA, the portal.
 
+### Own station, 2026-12-29
+
+One machine, Mosquitto 2.0.21 with client certificates and an ACL, telegrams made up in the format of the
+receiver, no real station.
+
+| Case | Result |
+| --- | --- |
+| broker not there at the start, or away for a while | connected within the next five seconds after it is back |
+| certificate for another name, or of an unknown CA | refused, the reason in the log |
+| a device writes to a topic that is not its own | stopped by the broker's ACL, nothing arrives |
+| retained telegram after a start | not kept |
+| restart | the last measurement is still there |
+| no weather server at all | the station alone, no hours or days made up |
+| stored forecast of a site at the same place | measurement and forecast one below the other |
+
 ## Not there yet
 
 - The page says when the forecast was fetched from the DWD, and in red when none newer has come for
   nine hours, and that there is no connection to the server. Whether the server was not reached or
   refused the access is in the log only.
-- The own station (step 5 of the ADR).
+- The own station with the real device and at the portal's broker.
 - More than one weather server.

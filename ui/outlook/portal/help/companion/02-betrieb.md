@@ -33,3 +33,17 @@ Die Seite sagt, ob es an der Verbindung liegt oder am Wetterserver kein Standort
 3. Erreicht der Companion das andere Portal? Im Protokoll steht `[default]` vor allem, was die Verbindung betrifft.
 
 Ein Standort, den es am Wetterserver nicht mehr gibt, verschwindet beim nächsten Abruf.
+
+## Eigene Wetterstation
+
+Eine WS90 lässt sich über einen Funkempfänger anschließen, der ihre Werte per MQTT an den Broker dieses Portals sendet. Der Companion braucht dafür die Adresse des Brokers, ein eigenes Zertifikat und die Koordinaten der Station.
+
+Erscheinen keine Messwerte, steht der Grund im Protokoll hinter `[station]`:
+
+| Meldung | Bedeutung |
+|---|---|
+| `no connection to …` | Broker nicht erreichbar oder Zertifikat nicht angenommen; der Companion versucht es weiter |
+| `connected to …`, danach nichts | Der Empfänger sendet nicht, oder der Companion darf das Topic nicht lesen |
+| `… offline` | Der Empfänger ist vom Broker getrennt |
+| `ignored: … sensor …` | Eine zweite Station ist zu hören, etwa die eines Nachbarn; die eigene über ihre Sensor-Id festlegen |
+| `needs its latitude and longitude …` | Koordinaten fehlen oder sind keine Dezimalgrad |

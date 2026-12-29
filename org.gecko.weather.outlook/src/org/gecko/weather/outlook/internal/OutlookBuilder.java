@@ -135,12 +135,14 @@ public final class OutlookBuilder {
 		// without measurements there is nothing to look back at: a forecast says little about hours gone
 		int past = outlook.getMeasured().isEmpty() ? 0 : pastHours;
 		Instant start = current.minus(HOUR.multipliedBy(past));
-		for (int h = 0; h < past + hours; h++) {
+		// the sun alone is computed for any place; hours and days made of it would look like a dry and mild forecast
+		boolean forecast = s.hasForecast();
+		for (int h = 0; forecast && h < past + hours; h++) {
 			outlook.getHours().add(hour(s, start.plus(HOUR.multipliedBy(h)), report.get()));
 		}
 		LocalDate today = LocalDate.ofInstant(now, zone);
 		outlook.setToday(day(s, today, zone, report.get()));
-		for (int d = 1; d <= days; d++) {
+		for (int d = 1; forecast && d <= days; d++) {
 			outlook.getDays().add(day(s, today.plusDays(d), zone, report.get()));
 		}
 		s.observation().ifPresent(outlook::setObservation);
@@ -293,6 +295,10 @@ public final class OutlookBuilder {
 			index(mosmix, mosmixIndex);
 			index(icon, iconIndex);
 			index(solar, solarIndex);
+		}
+
+		boolean hasForecast() {
+			return mosmix != null || icon != null;
 		}
 
 		/** When MOSMIX was fetched, on which every hour and day rests; ICON-D2 only without it. */
