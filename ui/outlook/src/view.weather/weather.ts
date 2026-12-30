@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Data In Motion and others.
  * SPDX-License-Identifier: EPL-2.0
  */
-import type { ConnectionState } from '../contracts.js'
+import type { ConnectionState, DayValue, HourValue, MeasuredPoint } from '../contracts.js'
 
 /**
  * What the view derives from the values: an icon per hour or day, and the formatting. No Vue in
@@ -186,4 +186,50 @@ export function noSites(connection: ConnectionState | undefined): string {
     default:
       return 'Kein Standort registriert.'
   }
+}
+
+/** The lines and bars of the meteogram that can be taken out of the picture */
+export type Series = 'temp' | 'stationTemp' | 'rad' | 'stationRad' | 'rain'
+const SERIES: Series[] = ['temp', 'stationTemp', 'rad', 'stationRad', 'rain']
+const HIDDEN_KEY = 'gecko-weather.hidden'
+
+/** What was hidden last on this device; without a storage, or with nonsense in it, nothing */
+export function loadHidden(storage: Pick<Storage, 'getItem'> | undefined): Series[] {
+  try {
+    const kept = (storage?.getItem(HIDDEN_KEY) ?? '').split(',')
+    return SERIES.filter((s) => kept.includes(s))
+  } catch {
+    return []
+  }
+}
+
+export function saveHidden(storage: Pick<Storage, 'setItem'> | undefined, hidden: Series[]): void {
+  try {
+    storage?.setItem(HIDDEN_KEY, hidden.join(','))
+  } catch {
+    // a private window keeps nothing; the choice then lasts as long as the page
+  }
+}
+
+const HOUR_MS = 3_600_000
+const DAY_MS = 24 * HOUR_MS
+
+/**
+ * The columns for measurements without a forecast: the hours they fall into, up to the current one, with
+ * nothing in them but whether it is day.
+ */
+export function measuredHours(measured: MeasuredPoint[], now: Date, today: DayValue | undefined): HourValue[] {
+  if (measured.length === 0) return []
+  const from = Math.floor(Math.min(...measured.map((m) => m.time.getTime())) / HOUR_MS) * HOUR_MS
+  const out: HourValue[] = []
+  for (let t = from; t <= now.getTime(); t += HOUR_MS) out.push({ time: new Date(t), daylight: isDay(t + HOUR_MS / 2, today) })
+  return out
+}
+
+/** By today's sun; that of yesterday evening is the same to a few minutes */
+function isDay(t: number, today: DayValue | undefined): boolean {
+  const { sunrise, sunset } = today ?? {}
+  if (!sunrise || !sunset) return true
+  const since = (((t - sunrise.getTime()) % DAY_MS) + DAY_MS) % DAY_MS
+  return since < sunset.getTime() - sunrise.getTime()
 }

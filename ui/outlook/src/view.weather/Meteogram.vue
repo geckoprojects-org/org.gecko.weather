@@ -17,7 +17,7 @@
  */
 import { computed } from 'vue'
 import type { DayValue, HourValue, MeasuredPoint } from '../contracts.js'
-import { clock, degrees, fixed1, niceRange, whole } from './weather.js'
+import { clock, degrees, fixed1, niceRange, whole, type Series } from './weather.js'
 
 const props = defineProps<{
   hours: HourValue[]
@@ -30,7 +30,11 @@ const props = defineProps<{
   timeZone: string
   col: number
   active: number | null
+  /** what is taken out of the picture; the scales follow what is left */
+  hidden?: Series[]
 }>()
+
+const shown = (s: Series) => !props.hidden?.includes(s)
 
 const HOUR = 3_600_000
 /** Room above the bands for the sun and UV marks */
@@ -64,7 +68,7 @@ const measuredIn = computed(() => (props.measured ?? []).filter((m) => inWindow(
 
 const tempRange = computed(() =>
   niceRange(
-    [...props.hours.map((h) => h.temperature), ...measuredIn.value.map((m) => m.temperature)].filter((t): t is number => t !== undefined),
+    [...(shown('temp') ? props.hours.map((h) => h.temperature) : []), ...(shown('stationTemp') ? measuredIn.value.map((m) => m.temperature) : [])].filter((t): t is number => t !== undefined),
     2,
     6,
   ),
@@ -114,9 +118,11 @@ const tempGrid = computed(() => {
   return [lo, (lo + hi) / 2, hi]
 })
 
-/** Selective labels: the warmest and the coldest hour */
+/** Selective labels: the warmest and the coldest hour, of the station where the forecast is not drawn */
 const extremes = computed(() => {
-  const known = props.hours.map((h, i) => ({ i, t: h.temperature })).filter((e): e is { i: number; t: number } => e.t !== undefined)
+  const forecast = shown('temp') ? props.hours.map((h, i) => ({ i, x: xCenter(i), t: h.temperature, station: false })) : []
+  const own = shown('stationTemp') ? measuredIn.value.map((m, i) => ({ i, x: xOf(m.time), t: m.temperature, station: true })) : []
+  const known = (forecast.some((e) => e.t !== undefined) ? forecast : own).filter((e): e is (typeof own)[number] & { t: number } => e.t !== undefined)
   if (known.length === 0) return []
   const max = known.reduce((a, b) => (b.t > a.t ? b : a))
   const min = known.reduce((a, b) => (b.t < a.t ? b : a))
@@ -132,7 +138,7 @@ const RAD_BASE = RAD_TOP + RAD_H
 
 /** full scale in whole hundreds, at least 400 W/m² so a grey day looks grey */
 const radMax = computed(() =>
-  Math.max(400, Math.ceil(Math.max(...props.hours.map((h) => h.globalRadiation ?? 0), ...measuredIn.value.map((m) => m.globalRadiation ?? 0)) / 100) * 100),
+  Math.max(400, Math.ceil(Math.max(...(shown('rad') ? props.hours.map((h) => h.globalRadiation ?? 0) : []), ...(shown('stationRad') ? measuredIn.value.map((m) => m.globalRadiation ?? 0) : []), 0) / 100) * 100),
 )
 
 function yRad(w: number): number {
@@ -196,7 +202,7 @@ const RAIN_BASE = RAIN_TOP + RAIN_H
 
 /** at least 2 mm full scale, so a drizzle does not look like a cloudburst */
 const rainMax = computed(() => Math.max(2, ...props.hours.map((h) => h.precipitation ?? 0)))
-const dry = computed(() => props.hours.every((h) => !h.precipitation))
+const dry = computed(() => props.hours.some((h) => h.precipitation !== undefined) && props.hours.every((h) => !h.precipitation))
 
 function rainHeight(mm: number): number {
   return Math.max(3, (RAIN_H - 14) * (mm / rainMax.value))
@@ -252,7 +258,7 @@ function anchor(x: number): 'start' | 'end' {
     :height="H"
     :viewBox="`0 0 ${width} ${H}`"
     role="img"
-    aria-label="Temperatur, Niederschlag, Nacht und Sonnenzeiten der nächsten 24 Stunden"
+    aria-label="Temperatur, Strahlung, Niederschlag, Nacht und Sonnenzeiten im Verlauf der Stunden"
   >
     <rect v-for="(n, k) in nights" :key="'n' + k" class="night" :x="n.x" :y="TOP - 4" :width="n.w" :height="H - TOP + 4" />
     <rect v-if="nowX !== undefined && nowX > 0" class="past" :x="0" :y="TOP - 4" :width="nowX" :height="H - TOP + 4" />
@@ -269,7 +275,7 @@ function anchor(x: number): 'start' | 'end' {
       <line class="separator" :x1="0" :x2="width" :y1="RAIN_TOP - GAP / 2" :y2="RAIN_TOP - GAP / 2" />
       <text class="axis" x="4" :y="RAIN_TOP + 2">mm</text>
       <line class="baseline" :x1="0" :x2="width" :y1="RAIN_BASE + 0.5" :y2="RAIN_BASE + 0.5" />
-      <text v-if="dry" class="axis" x="30" :y="RAIN_BASE - 6">kein Niederschlag erwartet</text>
+      <text v-if="dry && shown('rain')" class="axis" x="30" :y="RAIN_BASE - 6">kein Niederschlag erwartet</text>
     </g>
 
     <g v-for="(e, k) in sunEvents" :key="'s' + k" class="sun">
@@ -282,32 +288,34 @@ function anchor(x: number): 'start' | 'end' {
       <text :x="u.x + 8" :y="TOP - 10">{{ u.label }}</text>
     </g>
 
-    <path v-for="(d, k) in diffuseAreas" :key="'df' + k" class="rad diffuse" :d="d" />
-    <path v-for="(d, k) in directAreas" :key="'dr' + k" class="rad direct" :d="d" />
-    <path class="rad global" :d="globalOnly" />
-    <path class="line station" :d="measuredRadPath" />
-    <text v-if="radPeak" class="peak" :x="xCenter(radPeak.i)" :y="yRad(radPeak.w) - 5" text-anchor="middle">{{ whole(radPeak.w) }} W/m²</text>
+    <template v-if="shown('rad')">
+      <path v-for="(d, k) in diffuseAreas" :key="'df' + k" class="rad diffuse" :d="d" />
+      <path v-for="(d, k) in directAreas" :key="'dr' + k" class="rad direct" :d="d" />
+      <path class="rad global" :d="globalOnly" />
+    </template>
+    <path v-if="shown('stationRad')" class="line station" :d="measuredRadPath" />
+    <text v-if="radPeak && shown('rad')" class="peak" :x="xCenter(radPeak.i)" :y="yRad(radPeak.w) - 5" text-anchor="middle">{{ whole(radPeak.w) }} W/m²</text>
     <line v-if="active !== null" class="cursor" :x1="xCenter(active)" :x2="xCenter(active)" :y1="RAD_TOP" :y2="RAD_BASE" />
 
-    <path class="line temp" :d="tempPath" />
-    <path class="line station" :d="measuredTempPath" />
+    <path v-if="shown('temp')" class="line temp" :d="tempPath" />
+    <path v-if="shown('stationTemp')" class="line station" :d="measuredTempPath" />
     <g v-if="nowX !== undefined" class="now">
       <line :x1="nowX" :x2="nowX" :y1="TOP - 6" :y2="RAIN_BASE" />
       <text :x="nowX + (anchor(nowX) === 'end' ? -5 : 5)" :y="TOP + 10" :text-anchor="anchor(nowX)">jetzt</text>
     </g>
-    <g v-for="e in extremes" :key="'x' + e.i" class="extreme">
-      <circle :cx="xCenter(e.i)" :cy="yTemp(e.t)" r="4" />
-      <text :x="xCenter(e.i)" :y="yTemp(e.t) + (e.above ? -10 : 18)" text-anchor="middle">{{ degrees(e.t) }}</text>
+    <g v-for="e in extremes" :key="'x' + e.i" class="extreme" :class="{ station: e.station }">
+      <circle :cx="e.x" :cy="yTemp(e.t)" r="4" />
+      <text :x="e.x" :y="yTemp(e.t) + (e.above ? -10 : 18)" text-anchor="middle">{{ degrees(e.t) }}</text>
     </g>
     <circle
-      v-if="active !== null && hours[active]?.temperature !== undefined"
+      v-if="active !== null && shown('temp') && hours[active]?.temperature !== undefined"
       class="marker temp"
       :cx="xCenter(active)"
       :cy="yTemp(hours[active].temperature!)"
       r="4.5"
     />
 
-    <template v-for="(h, i) in hours" :key="'r' + i">
+    <template v-for="(h, i) in shown('rain') ? hours : []" :key="'r' + i">
       <path class="bar rain" :class="{ lit: active === i }" :d="rainBar(i, h.precipitation)" />
       <text
         v-if="h.precipitation && h.precipitation > 0"
@@ -334,6 +342,7 @@ svg { display: block; overflow: visible; }
 .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .line.temp { stroke: var(--w-temp); }
 .extreme circle { fill: var(--w-temp); stroke: var(--surface); stroke-width: 2; }
+.extreme.station circle { fill: var(--w-station); }
 .extreme text { font-size: 11.5px; font-weight: 600; fill: var(--ink); }
 .marker.temp { fill: var(--w-temp); stroke: var(--surface); stroke-width: 2; }
 .rad.direct { fill: var(--s2); }

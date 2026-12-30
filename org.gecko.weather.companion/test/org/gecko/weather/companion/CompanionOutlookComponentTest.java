@@ -21,6 +21,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -48,6 +49,7 @@ import org.gecko.weather.outlook.model.outlook.Outlook;
 import org.gecko.weather.outlook.model.outlook.SiteEntry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class CompanionOutlookComponentTest {
 
@@ -62,6 +64,10 @@ class CompanionOutlookComponentTest {
 	private final OwnStation station = mock(OwnStation.class);
 	private String caller = "anna";
 	private CompanionOutlookComponent service;
+	private StationSiteComponent stationSite;
+
+	@TempDir
+	Path tmp;
 
 	@BeforeEach
 	void setUp() {
@@ -70,7 +76,9 @@ class CompanionOutlookComponentTest {
 		when(connections.state(anyString())).thenReturn(State.CONNECTED);
 		when(connections.clientId(anyString())).thenReturn(Optional.empty());
 		when(station.site()).thenReturn(Optional.empty());
-		service = new CompanionOutlookComponent(registry, weather, connections, station, () -> caller,
+		StationChoices choices = choices();
+		stationSite = new StationSiteComponent(registry, choices, () -> caller);
+		service = new CompanionOutlookComponent(registry, weather, connections, station, choices, () -> caller,
 				new Outlooks(24, 7, 6, ZoneOffset.UTC, Clock.fixed(NINE, ZoneOffset.UTC)));
 		sites.add(site("default/dresden", 51.05, "10487"));
 		sites.add(site(ANNA + "/cabin", 50.8, "10577"));
@@ -175,6 +183,83 @@ class CompanionOutlookComponentTest {
 		caller = "bert";
 		assertThat(ids()).doesNotContain("station");
 		assertThat(service.outlook(BERT + "/boat").getObservation()).isNotNull();
+	}
+
+	@Test
+	void theStationStandsWhereItsCallerWantsItHoweverFar() {
+		station(51.055);
+		report("default/dresden", NINE);
+		report(ANNA + "/cabin", NINE);
+		assertThat(service.sites().getStationName()).isEqualTo("station");
+		assertThat(service.sites().getStationSiteId()).isEqualTo("default/dresden");
+		assertThat(service.sites().isStationChosen()).isFalse();
+
+		stationSite.assign(ANNA + "/cabin");
+
+		assertThat(ids()).containsExactly("default/dresden", ANNA + "/cabin");
+		assertThat(service.sites().getStationSiteId()).isEqualTo(ANNA + "/cabin");
+		assertThat(service.sites().isStationChosen()).isTrue();
+		assertThat(service.outlook("default/dresden").getObservation()).as("in one place only").isNull();
+		Outlook cabin = service.outlook(ANNA + "/cabin");
+		assertThat(cabin.getObservation().getTemperature()).isEqualTo(4.5);
+		assertThat(cabin.getSources()).filteredOn(n -> "ecowitt".equals(n.getProviderId())).singleElement()
+				.satisfies(n -> assertThat(n.getDistanceMeters()).as("it says how far").isBetween(28_000.0, 29_000.0));
+		caller = "bert";
+		assertThat(service.sites().getStationSiteId()).as("nobody else's").isEqualTo("default/dresden");
+		assertThat(service.outlook("default/dresden").getObservation()).isNotNull();
+	}
+
+	@Test
+	void theStationCanStandAloneAndFollowTheDistanceAgain() {
+		station(51.055);
+		stationSite.assign("station");
+		assertThat(ids()).contains("station");
+		assertThat(service.outlook("default/dresden").getObservation()).isNull();
+		assertThat(service.outlook("station").getObservation()).isNotNull();
+		stationSite.assign("");
+		assertThat(ids()).doesNotContain("station");
+		assertThat(service.sites().isStationChosen()).isFalse();
+	}
+
+	@Test
+	void aChoiceLastsAndWaitsForItsSite() {
+		station(51.055);
+		stationSite.assign(ANNA + "/cabin");
+		assertThat(choices().get("anna")).as("after a restart").contains(ANNA + "/cabin");
+		Site cabin = sites.remove(1);
+		assertThat(service.sites().getStationSiteId()).isEqualTo("default/dresden");
+		assertThat(service.sites().isStationChosen()).isFalse();
+		sites.add(cabin);
+		assertThat(service.sites().getStationSiteId()).isEqualTo(ANNA + "/cabin");
+		new OwnerDataComponent(connections, choices()).forget("anna");
+		assertThat(choices().get("anna")).isEmpty();
+	}
+
+	@Test
+	void aPlaceChosenAsSharedStaysChosenUnderItsOwnName() {
+		station(50);
+		stationSite.assign("default/dresden");
+		sites.add(site(ANNA + "/home", 51.0505, "10487"));
+		assertThat(service.sites().getStationSiteId()).isEqualTo(ANNA + "/home");
+		assertThat(service.outlook(ANNA + "/home").getObservation()).isNotNull();
+		assertThat(service.outlook("default/dresden").getObservation()).as("the same place, asked for by its other name").isNotNull();
+	}
+
+	@Test
+	void onlyASiteOneSeesCanBeChosenAndOnlyByAPerson() {
+		station(51.055);
+		for (String id : new String[] { BERT + "/boat", "local", "nowhere" }) {
+			assertThatThrownBy(() -> stationSite.assign(id)).isInstanceOf(UnknownSiteException.class);
+		}
+		caller = null;
+		assertThatThrownBy(() -> stationSite.assign("default/dresden")).isInstanceOf(SecurityException.class);
+		assertThat(service.outlook("default/dresden").getObservation()).as("seen without a name").isNotNull();
+	}
+
+	private StationChoices choices() {
+		Connections.Config config = mock(Connections.Config.class);
+		when(config.folder()).thenReturn(tmp.toString());
+		return new StationChoices(config);
 	}
 
 	private void station(double latitude) {

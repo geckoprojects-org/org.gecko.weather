@@ -17,14 +17,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Comparator;
-import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.fennec.services.common.CallPrincipal;
-import org.gecko.weather.api.Geo;
 import org.gecko.weather.api.SiteRegistry;
 import org.gecko.weather.api.UnknownSiteException;
 import org.gecko.weather.api.WeatherConstants;
@@ -32,7 +30,6 @@ import org.gecko.weather.api.WeatherService;
 import org.gecko.weather.model.weather.Origin;
 import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.model.weather.SourceDataset;
-import org.gecko.weather.model.weather.StationBinding;
 import org.gecko.weather.model.weather.WeatherReport;
 import org.gecko.weather.outlook.Outlooks;
 import org.gecko.weather.outlook.WeatherOutlook;
@@ -54,8 +51,9 @@ import org.osgi.service.metatype.annotations.ObjectClassDefinition;
  * The same place in both is shown once: under the name it has in the caller's own connection, with the
  * forecast that was issued last.
  * <p>
- * The companion's own station is seen by everybody. Its measurements stand beside the forecast of the sites
- * around it; where there is none, the station is a place of its own with the forecast of the nearest site.
+ * The companion's own station is seen by everybody. Its measurements stand beside the forecast of the site
+ * the caller has chosen for them, else of the nearest around it; where there is none, the station is a place
+ * of its own with the forecast of the nearest site.
  *
  * @author Mark Hoffmann
  * @since 29.12.2026
@@ -68,8 +66,6 @@ import org.osgi.service.metatype.annotations.ObjectClassDefinition;
 public class CompanionOutlookComponent implements WeatherOutlook {
 
 	static final String PID = "org.gecko.weather.companion.outlook";
-	/** Two sites with the same station closer than this are one place. */
-	static final double SAME_PLACE_METERS = 100;
 	/** So near the station's measurements are those of the site. */
 	static final double MEASURED_HERE_METERS = 1_000;
 	/** So near a site's forecast says something about the station's place. */
@@ -90,67 +86,81 @@ public class CompanionOutlookComponent implements WeatherOutlook {
 		String defaultTimeZone() default "Europe/Berlin";
 	}
 
-	/** What a caller sees; {@code own} is empty for a caller without a name. */
-	private record View(List<Site> shared, List<Site> own) {
-
-		Stream<Site> all() {
-			return Stream.concat(own.stream(), shared.stream());
-		}
-
-		/** The same place in the other connection. */
-		Optional<Site> twin(Site site) {
-			return (own.contains(site) ? shared : own).stream().filter(other -> samePlace(site, other)).findFirst();
-		}
-
-	}
-
 	private final SiteRegistry registry;
 	private final WeatherService weather;
 	private final Connections connections;
 	private final OwnStation station;
+	private final StationChoices choices;
 	private final Outlooks outlooks;
 	private final Supplier<String> caller;
 
 	/** @param model holds the export until the outlook model is registered with Fennec EMF */
 	@Activate
 	public CompanionOutlookComponent(@Reference SiteRegistry registry, @Reference WeatherService weather, @Reference Connections connections,
-			@Reference OwnStation station, @Reference OutlookFactory model, Config config) {
-		this(registry, weather, connections, station, CallPrincipal::subject, new Outlooks(config.hours(), config.days(), config.pastHours(),
+			@Reference OwnStation station, @Reference StationChoices choices, @Reference OutlookFactory model, Config config) {
+		this(registry, weather, connections, station, choices, CallPrincipal::subject, new Outlooks(config.hours(), config.days(), config.pastHours(),
 				ZoneId.of(config.defaultTimeZone()), Clock.systemUTC()));
 	}
 
 	CompanionOutlookComponent(SiteRegistry registry, WeatherService weather, Connections connections, OwnStation station,
-			Supplier<String> caller, Outlooks outlooks) {
+			StationChoices choices, Supplier<String> caller, Outlooks outlooks) {
 		this.registry = registry;
 		this.weather = weather;
 		this.connections = connections;
 		this.station = station;
+		this.choices = choices;
 		this.caller = caller;
 		this.outlooks = outlooks;
 	}
 
 	@Override
 	public SiteDirectory sites() {
-		View view = view();
-		Stream<Site> fetched = Stream.concat(view.own().stream(), view.shared().stream().filter(s -> view.twin(s).isEmpty()));
-		Stream<Site> alone = station.site().stream().filter(s -> nearest(view, s, MEASURED_HERE_METERS).isEmpty());
-		List<Site> shown = Stream.concat(fetched, alone).toList();
-		SiteDirectory directory = outlooks.directory(shown);
+		View view = View.of(registry, caller.get());
+		Optional<Place> place = place(view);
+		Stream<Site> alone = place.filter(p -> p.site().isEmpty()).map(Place::station).stream();
+		SiteDirectory directory = outlooks.directory(Stream.concat(view.shown(), alone).toList());
 		directory.setConnection(connections.state(explaining(view)).name());
+		place.ifPresent(p -> {
+			directory.setStationName(p.station().getName());
+			directory.setStationSiteId(p.site().map(Site::getId).orElse(OwnStation.SITE));
+			directory.setStationChosen(p.chosen());
+		});
 		return directory;
 	}
 
 	@Override
 	public Outlook outlook(String siteId) {
-		View view = view();
-		Optional<Site> measured = station.site();
-		if (measured.isPresent() && OwnStation.SITE.equals(siteId)) {
-			Site site = measured.get();
-			return outlooks.outlook(site, withStation(nearest(view, site, FORECAST_HERE_METERS).flatMap(s -> forecast(view, s))));
+		View view = View.of(registry, caller.get());
+		Optional<Place> place = place(view);
+		if (place.isPresent() && OwnStation.SITE.equals(siteId)) {
+			Site station = place.get().station();
+			return outlooks.outlook(station, withStation(view.nearest(station, FORECAST_HERE_METERS).flatMap(s -> forecast(view, s)), 0));
 		}
-		Site site = view.all().filter(s -> s.getId().equals(siteId)).findFirst().orElseThrow(() -> new UnknownSiteException(siteId));
+		Site site = view.get(siteId).orElseThrow(() -> new UnknownSiteException(siteId));
 		Optional<WeatherReport> forecast = forecast(view, site);
-		return outlooks.outlook(site, measured.filter(m -> distance(m, site) <= MEASURED_HERE_METERS).isPresent() ? withStation(forecast) : forecast);
+		boolean measured = place.flatMap(Place::site).filter(at -> at == site || view.twin(site).filter(t -> t == at).isPresent()).isPresent();
+		return outlooks.outlook(site, measured ? withStation(forecast, View.distance(place.get().station(), site)) : forecast);
+	}
+
+	/**
+	 * Where the station's measurements are shown to the caller: at the site they have chosen, else at the
+	 * nearest around it, else, with no site, on their own.
+	 */
+	private Optional<Place> place(View view) {
+		Optional<Site> station = this.station.site();
+		if (station.isEmpty()) {
+			return Optional.empty();
+		}
+		Optional<String> choice = choices.get(caller.get());
+		if (choice.filter(OwnStation.SITE::equals).isPresent()) {
+			return Optional.of(new Place(station.get(), Optional.empty(), true));
+		}
+		// the place chosen may be shown under the name it has in the other connection by now
+		Optional<Site> chosen = choice.flatMap(view::get).map(s -> view.shown().anyMatch(o -> o == s) ? s : view.twin(s).orElse(s));
+		return Optional.of(new Place(station.get(), chosen.or(() -> view.nearest(station.get(), MEASURED_HERE_METERS)), chosen.isPresent()));
+	}
+
+	private record Place(Site station, Optional<Site> site, boolean chosen) {
 	}
 
 	private Optional<WeatherReport> forecast(View view, Site site) {
@@ -159,34 +169,25 @@ public class CompanionOutlookComponent implements WeatherOutlook {
 		return Stream.of(report, other).flatMap(Optional::stream).max(Comparator.comparing(CompanionOutlookComponent::issued));
 	}
 
-	/** The forecast with the station's measurements beside it, in a copy; without a forecast the station's report. */
-	private Optional<WeatherReport> withStation(Optional<WeatherReport> forecast) {
+	/**
+	 * The forecast with the station's measurements beside it, in a copy; without a forecast the station's report.
+	 *
+	 * @param meters from the station to the place shown
+	 */
+	private Optional<WeatherReport> withStation(Optional<WeatherReport> forecast, double meters) {
 		Optional<WeatherReport> measured = weather.report(OwnStation.SITE);
-		if (forecast.isEmpty() || measured.isEmpty()) {
-			return forecast.or(() -> measured);
+		if (measured.isEmpty()) {
+			return forecast;
 		}
-		WeatherReport both = EcoreUtil.copy(forecast.get());
-		measured.get().getDatasets().stream().filter(d -> d.getOrigin() == Origin.LOCAL_STATION)
-				.forEach(d -> both.getDatasets().add(EcoreUtil.copy(d)));
+		WeatherReport both = EcoreUtil.copy(forecast.orElseGet(measured::get));
+		if (forecast.isPresent()) {
+			measured.get().getDatasets().stream().filter(d -> d.getOrigin() == Origin.LOCAL_STATION)
+					.forEach(d -> both.getDatasets().add(EcoreUtil.copy(d)));
+		}
+		if (Double.isFinite(meters)) {
+			both.getDatasets().stream().filter(d -> d.getOrigin() == Origin.LOCAL_STATION).forEach(d -> d.setDistanceMeters(meters));
+		}
 		return Optional.of(both);
-	}
-
-	private static Optional<Site> nearest(View view, Site place, double meters) {
-		return view.all().filter(s -> distance(place, s) <= meters).min(Comparator.comparingDouble(s -> distance(place, s)));
-	}
-
-	private static double distance(Site a, Site b) {
-		return a.getPosition() == null || b.getPosition() == null ? Double.POSITIVE_INFINITY : Geo.distanceMeters(a.getPosition(), b.getPosition());
-	}
-
-	private View view() {
-		String owner = caller.get();
-		List<Site> active = registry.list().stream().filter(Site::isActive).toList();
-		return new View(of(Connections.SHARED, active), owner == null || owner.isBlank() ? List.of() : of(Connections.nameOf(owner), active));
-	}
-
-	private static List<Site> of(String connection, List<Site> sites) {
-		return sites.stream().filter(s -> s.getId().startsWith(connection + "/")).sorted(Comparator.comparing(Site::getId)).toList();
 	}
 
 	/** The connection whose state says something about the page: how the own one does is said where it is kept. */
@@ -194,15 +195,6 @@ public class CompanionOutlookComponent implements WeatherOutlook {
 		String owner = caller.get();
 		boolean ownOnly = view.shared().isEmpty() && owner != null && !owner.isBlank() && connections.clientId(owner).isPresent();
 		return ownOnly ? Connections.nameOf(owner) : Connections.SHARED;
-	}
-
-	private static boolean samePlace(Site a, Site b) {
-		return station(a).isPresent() && station(a).equals(station(b)) && distance(a, b) <= SAME_PLACE_METERS;
-	}
-
-	private static Optional<String> station(Site site) {
-		return site.getBindings().stream().filter(b -> b.getRank() == 0).filter(StationBinding.class::isInstance)
-				.map(StationBinding.class::cast).filter(b -> b.getStation() != null).map(b -> b.getStation().getId()).findFirst();
 	}
 
 	private static Instant issued(WeatherReport report) {

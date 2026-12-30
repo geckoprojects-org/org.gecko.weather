@@ -64,6 +64,21 @@ describe('calls inside the portal', () => {
     expect(new Set([noSites('FAILED'), noSites('CONNECTED'), noSites('PENDING'), noSites(undefined)]).size).toBe(4)
   })
 
+  it('say where the own station stands, and put it elsewhere', async () => {
+    const directory = (a: string) => `<?xml version="1.0" encoding="UTF-8"?><outlook:SiteDirectory xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:outlook="https://geckoprojects.org/weather/outlook/1.0"${a}/>`
+    const { asked, calls } = server(204, '')
+    const outlook = new PortalOutlook(server(200, directory(' stationName="Dach" stationSiteId="default/gera" stationChosen="true"')).calls, calls)
+    await outlook.sites()
+    expect(outlook.station()).toEqual({ name: 'Dach', siteId: 'default/gera', chosen: true })
+    await outlook.assignStation!('default/gera')
+    expect(asked[0].url).toBe('/api/weather/x/assign?siteId=default%2Fgera')
+    await expect(new PortalOutlook(calls, server(403, 'x').calls).assignStation!('a')).rejects.toThrow('nicht zuordnen')
+    const without = new PortalOutlook(server(200, directory('')).calls)
+    await without.sites()
+    expect(without.station()).toBeUndefined()
+    expect(without.assignStation).toBeUndefined()
+  })
+
   it('give an access in the body, and read it back without its secret', async () => {
     const xml = '<?xml version="1.0" encoding="UTF-8"?><outlook:Access xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:outlook="https://geckoprojects.org/weather/outlook/1.0" clientId="access-1" connection="PENDING"/>'
     const { asked, calls } = server(200, xml)

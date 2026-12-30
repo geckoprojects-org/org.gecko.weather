@@ -19,7 +19,7 @@ import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
 
 /**
- * {@link OwnerData} at a companion: a person deleted at its portal has no connection here any more.
+ * {@link OwnerData} at a companion: a person deleted at its portal has no connection and no choice here any more.
  *
  * @author Mark Hoffmann
  * @since 29.12.2026
@@ -31,10 +31,12 @@ import org.osgi.service.component.annotations.Reference;
 public class OwnerDataComponent implements OwnerData {
 
 	private final Connections connections;
+	private final StationChoices choices;
 
 	@Activate
-	public OwnerDataComponent(@Reference Connections connections) {
+	public OwnerDataComponent(@Reference Connections connections, @Reference StationChoices choices) {
 		this.connections = connections;
+		this.choices = choices;
 	}
 
 	@Override
@@ -43,6 +45,7 @@ public class OwnerDataComponent implements OwnerData {
 			throw new IllegalArgumentException("ownerId is required");
 		}
 		connections.disconnect(ownerId);
+		choices.put(ownerId, null);
 	}
 
 }

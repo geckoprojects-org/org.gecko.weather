@@ -8,13 +8,16 @@
  *
  * The rows above the charts carry every value as text, so the charts add shape, not information
  * one could only get by hovering. Hover or focus on a column shows all of its values at once.
+ *
+ * The legend takes single lines out of the picture and back. Without a forecast the columns hold what the
+ * own station has measured, and the rows that would only say "unknown" are not there.
  */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { DayValue, HourValue, MeasuredPoint, SourceInfo } from '../contracts.js'
 import Meteogram from './Meteogram.vue'
 import SourceChip from './SourceChip.vue'
 import WeatherIcon from './WeatherIcon.vue'
-import { compass, degrees, fixed1, hourLabel, isMidnight, kmh, shortDay, skyOf, skyText, whole } from './weather.js'
+import { compass, degrees, fixed1, hourLabel, isMidnight, kmh, loadHidden, saveHidden, shortDay, skyOf, skyText, whole, type Series } from './weather.js'
 
 const props = defineProps<{
   hours: HourValue[]
@@ -29,6 +32,34 @@ const props = defineProps<{
 }>()
 
 const HOUR_MS = 3_600_000
+
+const forecast = computed(() => props.hours.some((h) => h.temperature !== undefined))
+
+const storage = typeof window === 'undefined' ? undefined : (() => {
+  try {
+    return window.localStorage
+  } catch {
+    return undefined
+  }
+})()
+const hidden = ref<Series[]>(loadHidden(storage))
+watch(hidden, (now) => saveHidden(storage, now))
+
+function toggle(s: Series): void {
+  hidden.value = hidden.value.includes(s) ? hidden.value.filter((h) => h !== s) : [...hidden.value, s]
+}
+
+/** One switch per line or area that there is something of */
+const switches = computed(() => {
+  const own = (pick: (m: MeasuredPoint) => number | undefined) => (props.measured ?? []).some((m) => pick(m) !== undefined)
+  return [
+    ...(forecast.value ? [{ series: 'temp', key: 'line temp', label: 'Temperatur, Vorhersage' }] : []),
+    ...(own((m) => m.temperature) ? [{ series: 'stationTemp', key: 'line station', label: 'Temperatur, eigene Station' }] : []),
+    ...(forecast.value ? [{ series: 'rad', key: 'box direct', label: 'Strahlung, Vorhersage' }] : []),
+    ...(own((m) => m.globalRadiation) ? [{ series: 'stationRad', key: 'line station', label: 'Strahlung, eigene Station' }] : []),
+    ...(forecast.value ? [{ series: 'rain', key: 'box rain', label: 'Niederschlag' }] : []),
+  ] as { series: Series; key: string; label: string }[]
+})
 
 /** Hours before now are the look-back */
 function isPast(h: HourValue): boolean {
@@ -52,6 +83,13 @@ function measuredIn(h: HourValue): { temperature?: number; humidity?: number; wi
     windGust: gusts.length ? Math.max(...gusts) : undefined,
     globalRadiation: mean((m) => m.globalRadiation),
   }
+}
+
+function hourText(h: HourValue): string {
+  const at = hourLabel(h.time, props.timeZone)
+  const m = measuredIn(h)
+  if (!forecast.value) return `${at}: gemessen ${degrees(m?.temperature)}, Wind ${kmh(m?.windSpeed)} km/h`
+  return `${at}: ${skyText(skyOf(h.weatherCode, h.cloudCover))}, ${degrees(h.temperature)}, ${fixed1(h.precipitation)} mm, Wind ${kmh(h.windSpeed)} km/h`
 }
 
 /** The forecast's sources for the tooltip foot — the measured-now note is not one of them */
@@ -88,6 +126,15 @@ const tooltipRows = computed(() => {
   if (!h) return []
   const split = h.directRadiation !== undefined && h.diffuseRadiation !== undefined
   const m = measuredIn(h)
+  if (!forecast.value) {
+    return [
+      { label: 'Temperatur', value: `${degrees(m?.temperature)}C`, key: 'line station' },
+      { label: 'Luftfeuchte', value: `${whole(m?.humidity)} %` },
+      { label: 'Strahlung global', value: `${whole(m?.globalRadiation)} W/m²`, key: 'line station' },
+      { label: 'Wind', value: `${kmh(m?.windSpeed)} km/h` },
+      { label: 'Böen', value: `${kmh(m?.windGust)} km/h`, sub: true },
+    ]
+  }
   return [
     { label: 'Temperatur', value: `${degrees(h.temperature)}C`, key: 'line temp' },
     ...(m?.temperature !== undefined ? [{ label: 'gemessen', value: `${degrees(m.temperature)}C`, key: 'line station', sub: true }] : []),
@@ -146,45 +193,53 @@ const tooltipLeft = computed(() => {
           role="listitem"
           class="cell time"
           :class="{ night: !h.daylight, past: isPast(h) }"
-          :aria-label="`${hourLabel(h.time, timeZone)}: ${skyText(skyOf(h.weatherCode, h.cloudCover))}, ${degrees(h.temperature)}, ${fixed1(h.precipitation)} mm, Wind ${kmh(h.windSpeed)} km/h`"
+          :aria-label="hourText(h)"
           @focus="active = i"
           @blur="active = null"
         >{{ hourLabel(h.time, timeZone).slice(0, 2) }}</button>
       </div>
 
-      <div class="row sky" aria-hidden="true">
+      <div v-if="forecast" class="row sky" aria-hidden="true">
         <span v-for="(h, i) in hours" :key="'s' + i" class="cell" :class="{ night: !h.daylight }" :title="skyText(skyOf(h.weatherCode, h.cloudCover))">
           <WeatherIcon :sky="skyOf(h.weatherCode, h.cloudCover)" :night="!h.daylight" :size="26" />
         </span>
       </div>
 
       <div class="row temp" aria-hidden="true">
-        <span v-for="(h, i) in hours" :key="'v' + i" class="cell value" :class="{ past: isPast(h) }">{{ degrees(h.temperature) }}</span>
+        <span v-for="(h, i) in hours" :key="'v' + i" class="cell value" :class="{ past: isPast(h) }">{{ degrees(forecast ? h.temperature : measuredIn(h)?.temperature) }}</span>
       </div>
 
       <figure class="chart">
         <figcaption class="legend">
-          <span><i class="key line temp" />Temperatur · °C</span>
-          <span v-if="measured?.length"><i class="key line station" />Station · gemessen, Temperatur und Strahlung</span>
-          <span class="group">Strahlung · W/m², Stundenmittel:
+          <span class="switches" role="group" aria-label="Ein- und ausblenden">
+            <button
+              v-for="s in switches"
+              :key="s.series"
+              type="button"
+              class="switch"
+              :aria-pressed="!hidden.includes(s.series)"
+              :title="hidden.includes(s.series) ? 'Einblenden' : 'Ausblenden'"
+              @click="toggle(s.series)"
+            ><i class="key" :class="s.key" />{{ s.label }}</button>
+          </span>
+          <span v-if="forecast && !hidden.includes('rad')" class="group">
             <span><i class="key box direct" />direkt</span>
             <span><i class="key box diffuse" />diffus</span>
             <span><i class="key dash" />global, wo nicht aufgeteilt</span>
           </span>
-          <span><i class="key box rain" />Niederschlag · mm pro Stunde</span>
           <span><i class="key night" />Nacht</span>
           <span v-if="sunDays.some((d) => d.uvIndexMax !== undefined)"><i class="key uv" />UV-Index, Tagesmaximum</span>
         </figcaption>
-        <Meteogram :hours="hours" :days="sunDays" :measured="measured" :now="now" :time-zone="timeZone" :col="COL" :active="active" />
+        <Meteogram :hours="hours" :days="sunDays" :measured="measured" :now="forecast ? now : undefined" :time-zone="timeZone" :col="COL" :active="active" :hidden="hidden" />
       </figure>
 
-      <div class="row prob" aria-hidden="true">
+      <div v-if="forecast" class="row prob" aria-hidden="true">
         <span v-for="(h, i) in hours" :key="'p' + i" class="cell value small" :class="{ dim: (h.precipitationProbability ?? 0) < 30 }">
           {{ h.precipitationProbability === undefined ? '–' : `${whole(h.precipitationProbability)} %` }}
         </span>
       </div>
 
-      <div class="row wind" aria-hidden="true">
+      <div v-if="forecast" class="row wind" aria-hidden="true">
         <span v-for="(h, i) in hours" :key="'w' + i" class="cell value small">
           <svg
             v-if="h.windDirection !== undefined"
@@ -199,14 +254,14 @@ const tooltipLeft = computed(() => {
       </div>
 
       <div v-if="hovered && active !== null" class="tooltip" :style="{ left: `${tooltipLeft}px` }" role="status">
-        <div class="tt-head">{{ shortDay(hovered.time, timeZone) }}, {{ hourLabel(hovered.time, timeZone) }} · {{ skyText(skyOf(hovered.weatherCode, hovered.cloudCover)) }}</div>
+        <div class="tt-head">{{ shortDay(hovered.time, timeZone) }}, {{ hourLabel(hovered.time, timeZone) }} · {{ forecast ? skyText(skyOf(hovered.weatherCode, hovered.cloudCover)) : 'gemessen' }}</div>
         <dl>
           <template v-for="row in tooltipRows" :key="row.label">
             <dt :class="{ sub: row.sub }"><span class="slot"><i v-if="row.key" class="key" :class="row.key" /></span>{{ row.label }}</dt>
             <dd :class="{ sub: row.sub }">{{ row.value }}</dd>
           </template>
         </dl>
-        <div v-if="forecastSources.length" class="tt-sources">
+        <div v-if="forecast && forecastSources.length" class="tt-sources">
           <div v-for="s in forecastSources" :key="s.productId + s.location" class="tt-source">
             <SourceChip :provider-id="s.providerId" :product-id="s.productId" :location="s.location" />
             <span>{{ s.productId }} · {{ s.quantities }}</span>
@@ -263,6 +318,21 @@ const tooltipLeft = computed(() => {
   width: max-content;
 }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .switches { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.switch {
+  font: inherit;
+  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.switch[aria-pressed='false'] { color: var(--muted); border-style: dashed; text-decoration: line-through; }
+.switch[aria-pressed='false'] .key { opacity: .35; }
 .legend .group { gap: 12px; margin: 0; font-size: inherit; }
 .key { display: inline-block; }
 .key.line { width: 14px; height: 2px; border-radius: 1px; }

@@ -34,6 +34,9 @@ import org.osgi.annotation.versioning.ProviderType;
  * <ul>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#getSites <em>Sites</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#getConnection <em>Connection</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#getStationName <em>Station Name</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#getStationSiteId <em>Station Site Id</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#isStationChosen <em>Station Chosen</em>}</li>
  * </ul>
  *
  * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getSiteDirectory()
@@ -78,5 +81,80 @@ public interface SiteDirectory extends EObject {
 	 * @generated
 	 */
 	void setConnection(String value);
+
+	/**
+	 * Returns the value of the '<em><b>Station Name</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * <!-- begin-model-doc -->
+	 * What the companion's own weather station is called. Absent where there is none.
+	 * <!-- end-model-doc -->
+	 * @return the value of the '<em>Station Name</em>' attribute.
+	 * @see #setStationName(String)
+	 * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getSiteDirectory_StationName()
+	 * @model
+	 * @generated
+	 */
+	String getStationName();
+
+	/**
+	 * Sets the value of the '{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#getStationName <em>Station Name</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @param value the new value of the '<em>Station Name</em>' attribute.
+	 * @see #getStationName()
+	 * @generated
+	 */
+	void setStationName(String value);
+
+	/**
+	 * Returns the value of the '<em><b>Station Site Id</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * <!-- begin-model-doc -->
+	 * The site the station's measurements are shown at; the station's own entry where it stands alone.
+	 * <!-- end-model-doc -->
+	 * @return the value of the '<em>Station Site Id</em>' attribute.
+	 * @see #setStationSiteId(String)
+	 * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getSiteDirectory_StationSiteId()
+	 * @model
+	 * @generated
+	 */
+	String getStationSiteId();
+
+	/**
+	 * Sets the value of the '{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#getStationSiteId <em>Station Site Id</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @param value the new value of the '<em>Station Site Id</em>' attribute.
+	 * @see #getStationSiteId()
+	 * @generated
+	 */
+	void setStationSiteId(String value);
+
+	/**
+	 * Returns the value of the '<em><b>Station Chosen</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * <!-- begin-model-doc -->
+	 * Whether the caller has chosen that site; otherwise it follows from the distance.
+	 * <!-- end-model-doc -->
+	 * @return the value of the '<em>Station Chosen</em>' attribute.
+	 * @see #setStationChosen(boolean)
+	 * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getSiteDirectory_StationChosen()
+	 * @model
+	 * @generated
+	 */
+	boolean isStationChosen();
+
+	/**
+	 * Sets the value of the '{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#isStationChosen <em>Station Chosen</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @param value the new value of the '<em>Station Chosen</em>' attribute.
+	 * @see #isStationChosen()
+	 * @generated
+	 */
+	void setStationChosen(boolean value);
 
 } // SiteDirectory

@@ -149,6 +149,17 @@ export interface OutlookSnapshot {
 export type ConnectionState = 'PENDING' | 'CONNECTED' | 'FAILED'
 
 /** What the weather view asks; one implementation reads the registry, one makes up examples. */
+/** The site id of the own station where it stands alone */
+export const STATION_ALONE = 'station'
+
+/** Where the measurements of the own station are shown */
+export interface StationPlace {
+  name: string
+  siteId: string
+  /** By hand; otherwise it follows from the distance */
+  chosen: boolean
+}
+
 export interface WeatherOutlook {
   /** Where the answers come from, for the line under the view */
   origin(): string
@@ -157,6 +168,10 @@ export interface WeatherOutlook {
   sites(): Promise<SiteInfo[]>
   /** As the last answer of `sites` said it; undefined where nothing is fetched from another server */
   connection?(): ConnectionState | undefined
+  /** As the last answer of `sites` said it; undefined without a weather station of one's own */
+  station?(): StationPlace | undefined
+  /** Shows the station's measurements at this site from now on; empty: at the one around the station */
+  assignStation?(siteId: string): Promise<void>
   outlook(siteId: string): Promise<OutlookSnapshot>
 }
 

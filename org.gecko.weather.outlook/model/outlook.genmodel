@@ -18,6 +18,15 @@
       <genFeatures createChild="false">
         <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//SiteDirectory/connection"/>
       </genFeatures>
+      <genFeatures createChild="false">
+        <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//SiteDirectory/stationName"/>
+      </genFeatures>
+      <genFeatures createChild="false">
+        <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//SiteDirectory/stationSiteId"/>
+      </genFeatures>
+      <genFeatures createChild="false">
+        <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//SiteDirectory/stationChosen"/>
+      </genFeatures>
     </genClasses>
     <genClasses>
       <ecoreClass href="outlook.ecore#//SiteEntry"/>

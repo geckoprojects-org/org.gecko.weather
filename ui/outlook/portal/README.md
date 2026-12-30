@@ -15,7 +15,7 @@ readonly component: Component = () => h(WeatherView, { kind: 'server', token: ()
 | `kind` | Calls | Role |
 | --- | --- | --- |
 | `server` | `ownoutlook`, `siteadministration` under `/api/weather/gecko-weather` | `weather-user` |
-| `companion` | `weatheroutlook`, `ownconnection` under `/api/weather-companion/gecko-weather` | the gateway's |
+| `companion` | `weatheroutlook`, `ownconnection`, `stationsite` under `/api/weather-companion/gecko-weather` | the gateway's |
 
 `vue` and `@emfts/core` come from the portal, and so do the classes and colours of `ui.tokens`
 (`btn`, `chip`, `list`, `tiles`, `dim`, `section-title`, `--ink`, …), light and dark. The page brings

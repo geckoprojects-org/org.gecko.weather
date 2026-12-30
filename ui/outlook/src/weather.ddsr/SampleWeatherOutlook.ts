@@ -6,7 +6,7 @@
  * Made-up weather for when no registry answers — the xdp-ui convention: a view without its data
  * bundle shows examples and says so. Deterministic: the same hour always gets the same values.
  */
-import type { DayValue, HourValue, MeasuredPoint, ObservationValue, OutlookSnapshot, SiteInfo, WeatherOutlook } from '../contracts.js'
+import type { DayValue, HourValue, MeasuredPoint, ObservationValue, OutlookSnapshot, SiteInfo, StationPlace, WeatherOutlook } from '../contracts.js'
 
 const SITE: SiteInfo = { id: 'beispiel', name: 'Beispielstandort', latitude: 51.05, longitude: 13.74, timeZone: 'Europe/Berlin' }
 const HOUR = 3_600_000
@@ -15,6 +15,7 @@ const PAST_HOURS = 6
 
 export class SampleWeatherOutlook implements WeatherOutlook {
   readonly examples = true
+  private place: StationPlace = { name: 'Eigene Wetterstation', siteId: SITE.id, chosen: false }
 
   constructor(private readonly now: () => Date = () => new Date()) {}
 
@@ -24,6 +25,14 @@ export class SampleWeatherOutlook implements WeatherOutlook {
 
   async sites(): Promise<SiteInfo[]> {
     return [SITE]
+  }
+
+  station(): StationPlace {
+    return this.place
+  }
+
+  async assignStation(siteId: string): Promise<void> {
+    this.place = { ...this.place, siteId: siteId || SITE.id, chosen: siteId !== '' }
   }
 
   async outlook(): Promise<OutlookSnapshot> {

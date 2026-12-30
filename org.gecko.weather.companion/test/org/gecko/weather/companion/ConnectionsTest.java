@@ -145,12 +145,12 @@ class ConnectionsTest {
 		verify(live).purge();
 		assertThat(repository.loadSites()).extracting(Site::getId).containsExactlyInAnyOrder("default/home", BERT + "/home");
 
-		new OwnerDataComponent(connections).forget("anna");
-		new OwnerDataComponent(connections).forget("anna");
+		new OwnerDataComponent(connections, mock(StationChoices.class)).forget("anna");
+		new OwnerDataComponent(connections, mock(StationChoices.class)).forget("anna");
 		assertThat(service().access().getClientId()).isNull();
 		assertThat(tmp.resolve("connections")).isEmptyDirectory();
 		assertThat(configured).hasSize(2);
-		assertThatThrownBy(() -> new OwnerDataComponent(connections).forget(" ")).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> new OwnerDataComponent(connections, mock(StationChoices.class)).forget(" ")).isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test

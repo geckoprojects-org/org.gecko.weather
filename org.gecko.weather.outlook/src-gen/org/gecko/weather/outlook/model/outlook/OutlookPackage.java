@@ -42,7 +42,7 @@ import org.osgi.annotation.versioning.ProviderType;
  * @generated
  */
 @ProviderType
-@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:04ca0162e45c444455c4aa9cedee222b2a8da3b4e0bc7683f8ae69bb6d3f30b1", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
+@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:4d31549e54ac0f01cf928678ca7ca58d0c2ebd7f8fe49c3a138159952e3c044b", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
 public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	/**
 	 * The package name.
@@ -105,13 +105,40 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	int SITE_DIRECTORY__CONNECTION = 1;
 
 	/**
+	 * The feature id for the '<em><b>Station Name</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int SITE_DIRECTORY__STATION_NAME = 2;
+
+	/**
+	 * The feature id for the '<em><b>Station Site Id</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int SITE_DIRECTORY__STATION_SITE_ID = 3;
+
+	/**
+	 * The feature id for the '<em><b>Station Chosen</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int SITE_DIRECTORY__STATION_CHOSEN = 4;
+
+	/**
 	 * The number of structural features of the '<em>Site Directory</em>' class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
 	 * @generated
 	 * @ordered
 	 */
-	int SITE_DIRECTORY_FEATURE_COUNT = 2;
+	int SITE_DIRECTORY_FEATURE_COUNT = 5;
 
 	/**
 	 * The number of operations of the '<em>Site Directory</em>' class.
@@ -1098,6 +1125,39 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 */
 	EAttribute getSiteDirectory_Connection();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#getStationName <em>Station Name</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Station Name</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.SiteDirectory#getStationName()
+	 * @see #getSiteDirectory()
+	 * @generated
+	 */
+	EAttribute getSiteDirectory_StationName();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#getStationSiteId <em>Station Site Id</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Station Site Id</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.SiteDirectory#getStationSiteId()
+	 * @see #getSiteDirectory()
+	 * @generated
+	 */
+	EAttribute getSiteDirectory_StationSiteId();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#isStationChosen <em>Station Chosen</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Station Chosen</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.SiteDirectory#isStationChosen()
+	 * @see #getSiteDirectory()
+	 * @generated
+	 */
+	EAttribute getSiteDirectory_StationChosen();
 
 	/**
 	 * Returns the meta object for class '{@link org.gecko.weather.outlook.model.outlook.SiteEntry <em>Site Entry</em>}'.
@@ -2107,6 +2167,30 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 		 * @generated
 		 */
 		EAttribute SITE_DIRECTORY__CONNECTION = eINSTANCE.getSiteDirectory_Connection();
+
+		/**
+		 * The meta object literal for the '<em><b>Station Name</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute SITE_DIRECTORY__STATION_NAME = eINSTANCE.getSiteDirectory_StationName();
+
+		/**
+		 * The meta object literal for the '<em><b>Station Site Id</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute SITE_DIRECTORY__STATION_SITE_ID = eINSTANCE.getSiteDirectory_StationSiteId();
+
+		/**
+		 * The meta object literal for the '<em><b>Station Chosen</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute SITE_DIRECTORY__STATION_CHOSEN = eINSTANCE.getSiteDirectory_StationChosen();
 
 		/**
 		 * The meta object literal for the '{@link org.gecko.weather.outlook.model.outlook.impl.SiteEntryImpl <em>Site Entry</em>}' class.

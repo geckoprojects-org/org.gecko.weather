@@ -15,7 +15,9 @@ import { PortalConnection, PortalOutlook, PortalSites } from './services.js'
 const props = defineProps<{ kind: 'server' | 'companion'; token: TokenSource; base?: string }>()
 
 const base = props.base ?? (props.kind === 'server' ? '/api/weather/gecko-weather' : '/api/weather-companion/gecko-weather')
-const outlook = new PortalOutlook(new Calls(`${base}/${props.kind === 'server' ? 'ownoutlook' : 'weatheroutlook'}`, props.token))
+const outlook = props.kind === 'server'
+  ? new PortalOutlook(new Calls(`${base}/ownoutlook`, props.token))
+  : new PortalOutlook(new Calls(`${base}/weatheroutlook`, props.token), new Calls(`${base}/stationsite`, props.token))
 const sites = props.kind === 'server' ? new PortalSites(new Calls(`${base}/siteadministration`, props.token)) : undefined
 const connection = props.kind === 'companion' ? new PortalConnection(new Calls(`${base}/ownconnection`, props.token)) : undefined
 

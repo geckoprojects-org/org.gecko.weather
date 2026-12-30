@@ -3,18 +3,30 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 /** The page's two sources inside a portal, over {@link Calls}. */
-import type { ConnectionState, OutlookSnapshot, OwnAccess, OwnConnection, OwnSite, SiteAdministration, SiteInfo, StationInfo, WeatherOutlook } from '../contracts.js'
+import type { ConnectionState, OutlookSnapshot, OwnAccess, OwnConnection, OwnSite, SiteAdministration, SiteInfo, StationInfo, StationPlace, WeatherOutlook } from '../contracts.js'
 import { fromPlace, fromWanted, registerWeatherPackage, rootsOf, toOwnSite, toStation } from '../sites.ddsr/model.js'
 import { problemText } from '../view.sites/sites.js'
-import { fromAccess, registerOutlookPackage, rootOf, toConnection, toOwnAccess, toSites, toSnapshot } from '../weather.ddsr/model.js'
+import { fromAccess, registerOutlookPackage, rootOf, toConnection, toOwnAccess, toSites, toSnapshot, toStationPlace } from '../weather.ddsr/model.js'
 import type { Calls } from './calls.js'
 
 export class PortalOutlook implements WeatherOutlook {
   readonly examples = false
+  readonly assignStation?: (siteId: string) => Promise<void>
   private state: ConnectionState | undefined
+  private place: StationPlace | undefined
 
-  constructor(private readonly calls: Calls) {
+  /** @param stationSite where it is said at which site the own station stands; a weather server has none */
+  constructor(private readonly calls: Calls, stationSite?: Calls) {
     registerOutlookPackage()
+    if (stationSite) {
+      this.assignStation = async (siteId) => {
+        try {
+          await stationSite.call('assign', { siteId })
+        } catch (e) {
+          throw new Error(problemText(e, 'Mit diesem Konto lässt sich die Station hier nicht zuordnen.'))
+        }
+      }
+    }
   }
 
   origin(): string {
@@ -24,11 +36,16 @@ export class PortalOutlook implements WeatherOutlook {
   async sites(): Promise<SiteInfo[]> {
     const directory = rootOf(await this.call('sites'), 'Der Wetterserver')
     this.state = toConnection(directory)
+    this.place = toStationPlace(directory)
     return toSites(directory)
   }
 
   connection(): ConnectionState | undefined {
     return this.state
+  }
+
+  station(): StationPlace | undefined {
+    return this.place
   }
 
   async outlook(siteId: string): Promise<OutlookSnapshot> {

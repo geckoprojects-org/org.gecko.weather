@@ -6,11 +6,11 @@
  * shows examples and says so — as view.persistence does.
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import type { ConnectionState, OutlookSnapshot, SiteInfo, WeatherOutlook } from '../contracts.js'
+import { STATION_ALONE, type ConnectionState, type OutlookSnapshot, type SiteInfo, type StationPlace, type WeatherOutlook } from '../contracts.js'
 import DayOverview from './DayOverview.vue'
 import HourlyForecast from './HourlyForecast.vue'
 import SourceChip from './SourceChip.vue'
-import { ago, clock, clockSeconds, compass, degrees, fixed1, forecastOverdue, hourLabel, kmh, noSites, whole } from './weather.js'
+import { ago, clock, clockSeconds, compass, degrees, fixed1, forecastOverdue, hourLabel, kmh, measuredHours, noSites, whole } from './weather.js'
 
 /** The page reads itself anew this often while it is visible — the station reports every minute */
 const REFRESH_MS = 60_000
@@ -29,6 +29,9 @@ const snapshot = ref<OutlookSnapshot | null>(null)
 const state = ref<'loading' | 'ready' | 'empty' | 'error'>('loading')
 const error = ref<string>('')
 const connection = ref<ConnectionState>()
+const station = ref<StationPlace>()
+const stationProblem = ref('')
+const assigning = ref(false)
 
 const timeZone = computed(() => snapshot.value?.timeZone ?? 'Europe/Berlin')
 const generated = computed(() => clockSeconds(snapshot.value?.generatedAt, timeZone.value))
@@ -44,6 +47,7 @@ async function loadSites(): Promise<void> {
     sites.value = await source.value.sites()
   }
   connection.value = source.value.connection?.()
+  station.value = source.value.station?.()
   if (!sites.value.some((s) => s.id === siteId.value)) siteId.value = sites.value[0]?.id ?? ''
 }
 
@@ -63,6 +67,29 @@ async function load(): Promise<void> {
     error.value = e instanceof Error ? e.message : String(e)
     state.value = 'error'
   }
+}
+
+/** The site chosen by hand, empty without one */
+const chosenSite = computed(() => (station.value?.chosen ? station.value.siteId : ''))
+
+const choosable = computed(() => sites.value.filter((s) => s.id !== STATION_ALONE))
+
+/** The page then goes to where the station is: that is what one wants to see */
+async function assignStation(choice: HTMLSelectElement): Promise<void> {
+  assigning.value = true
+  stationProblem.value = ''
+  try {
+    await source.value.assignStation!(choice.value)
+    await loadSites()
+    if (station.value) siteId.value = station.value.siteId
+  } catch (e) {
+    stationProblem.value = e instanceof Error ? e.message : String(e)
+    // nothing has changed, so the choice shows what still holds
+    choice.value = chosenSite.value
+  } finally {
+    assigning.value = false
+  }
+  await load()
 }
 
 let timer: number | undefined
@@ -122,6 +149,18 @@ const currentHour = computed(() => {
   return hours.find((h) => h.time.getTime() <= t && t < h.time.getTime() + 3_600_000) ?? hours[0]
 })
 
+/** Without a forecast there is still the picture of what the own station has measured */
+const chartHours = computed(() => {
+  const s = snapshot.value
+  if (!s) return []
+  return s.hours.length ? s.hours : measuredHours(s.measured, s.generatedAt ?? new Date(), s.today)
+})
+const chartTitle = computed(() => {
+  const s = snapshot.value
+  if (!s?.hours.length) return 'Eigene Station, letzte Stunden'
+  return s.measured.length ? 'Rückblick und nächste 24 Stunden' : 'Nächste 24 Stunden'
+})
+
 /** The station is silent when its newest value is older than ten minutes */
 const observationStale = computed(() => {
   const o = snapshot.value?.observation
@@ -162,12 +201,20 @@ function issued(d: Date | undefined): string {
           <option v-for="s in sites" :key="s.id" :value="s.id">{{ s.name }}</option>
         </select>
       </label>
+      <label v-if="station && source.assignStation" class="site">{{ station.name }} bei
+        <select :value="chosenSite" :disabled="assigning" @change="assignStation($event.target as HTMLSelectElement)">
+          <option value="">automatisch, bis 1 km entfernt</option>
+          <option v-for="s in choosable" :key="s.id" :value="s.id">{{ s.name }}</option>
+          <option :value="STATION_ALONE">keinem Standort, einzeln zeigen</option>
+        </select>
+      </label>
       <span class="stamp">
         <template v-if="snapshot?.fetchedAt">Vorhersage geholt {{ issued(snapshot.fetchedAt) }} · </template><template v-if="snapshot">gelesen {{ generated }}</template>
       </span>
       <button class="btn small" type="button" :disabled="state === 'loading'" @click="load()">Neu lesen</button>
     </div>
 
+    <p v-if="stationProblem" class="problem" role="alert">{{ stationProblem }}</p>
     <p v-if="state === 'error'" class="problem" role="alert">{{ error }}</p>
     <slot v-if="state === 'empty'" name="empty" :connection="connection"><p class="problem" role="status">{{ noSites(connection) }}</p></slot>
     <p v-else-if="connection === 'FAILED'" class="dim" role="status">Zurzeit keine Verbindung zum Wetterserver.{{ snapshot?.fetchedAt ? ' Zu sehen ist der zuletzt geholte Stand.' : '' }}</p>
@@ -177,7 +224,7 @@ function issued(d: Date | undefined): string {
 
     <div :class="{ refreshing: state === 'loading' && snapshot }">
       <template v-if="snapshot">
-        <h2 v-if="snapshot.hours.length" class="section-title">{{ snapshot.measured.length ? 'Rückblick und nächste 24 Stunden' : 'Nächste 24 Stunden' }}</h2>
+        <h2 v-if="chartHours.length" class="section-title">{{ chartTitle }}</h2>
         <p v-if="snapshot.today" class="today" aria-label="Heute">
           <span class="label">Heute</span>
           <span>Sonnenaufgang <b>{{ clock(snapshot.today.sunrise, timeZone) }}</b></span>
@@ -234,8 +281,8 @@ function issued(d: Date | undefined): string {
           </p>
         </div>
         <HourlyForecast
-          v-if="snapshot.hours.length"
-          :hours="snapshot.hours"
+          v-if="chartHours.length"
+          :hours="chartHours"
           :today="snapshot.today"
           :days="snapshot.days"
           :sources="snapshot.sources"
@@ -243,8 +290,10 @@ function issued(d: Date | undefined): string {
           :now="snapshot.generatedAt"
           :time-zone="timeZone"
         />
-        <p v-else-if="snapshot.observation" class="dim">Eine Vorhersage gibt es hier noch nicht. Sie kommt vom nächsten Standort, der vom Wetterserver geholt wird, bis 20 km entfernt.</p>
-        <p v-else class="dim">Für diesen Standort liegen noch keine Werte vor. Die erste Vorhersage ist unterwegs.</p>
+        <p v-if="!snapshot.hours.length && snapshot.observation" class="dim">
+          Eine Vorhersage gibt es hier noch nicht.{{ siteId === STATION_ALONE ? ' Sie kommt vom nächsten Standort, der vom Wetterserver geholt wird, bis 20 km entfernt.' : '' }}
+        </p>
+        <p v-else-if="!snapshot.hours.length" class="dim">Für diesen Standort liegen noch keine Werte vor. Die erste Vorhersage ist unterwegs.</p>
 
         <h2 v-if="snapshot.days.length" class="section-title">{{ daysTitle(snapshot.days.length) }}</h2>
         <DayOverview v-if="snapshot.days.length" :days="snapshot.days" :sources="snapshot.sources" :time-zone="timeZone" />

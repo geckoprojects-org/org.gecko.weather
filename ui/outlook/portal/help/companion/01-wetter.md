@@ -27,7 +27,25 @@ Nach wenigen Sekunden steht dort „verbunden“, und die Standorte erscheinen i
 
 ## Die eigene Wetterstation
 
-Ist an dieses Portal eine Wetterstation angeschlossen, stehen ihre Messwerte unter **Jetzt**, die Vorhersage zum Vergleich darunter. Das gilt für Standorte bis 1 km von der Station entfernt. Gibt es dort keinen, erscheint die Station als eigener Standort. Die Messwerte sehen alle, die hier das Wetter sehen dürfen.
+Ist an dieses Portal eine Wetterstation angeschlossen, stehen ihre Messwerte unter **Jetzt**, die Vorhersage zum Vergleich darunter. Im Diagramm liegen ihre Linien über denen der Vorhersage. Die Messwerte sehen alle, die hier das Wetter sehen dürfen.
+
+### Die Station einem Standort zuordnen
+
+Oben, neben der Auswahl des Standorts, legen Sie fest, wo die Messwerte erscheinen:
+
+- **automatisch**: beim nächsten Standort, der höchstens 1 km von der Station entfernt ist. Gibt es dort keinen, erscheint die Station als eigener Standort.
+- **ein Standort Ihrer Wahl**, egal wie weit er entfernt ist. Die Entfernung steht unten bei den Quellen.
+- **keinem Standort**: Die Station steht als eigener Standort in der Liste.
+
+Ihre Wahl gilt nur für Sie. Andere sehen die Station dort, wo sie es selbst festgelegt haben.
+
+### Linien ausblenden
+
+Über dem Diagramm steht für jede Linie eine Schaltfläche, zum Beispiel **Temperatur, Vorhersage** und **Temperatur, eigene Station**. Ein Klick blendet die Linie aus, ein zweiter wieder ein. Der Browser merkt sich das.
+
+### Wenn die Vorhersage fehlt
+
+Gibt es für den Standort keine Vorhersage, zeigt das Diagramm die Messwerte der letzten Stunden allein.
 
 Kommen seit mehr als zehn Minuten keine Messwerte, steht dort nur noch die Vorhersage, mit dem Hinweis, wann die letzten Werte kamen.
 

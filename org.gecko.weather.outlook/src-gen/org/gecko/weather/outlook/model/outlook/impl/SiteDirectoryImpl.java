@@ -43,6 +43,9 @@ import org.gecko.weather.outlook.model.outlook.SiteEntry;
  * <ul>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteDirectoryImpl#getSites <em>Sites</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteDirectoryImpl#getConnection <em>Connection</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteDirectoryImpl#getStationName <em>Station Name</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteDirectoryImpl#getStationSiteId <em>Station Site Id</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteDirectoryImpl#isStationChosen <em>Station Chosen</em>}</li>
  * </ul>
  *
  * @generated
@@ -77,6 +80,66 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 	 * @ordered
 	 */
 	protected String connection = CONNECTION_EDEFAULT;
+
+	/**
+	 * The default value of the '{@link #getStationName() <em>Station Name</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getStationName()
+	 * @generated
+	 * @ordered
+	 */
+	protected static final String STATION_NAME_EDEFAULT = null;
+
+	/**
+	 * The cached value of the '{@link #getStationName() <em>Station Name</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getStationName()
+	 * @generated
+	 * @ordered
+	 */
+	protected String stationName = STATION_NAME_EDEFAULT;
+
+	/**
+	 * The default value of the '{@link #getStationSiteId() <em>Station Site Id</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getStationSiteId()
+	 * @generated
+	 * @ordered
+	 */
+	protected static final String STATION_SITE_ID_EDEFAULT = null;
+
+	/**
+	 * The cached value of the '{@link #getStationSiteId() <em>Station Site Id</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getStationSiteId()
+	 * @generated
+	 * @ordered
+	 */
+	protected String stationSiteId = STATION_SITE_ID_EDEFAULT;
+
+	/**
+	 * The default value of the '{@link #isStationChosen() <em>Station Chosen</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #isStationChosen()
+	 * @generated
+	 * @ordered
+	 */
+	protected static final boolean STATION_CHOSEN_EDEFAULT = false;
+
+	/**
+	 * The cached value of the '{@link #isStationChosen() <em>Station Chosen</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #isStationChosen()
+	 * @generated
+	 * @ordered
+	 */
+	protected boolean stationChosen = STATION_CHOSEN_EDEFAULT;
 
 	/**
 	 * <!-- begin-user-doc -->
@@ -139,6 +202,75 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 	 * @generated
 	 */
 	@Override
+	public String getStationName() {
+		return stationName;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public void setStationName(String newStationName) {
+		String oldStationName = stationName;
+		stationName = newStationName;
+		if (eNotificationRequired())
+			eNotify(new ENotificationImpl(this, Notification.SET, OutlookPackage.SITE_DIRECTORY__STATION_NAME, oldStationName, stationName));
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public String getStationSiteId() {
+		return stationSiteId;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public void setStationSiteId(String newStationSiteId) {
+		String oldStationSiteId = stationSiteId;
+		stationSiteId = newStationSiteId;
+		if (eNotificationRequired())
+			eNotify(new ENotificationImpl(this, Notification.SET, OutlookPackage.SITE_DIRECTORY__STATION_SITE_ID, oldStationSiteId, stationSiteId));
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public boolean isStationChosen() {
+		return stationChosen;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public void setStationChosen(boolean newStationChosen) {
+		boolean oldStationChosen = stationChosen;
+		stationChosen = newStationChosen;
+		if (eNotificationRequired())
+			eNotify(new ENotificationImpl(this, Notification.SET, OutlookPackage.SITE_DIRECTORY__STATION_CHOSEN, oldStationChosen, stationChosen));
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs) {
 		switch (featureID) {
 			case OutlookPackage.SITE_DIRECTORY__SITES:
@@ -159,6 +291,12 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 				return getSites();
 			case OutlookPackage.SITE_DIRECTORY__CONNECTION:
 				return getConnection();
+			case OutlookPackage.SITE_DIRECTORY__STATION_NAME:
+				return getStationName();
+			case OutlookPackage.SITE_DIRECTORY__STATION_SITE_ID:
+				return getStationSiteId();
+			case OutlookPackage.SITE_DIRECTORY__STATION_CHOSEN:
+				return isStationChosen();
 		}
 		return super.eGet(featureID, resolve, coreType);
 	}
@@ -179,6 +317,15 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 			case OutlookPackage.SITE_DIRECTORY__CONNECTION:
 				setConnection((String)newValue);
 				return;
+			case OutlookPackage.SITE_DIRECTORY__STATION_NAME:
+				setStationName((String)newValue);
+				return;
+			case OutlookPackage.SITE_DIRECTORY__STATION_SITE_ID:
+				setStationSiteId((String)newValue);
+				return;
+			case OutlookPackage.SITE_DIRECTORY__STATION_CHOSEN:
+				setStationChosen((Boolean)newValue);
+				return;
 		}
 		super.eSet(featureID, newValue);
 	}
@@ -197,6 +344,15 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 			case OutlookPackage.SITE_DIRECTORY__CONNECTION:
 				setConnection(CONNECTION_EDEFAULT);
 				return;
+			case OutlookPackage.SITE_DIRECTORY__STATION_NAME:
+				setStationName(STATION_NAME_EDEFAULT);
+				return;
+			case OutlookPackage.SITE_DIRECTORY__STATION_SITE_ID:
+				setStationSiteId(STATION_SITE_ID_EDEFAULT);
+				return;
+			case OutlookPackage.SITE_DIRECTORY__STATION_CHOSEN:
+				setStationChosen(STATION_CHOSEN_EDEFAULT);
+				return;
 		}
 		super.eUnset(featureID);
 	}
@@ -213,6 +369,12 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 				return sites != null && !sites.isEmpty();
 			case OutlookPackage.SITE_DIRECTORY__CONNECTION:
 				return CONNECTION_EDEFAULT == null ? connection != null : !CONNECTION_EDEFAULT.equals(connection);
+			case OutlookPackage.SITE_DIRECTORY__STATION_NAME:
+				return STATION_NAME_EDEFAULT == null ? stationName != null : !STATION_NAME_EDEFAULT.equals(stationName);
+			case OutlookPackage.SITE_DIRECTORY__STATION_SITE_ID:
+				return STATION_SITE_ID_EDEFAULT == null ? stationSiteId != null : !STATION_SITE_ID_EDEFAULT.equals(stationSiteId);
+			case OutlookPackage.SITE_DIRECTORY__STATION_CHOSEN:
+				return stationChosen != STATION_CHOSEN_EDEFAULT;
 		}
 		return super.eIsSet(featureID);
 	}
@@ -229,6 +391,12 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 		StringBuilder result = new StringBuilder(super.toString());
 		result.append(" (connection: ");
 		result.append(connection);
+		result.append(", stationName: ");
+		result.append(stationName);
+		result.append(", stationSiteId: ");
+		result.append(stationSiteId);
+		result.append(", stationChosen: ");
+		result.append(stationChosen);
 		result.append(')');
 		return result.toString();
 	}
