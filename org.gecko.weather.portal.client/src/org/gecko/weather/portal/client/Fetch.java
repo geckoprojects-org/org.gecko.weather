@@ -164,19 +164,30 @@ class Fetch {
 				.collect(Collectors.toMap(Reports::sourceKey, SourceDataset::getIssuedAt, (a, b) -> b, HashMap::new));
 	}
 
-	/** Another station was chosen, say: what the server has no header for is not the site's any more. */
+	/**
+	 * Another station was chosen, say: what the server has another source of the same product for is not
+	 * the site's any more. A product it says nothing about stays: a server that has just started has
+	 * nothing yet, or one product before the other.
+	 */
 	private void dropOthers(String id, Map<String, Instant> known, List<SourceDataset> headers) {
 		Set<String> current = headers.stream().map(Reports::sourceKey).collect(Collectors.toSet());
-		// no header at all is a server that has just started and has nothing yet
-		if (current.isEmpty() || current.containsAll(known.keySet())) {
+		Set<String> products = current.stream().map(Fetch::product).collect(Collectors.toSet());
+		Set<String> former = known.keySet().stream().filter(k -> !current.contains(k) && products.contains(product(k)))
+				.collect(Collectors.toSet());
+		if (former.isEmpty()) {
 			return;
 		}
 		Optional<WeatherReport> report = repository.loadReport(id);
 		if (report.isPresent()) {
-			report.get().getDatasets().removeIf(d -> isFetched(d) && !current.contains(Reports.sourceKey(d)));
+			report.get().getDatasets().removeIf(d -> former.contains(Reports.sourceKey(d)));
 			write(() -> repository.saveReport(report.get()));
 		}
-		known.keySet().retainAll(current);
+		known.keySet().removeAll(former);
+	}
+
+	/** The part of a {@link Reports#sourceKey source key} before the place. */
+	private static String product(String sourceKey) {
+		return sourceKey.substring(0, sourceKey.indexOf('@'));
 	}
 
 	private void gone(Site site) {

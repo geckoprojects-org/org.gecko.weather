@@ -56,7 +56,7 @@ public interface SiteRegistry {
 
 	/**
 	 * Re-resolves the automatic bindings of a site — after a provider appeared, or a catalogue changed.
-	 * Manual bindings are kept.
+	 * Manual bindings are kept, and so are those of a product whose resolver is not present.
 	 *
 	 * @throws UnknownSiteException if no such site is registered
 	 */

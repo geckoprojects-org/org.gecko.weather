@@ -20,6 +20,9 @@
 	"org.gecko.weather.provider.dwd.mosmix": {
 	},
 
+	"org.gecko.weather.provider.dwd.uv": {
+	},
+
 	"org.gecko.weather.runtime.server.site~default": {
 		"siteId": "$[env:WEATHER_SITE_ID;default=]",
 		"owner": "$[env:WEATHER_SITE_OWNER;default=]",

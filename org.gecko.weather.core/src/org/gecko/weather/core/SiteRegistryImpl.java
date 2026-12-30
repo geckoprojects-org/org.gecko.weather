@@ -43,7 +43,8 @@ import org.gecko.weather.model.weather.WeatherFactory;
  * <p>
  * Binding rules: per product, up to {@code maxStationBindings} stations ranked by distance (grid
  * products yield one cell); a manual assignment is rank 0 and pushes the automatic ones down;
- * {@link #rebind} replaces the automatic bindings and keeps the manual ones.
+ * {@link #rebind} replaces the automatic bindings of the products whose resolver is present and keeps
+ * the others: a provider that is not there (yet) takes nothing away.
  * <p>
  * Changes are serialised: each loads a site and saves it whole, so two at once would lose one, or bring
  * back a site that was just removed.
@@ -118,11 +119,12 @@ public class SiteRegistryImpl implements SiteRegistry {
 	@Override
 	public synchronized Site rebind(String siteId) {
 		Site site = require(siteId);
-		List<SourceBinding> manual = site.getBindings().stream()
-				.filter(b -> b.getOrigin() == BindingOrigin.MANUAL).toList();
-		List<SourceBinding> automatic = resolveAutomatic(site, settings.maxStationBindings());
+		Collection<SiteBindingResolver> present = resolvers.get();
+		List<SourceBinding> kept = site.getBindings().stream()
+				.filter(b -> b.getOrigin() == BindingOrigin.MANUAL || present.stream().noneMatch(r -> resolves(r, b))).toList();
+		List<SourceBinding> automatic = resolveAutomatic(present, site, settings.maxStationBindings());
 		site.getBindings().clear();
-		site.getBindings().addAll(manual);
+		site.getBindings().addAll(kept);
 		site.getBindings().addAll(automatic);
 		renumber(site);
 		repository.saveSite(site);
@@ -191,8 +193,12 @@ public class SiteRegistryImpl implements SiteRegistry {
 	}
 
 	private List<SourceBinding> resolveAutomatic(Site site, int max) {
+		return resolveAutomatic(resolvers.get(), site, max);
+	}
+
+	private List<SourceBinding> resolveAutomatic(Collection<SiteBindingResolver> present, Site site, int max) {
 		List<SourceBinding> result = new ArrayList<>();
-		for (SiteBindingResolver resolver : resolvers.get()) {
+		for (SiteBindingResolver resolver : present) {
 			List<SourceBinding> bindings = resolver.resolve(site, max);
 			for (SourceBinding b : bindings) {
 				b.setOrigin(BindingOrigin.AUTOMATIC);
@@ -227,6 +233,10 @@ public class SiteRegistryImpl implements SiteRegistry {
 		// keep the model's list in the same order, so the file reads naturally
 		site.getBindings().clear();
 		site.getBindings().addAll(ordered);
+	}
+
+	private static boolean resolves(SiteBindingResolver resolver, SourceBinding binding) {
+		return resolver.providerId().equals(binding.getProviderId()) && resolver.productId().equals(binding.getProductId());
 	}
 
 	private static boolean sameProduct(SourceBinding a, SourceBinding b) {

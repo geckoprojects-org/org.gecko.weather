@@ -189,6 +189,24 @@ class FetchTest {
 	}
 
 	@Test
+	void aProductTheServerSaysNothingAboutTakesNoOtherAway() {
+		list(site("home"));
+		offer("home", dataset("10487", NINE));
+		fetch.run(server);
+		SourceDataset uv = dataset(null, THREE);
+		uv.setProductId("UVI");
+		SourceDataset header = ShortForm.header(uv);
+		when(server.datasets("home")).thenReturn(List.of(header));
+		when(server.dataset("home", "dwd", "UVI", null)).thenAnswer(i -> ShortForm.shorten(uv));
+
+		assertThat(fetch.run(server)).as("a product without stations").isEqualTo(1);
+		assertThat(fetch.run(server)).isZero();
+
+		assertThat(repository.loadReport("default/home").orElseThrow().getDatasets()).extracting(SourceDataset::getProductId)
+				.contains("MOSMIX_L", "UVI");
+	}
+
+	@Test
 	void aSiteThatFailsKeepsNoOtherFromBeingFetchedAndIsNotGone() {
 		list(site("broken"), site("home"));
 		offer("broken", dataset("10487", NINE));

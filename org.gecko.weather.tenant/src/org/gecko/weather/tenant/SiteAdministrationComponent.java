@@ -167,12 +167,19 @@ public class SiteAdministrationComponent implements SiteAdministration {
 		}
 		executor.execute(() -> {
 			waiting.set(false);
-			try {
-				ingest.runNow(PROVIDER, PRODUCT);
-			} catch (RuntimeException e) {
-				LOG.log(Level.WARNING, "No run for a changed site; the next regular one brings its data", e);
-			}
+			runNow(PROVIDER, PRODUCT);
+			// the others after the forecast; where nothing is missing they ask and download nothing
+			ingest.status().stream().filter(s -> !PRODUCT.equals(s.productId()) || !PROVIDER.equals(s.providerId()))
+					.forEach(s -> runNow(s.providerId(), s.productId()));
 		});
+	}
+
+	private void runNow(String provider, String product) {
+		try {
+			ingest.runNow(provider, product);
+		} catch (RuntimeException e) {
+			LOG.log(Level.WARNING, "No run of " + product + " for a changed site; the next regular one brings its data", e);
+		}
 	}
 
 	private static SiteRegistration place(String name, GeoPosition position) {

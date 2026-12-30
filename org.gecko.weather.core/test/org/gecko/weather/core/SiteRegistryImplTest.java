@@ -156,6 +156,19 @@ class SiteRegistryImplTest {
 	}
 
 	@Test
+	void rebindKeepsWhatAnAbsentResolverHadBound() {
+		registry.register(SiteRegistration.of("Home roof", 51.05, 13.74).withId("home"));
+		resolvers.clear();
+		resolvers.add(TestData.gridResolver());
+
+		Site rebound = registry.rebind("home");
+
+		assertThat(rebound.getBindings()).filteredOn(StationBinding.class::isInstance)
+				.extracting(b -> ((StationBinding) b).getStation().getId()).containsExactly("10488", "10487", "10385");
+		assertThat(rebound.getBindings()).filteredOn(GridBinding.class::isInstance).as("present, so resolved anew").hasSize(1);
+	}
+
+	@Test
 	void deactivateAndRemove() {
 		registry.register(SiteRegistration.of("Home roof", 51.05, 13.74).withId("home"));
 		registry.deactivate("home");

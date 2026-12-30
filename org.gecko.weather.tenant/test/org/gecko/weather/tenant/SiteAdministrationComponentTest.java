@@ -15,6 +15,7 @@ package org.gecko.weather.tenant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
@@ -49,6 +50,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.InOrder;
 
 class SiteAdministrationComponentTest {
 
@@ -66,8 +68,7 @@ class SiteAdministrationComponentTest {
 	void setUp() {
 		registry = new SiteRegistryImpl(new XmiFolderRepository(tmp), () -> List.of(new Stations()), CoreSettings.DEFAULTS, Clock.systemUTC());
 		service = new SiteAdministrationComponent(() -> owner, registry, ingest);
-		when(ingest.status()).thenReturn(List.of(new IngestStatus("dwd", "MOSMIX_L", Optional.empty(), Optional.empty(),
-				Optional.empty(), Optional.empty(), 0, Optional.empty(), false)));
+		when(ingest.status()).thenReturn(List.of(idle("MOSMIX_L")));
 	}
 
 	@AfterEach
@@ -95,6 +96,22 @@ class SiteAdministrationComponentTest {
 		assertThat(service.sites()).extracting(Site::getId).containsExactly(home.getId());
 		owner = "bert";
 		assertThat(service.sites()).isEmpty();
+	}
+
+	@Test
+	void theOtherProductsFollowTheForecast() {
+		when(ingest.status()).thenReturn(List.of(idle("UVI"), idle("MOSMIX_L")));
+		when(ingest.runNow("dwd", "MOSMIX_L")).thenThrow(new IllegalArgumentException("just gone"));
+
+		service.create(wanted("Home", 51.05, 13.74), "");
+
+		InOrder inOrder = inOrder(ingest);
+		inOrder.verify(ingest, timeout(2000)).runNow("dwd", "MOSMIX_L");
+		inOrder.verify(ingest, timeout(2000)).runNow("dwd", "UVI");
+	}
+
+	private static IngestStatus idle(String product) {
+		return new IngestStatus("dwd", product, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), 0, Optional.empty(), false);
 	}
 
 	@Test
