@@ -31,7 +31,8 @@ Words used here, because "portal" meant something else before:
 3. The companion has a **default connection** set up by the administrator for everybody, and
    connections of single users for themselves. Who has both sees the sites of both, duplicates once.
 4. The remote service hands out the sites of the access's owner and no others.
-5. The own station of a companion is seen by everybody on it.
+5. The own station of a companion is seen by everybody on it. Each person can choose at which of
+   their sites its measurements are shown.
 6. A user has at most **10 sites**.
 7. The companion shows a site's name, never the user of the weather server it comes from.
 8. The roles come with the app's package and are registered when it is installed; nobody creates them

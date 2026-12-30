@@ -49,7 +49,9 @@ The companion itself:
 | `WEATHER_OUTLOOK_INTENTS` | `fennec.bearer` | empty: no login |
 | `WEATHER_OUTLOOK_HOURS`, `WEATHER_OUTLOOK_DAYS`, `WEATHER_OUTLOOK_PAST_HOURS` | `24`, `7`, `6` | what the page gets |
 
-An own weather station; without `WEATHER_STATION_MQTT_URL` there is none:
+An own weather station; without `WEATHER_STATION_MQTT_URL` there is none. Its measurements stand at the
+nearest site within 1 km; each person can choose another for themselves (`StationSite`), which is kept in
+`connections/station-sites` under `WEATHER_DATA`:
 
 | Variable | Default | |
 | --- | --- | --- |
