@@ -23,6 +23,7 @@ Measured 2026-10-03 (`Z__C_EDZW_20261003042842_grb02,icreu_uvi_icreu__000048_999
   would put the end. The README beside the files says `stepRange 0-24` for forecast time 0, so the
   provider takes the record as the maximum of the day starting there and writes `validAt` as that
   day's end, period `P1D`, statistic `MAX` — the convention every aggregate here follows.
+- **2026-12-30: four records, 7.2 MB**, a day more than in October; the provider takes as many as there are.
 - Published once a day around 04:30 UTC, the folder keeps two days. `uvh` (hour of the maximum) and
   the global file (`gmi_uvi_global`, 35 MB) are not read; the perceived-temperature files beside
   them are 130 MB each.

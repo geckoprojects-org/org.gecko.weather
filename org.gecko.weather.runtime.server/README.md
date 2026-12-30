@@ -1,6 +1,6 @@
 # org.gecko.weather.runtime.server
 
-The weather server: DWD MOSMIX_L in, the remote service `SiteWeather` out, announced to a DDSR broker.
+The weather server: DWD MOSMIX_L and the UV index in, the remote service `SiteWeather` out, announced to a DDSR broker.
 It hands every caller the sites of the owner named in the verified token and no others, and lets people
 maintain theirs through `SiteAdministration` and see their forecast through `OwnOutlook`
 ([ADR-0017](../docs/adr/0017-portal-access-and-companion.md)). It runs on **SJRWS** (Jakarta REST 4)
@@ -36,6 +36,13 @@ and needs **Java 25** at runtime; the bundles of this workspace stay on Java 21.
 
 The **client secret** is a file named `weather_client_secret` in the folder given as
 `-Dorg.apache.felix.configadmin.plugin.interpolation.secretsdir=…`, `/run/secrets` in a container.
+
+## The UV index
+
+MOSMIX has none; [`provider.dwd.uv`](../org.gecko.weather.provider.dwd.uv) brings the daily maximum for
+today and the days the file reaches (three more on 2026-12-30). One file of 7 MB a day serves every
+site; a new site has it fetched once more. Sites from before get it at the first run after the start,
+a station chosen by hand stays chosen. A place outside the ICON-EU grid has none.
 
 ## What the identity provider has to have
 
@@ -81,7 +88,7 @@ podman takes the one that was built last, an ARM image on a PC included, without
 | data | `/var/lib/weather`, a volume that has to last |
 | client secret | the file `/run/secrets/weather_client_secret`, readable for that user |
 | own CA | mount it as `/certificates/<name>.crt` and set `USE_SYSTEM_CA_CERTS=1`; the public CAs stay, which the DWD needs |
-| memory | heap 512 MB, seen up to 340 MB in the container and 660 MB outside one; give it 1 GB |
+| memory | heap 512 MB, seen up to 520 MB in the container and 660 MB outside one; give it 1 GB |
 | outgoing | `opendata.dwd.de`, `www.dwd.de`, the registry, the identity provider; HTTPS |
 | ready | `GET <path>/gecko-weather/siteweather/sites` without a token: 401 ready, 404 not announced (yet). No liveness check: it is 404 as well while the registry is away, and a restart does not help then |
 

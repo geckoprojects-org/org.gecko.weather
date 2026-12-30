@@ -146,7 +146,7 @@ claim, and loosening that for one service would loosen it for all.
 
 | Bundle | Role | State |
 | --- | --- | --- |
-| `model`, `api`, `core`, `repository.file`, `transport`, `ingest`, `provider.dwd.mosmix`, `solar`, `outlook` | as today | there |
+| `model`, `api`, `core`, `repository.file`, `transport`, `ingest`, `provider.dwd.mosmix`, `provider.dwd.uv`, `solar`, `outlook` | as today | there |
 | `sites` | our contracts and the short form of a dataset; used by the companion too | new |
 | `tenant` | owner of each site, the ownership check, `Caller`, the exported services, the cap of ten sites | there |
 | `runtime.server` | launch and configuration | there, gains token and CA settings |
