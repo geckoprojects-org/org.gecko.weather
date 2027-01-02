@@ -18,8 +18,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.Flow;
+import java.util.stream.Stream;
 
 import org.eclipse.fennec.services.common.CallPrincipal;
 import org.gecko.weather.api.SiteRegistry;
@@ -43,7 +46,8 @@ class SiteWeatherComponentTest {
 	private final SiteRegistry registry = mock(SiteRegistry.class);
 	private final WeatherService weather = mock(WeatherService.class);
 	private String owner = "anna";
-	private final SiteWeatherComponent service = new SiteWeatherComponent(() -> owner, registry, weather);
+	private final Announcements announcements = new Announcements();
+	private final SiteWeatherComponent service = new SiteWeatherComponent(() -> owner, registry, weather, announcements);
 
 	@BeforeEach
 	void sites() {
@@ -113,11 +117,65 @@ class SiteWeatherComponentTest {
 	}
 
 	@Test
+	void anOwnerIsToldOfNewDataForTheirActiveSitesOnly() {
+		Heard anna = new Heard();
+		service.changes().subscribe(anna);
+		owner = "bert";
+		Heard bert = new Heard();
+		service.changes().subscribe(bert);
+
+		List.of("home", "office", "old", "nobodys", "nowhere").forEach(announcements::newData);
+
+		assertThat(anna.values).containsExactly("", "home");
+		assertThat(bert.values).containsExactly("", "office");
+		anna.subscription.cancel();
+		announcements.newData("home");
+		assertThat(anna.values).hasSize(2);
+		announcements.close();
+		assertThat(bert.over).isTrue();
+	}
+
+	@Test
+	void anOwnerWithTooManyStreamsLosesTheOldest() {
+		List<Heard> all = Stream.generate(Heard::new).limit(Announcements.MAX_STREAMS + 1L).toList();
+		all.forEach(h -> service.changes().subscribe(h));
+		assertThat(all).extracting(h -> h.over).startsWith(true, false).endsWith(false).containsOnlyOnce(true);
+	}
+
+	private static class Heard implements Flow.Subscriber<String> {
+		private final List<String> values = new ArrayList<>();
+		private Flow.Subscription subscription;
+		private boolean over;
+
+		@Override
+		public void onSubscribe(Flow.Subscription given) {
+			subscription = given;
+			given.request(Long.MAX_VALUE);
+		}
+
+		@Override
+		public void onNext(String value) {
+			values.add(value);
+		}
+
+		@Override
+		public void onError(Throwable failure) {
+			over = true;
+		}
+
+		@Override
+		public void onComplete() {
+			over = true;
+		}
+	}
+
+	@Test
 	void aCallWithoutAVerifiedOwnerIsRefused() {
-		SiteWeatherComponent real = new SiteWeatherComponent(new TokenCaller(), registry, weather);
+		SiteWeatherComponent real = new SiteWeatherComponent(new TokenCaller(), registry, weather, announcements);
 
 		assertThatThrownBy(real::sites).isInstanceOf(SecurityException.class);
 		assertThatThrownBy(() -> real.datasets("home")).isInstanceOf(SecurityException.class);
+		assertThatThrownBy(real::changes).isInstanceOf(SecurityException.class);
 	}
 
 	private static Site site(String id, String owner, boolean active) {

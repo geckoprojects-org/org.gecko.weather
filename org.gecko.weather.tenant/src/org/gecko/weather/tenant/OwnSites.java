@@ -59,6 +59,11 @@ class OwnSites {
 				.orElseThrow(() -> new UnknownSiteException(siteId));
 	}
 
+	/** As {@link #get} sees it, for an owner whose call is over. */
+	boolean owns(String owner, String siteId) {
+		return registry.get(siteId).filter(s -> s.isActive() && Owners.owns(owner, s)).isPresent();
+	}
+
 	/** A copy without the owner and without the stations that are bound only in case. */
 	static Site handedOut(Site site) {
 		Site copy = EcoreUtil.copy(site);

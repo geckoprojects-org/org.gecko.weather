@@ -62,6 +62,7 @@ public class SiteAdministrationComponent implements SiteAdministration {
 	private final SiteRegistry registry;
 	private final IngestControl ingest;
 	private final PlaceDirectory places;
+	private final Announcements announcements;
 	/** A run downloads; the caller does not wait for it. */
 	private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
 		Thread t = new Thread(r, "weather-new-site");
@@ -72,11 +73,12 @@ public class SiteAdministrationComponent implements SiteAdministration {
 
 	@Activate
 	public SiteAdministrationComponent(@Reference Caller caller, @Reference SiteRegistry registry, @Reference IngestControl ingest,
-			@Reference PlaceDirectory places) {
+			@Reference PlaceDirectory places, @Reference Announcements announcements) {
 		this.sites = new OwnSites(caller, registry);
 		this.registry = registry;
 		this.ingest = ingest;
 		this.places = places;
+		this.announcements = announcements;
 	}
 
 	@Deactivate
@@ -123,12 +125,12 @@ public class SiteAdministrationComponent implements SiteAdministration {
 			}
 		}
 		fetchSoon();
-		return OwnSites.handedOut(sites.get(site.getId()));
+		return changed(sites.get(site.getId()));
 	}
 
 	@Override
 	public Site rename(String siteId, String name) {
-		return OwnSites.handedOut(registry.rename(sites.get(siteId).getId(), name(name)));
+		return changed(registry.rename(sites.get(siteId).getId(), name(name)));
 	}
 
 	@Override
@@ -143,7 +145,7 @@ public class SiteAdministrationComponent implements SiteAdministration {
 		sites.get(id).getBindings().stream().filter(b -> b.getRank() == 0 && b instanceof StationBinding)
 				.forEach(b -> registry.drop(id, b.getProviderId(), b.getProductId(), ((StationBinding) b).getStation().getId()));
 		fetchSoon();
-		return OwnSites.handedOut(sites.get(id));
+		return changed(sites.get(id));
 	}
 
 	/** One at a time, as with {@link #create}. */
@@ -165,17 +167,18 @@ public class SiteAdministrationComponent implements SiteAdministration {
 			throw SiteRefusedException.of(SiteRefusedException.STATION, "no such station");
 		}
 		fetchSoon();
-		return OwnSites.handedOut(sites.get(siteId));
+		return changed(sites.get(siteId));
 	}
 
 	@Override
 	public Site dropStation(String siteId, String stationId) {
-		return OwnSites.handedOut(registry.drop(sites.get(siteId).getId(), PROVIDER, PRODUCT, stationId));
+		return changed(registry.drop(sites.get(siteId).getId(), PROVIDER, PRODUCT, stationId));
 	}
 
 	@Override
 	public void remove(String siteId) {
 		registry.remove(sites.get(siteId).getId());
+		announcements.changed(sites.owner());
 	}
 
 	// --- internals -------------------------------------------------------------------------
@@ -243,6 +246,12 @@ public class SiteAdministrationComponent implements SiteAdministration {
 
 	private static boolean isBlank(String text) {
 		return text == null || text.isBlank();
+	}
+
+	/** Whoever reads the owner's sites is told to look again. */
+	private Site changed(Site site) {
+		announcements.changed(sites.owner());
+		return OwnSites.handedOut(site);
 	}
 
 }

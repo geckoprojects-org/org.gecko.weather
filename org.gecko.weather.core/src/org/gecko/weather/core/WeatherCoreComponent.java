@@ -13,6 +13,8 @@
  */
 package org.gecko.weather.core;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -27,6 +29,7 @@ import org.gecko.weather.api.ValueQuery;
 import org.gecko.weather.api.WeatherService;
 import org.gecko.weather.api.repository.WeatherRepository;
 import org.gecko.weather.api.solar.SolarService;
+import org.gecko.weather.api.spi.NewDataListener;
 import org.gecko.weather.api.spi.SiteBindingResolver;
 import org.gecko.weather.api.spi.WeatherDataSink;
 import org.gecko.weather.api.spi.WeatherProvider;
@@ -58,6 +61,8 @@ public class WeatherCoreComponent implements SiteRegistry, WeatherService, Weath
 
 	public static final String PID = "org.gecko.weather.core";
 
+	private static final Logger LOG = System.getLogger(WeatherCoreComponent.class.getName());
+
 	@Reference
 	private WeatherRepository repository;
 
@@ -70,6 +75,7 @@ public class WeatherCoreComponent implements SiteRegistry, WeatherService, Weath
 	 * another thread. Nothing in activate reads them; the registry asks for the current set per call.
 	 */
 	private final List<WeatherProvider> providers = new CopyOnWriteArrayList<>();
+	private final List<NewDataListener> listeners = new CopyOnWriteArrayList<>();
 	private final List<SiteBindingResolver> resolvers = new CopyOnWriteArrayList<>();
 
 	private SiteRegistryImpl registry;
@@ -82,7 +88,26 @@ public class WeatherCoreComponent implements SiteRegistry, WeatherService, Weath
 		Clock clock = Clock.systemUTC();
 		registry = new SiteRegistryImpl(repository, this::currentResolvers, settings, clock);
 		weather = new WeatherServiceImpl(repository);
-		sink = new ReportAssembler(repository, new SolarDatasets(solarService), settings, clock);
+		sink = new ReportAssembler(repository, new SolarDatasets(solarService), settings, clock, this::announce);
+	}
+
+	@Reference(cardinality = ReferenceCardinality.MULTIPLE, policy = ReferencePolicy.DYNAMIC)
+	void addListener(NewDataListener listener) {
+		listeners.add(listener);
+	}
+
+	void removeListener(NewDataListener listener) {
+		listeners.remove(listener);
+	}
+
+	private void announce(String siteId) {
+		for (NewDataListener listener : listeners) {
+			try {
+				listener.newData(siteId);
+			} catch (RuntimeException e) {
+				LOG.log(Level.WARNING, "A listener failed on new data", e);
+			}
+		}
 	}
 
 	@Reference(cardinality = ReferenceCardinality.MULTIPLE, policy = ReferencePolicy.DYNAMIC)

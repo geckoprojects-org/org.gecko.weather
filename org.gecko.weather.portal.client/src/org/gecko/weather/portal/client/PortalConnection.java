@@ -17,14 +17,18 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Flow;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.logging.Level;
@@ -75,6 +79,12 @@ public class PortalConnection implements WeatherConnection {
 		@AttributeDefinition(description = "Seconds between two rounds.")
 		int intervalSeconds() default 300;
 
+		@AttributeDefinition(description = "Whether the server is to announce new forecasts. Otherwise, and where it cannot, it is asked around the time the next is expected.")
+		boolean announcements() default true;
+
+		@AttributeDefinition(description = "Minutes after a forecast was expected until it is asked for although the server has not announced it.")
+		int graceMinutes() default 30;
+
 		@AttributeDefinition(description = "Token endpoint of the identity provider, where the access is checked. Empty: it is not.")
 		String token_uri() default "";
 
@@ -89,6 +99,9 @@ public class PortalConnection implements WeatherConnection {
 	static final Duration CHECK_PAUSE = Duration.ofSeconds(30);
 	/** An identity provider counts refusals. */
 	static final Duration REFUSED_PAUSE = Duration.ofMinutes(2);
+
+	/** An announcement is followed by a round within this time: not everybody at the same moment. */
+	static final Duration SPREAD = Duration.ofSeconds(20);
 
 	private final DdsrClient client;
 	private final ServiceProxyFactory proxies;
@@ -106,18 +119,27 @@ public class PortalConnection implements WeatherConnection {
 	/** Only touched by the executor's thread. */
 	private SiteWeather server;
 	private volatile State state = State.PENDING;
+	private final boolean announcements;
+	private final Duration grace;
+	private final long spreadMillis;
+	/** What the server has announced and no round has looked at; the lock of all about the stream. */
+	private final Set<String> announced = new HashSet<>();
+	private Announced stream;
 	/** What was said last; the same again is not worth a line every few minutes. */
 	private String said;
 
 	@Activate
 	public PortalConnection(@Reference(name = "client") DdsrClient client, @Reference(name = "proxies") ServiceProxyFactory proxies,
 			@Reference WeatherRepository repository, @Reference WeatherDataSink sink, Config config) {
-		this(client, proxies, repository, sink, config, Clock.systemUTC());
+		this(client, proxies, repository, sink, config, Clock.systemUTC(), SPREAD);
 	}
 
 	PortalConnection(DdsrClient client, ServiceProxyFactory proxies, WeatherRepository repository, WeatherDataSink sink, Config config,
-			Clock clock) {
+			Clock clock, Duration spread) {
 		this.clock = clock;
+		this.spreadMillis = spread.toMillis();
+		this.announcements = config.announcements();
+		this.grace = Duration.ofMinutes(Math.max(0, config.graceMinutes()));
 		this.client = client;
 		this.proxies = proxies;
 		this.name = config.connection();
@@ -134,6 +156,7 @@ public class PortalConnection implements WeatherConnection {
 
 	@Deactivate
 	void deactivate() {
+		unlisten();
 		executor.shutdownNow();
 		checker.shutdownNow();
 		access.close();
@@ -220,6 +243,7 @@ public class PortalConnection implements WeatherConnection {
 
 	@Override
 	public void purge() {
+		unlisten();
 		executor.shutdownNow();
 		fetch.purge();
 	}
@@ -229,7 +253,7 @@ public class PortalConnection implements WeatherConnection {
 			// a token still held would work for a while after the access has ended
 			Answer answer = access.ask();
 			if (answer == Answer.REFUSED) {
-				server = null;
+				forget();
 				refused();
 				int deleted = fetch.expire();
 				if (deleted > 0) {
@@ -249,6 +273,11 @@ public class PortalConnection implements WeatherConnection {
 				say(Level.WARNING, "no weather server at the registry", null);
 				return;
 			}
+			synchronized (announced) {
+				fetch.announced(stream != null && stream.stands ? grace : null);
+				announced.forEach(fetch::look);
+				announced.clear();
+			}
 			int fetched = fetch.run(server);
 			contact = clock.instant();
 			state = State.CONNECTED;
@@ -256,11 +285,128 @@ public class PortalConnection implements WeatherConnection {
 				said = null;
 			}
 			say(Level.INFO, fetched > 0 ? fetched + " new dataset(s)" : "up to date", null);
+			listen();
 		} catch (RuntimeException e) {
 			// looked up anew next time; thrown out of here, there would be no next time
-			server = null;
+			forget();
 			state = State.FAILED;
 			say(Level.WARNING, "failed, the stored state stays: " + e, e);
+		}
+	}
+
+	/** The server is looked up anew next time. */
+	private void forget() {
+		server = null;
+		unlisten();
+	}
+
+	/** Opens the stream if there is none; tried every round, a server without one costs nothing. */
+	private void listen() {
+		Announced opened = new Announced();
+		synchronized (announced) {
+			if (!announcements || stream != null || executor.isShutdown()) {
+				return;
+			}
+			stream = opened;
+		}
+		try {
+			Flow.Publisher<String> changes = server.changes();
+			if (changes == null) {
+				opened.over(null);
+			} else {
+				changes.subscribe(opened);
+			}
+		} catch (RuntimeException e) {
+			opened.over(e);
+		}
+	}
+
+	private void unlisten() {
+		Announced open;
+		synchronized (announced) {
+			open = stream;
+			stream = null;
+		}
+		if (open != null) {
+			open.cancel();
+		}
+	}
+
+	/** One stream of announcements. Whatever comes of it, a round does the work. */
+	private final class Announced implements Flow.Subscriber<String> {
+
+		/** Guarded by {@code announced}, like the rest. */
+		private Flow.Subscription subscription;
+		private boolean cancelled;
+		/** From the first value on nothing is missed. */
+		private boolean stands;
+
+		@Override
+		public void onSubscribe(Flow.Subscription given) {
+			synchronized (announced) {
+				subscription = given;
+				if (cancelled) {
+					given.cancel();
+					return;
+				}
+			}
+			given.request(Long.MAX_VALUE);
+		}
+
+		@Override
+		public void onNext(String siteId) {
+			synchronized (announced) {
+				if (stream != this) {
+					return;
+				}
+				stands = true;
+				boolean waiting = !announced.isEmpty();
+				announced.add(siteId);
+				if (waiting) {
+					return;
+				}
+			}
+			LOG.log(Level.FINE, "[" + name + "] the server announces new data");
+			try {
+				executor.schedule(PortalConnection.this::round, ThreadLocalRandom.current().nextLong(spreadMillis + 1), TimeUnit.MILLISECONDS);
+			} catch (RejectedExecutionException e) {
+				// being replaced or removed
+			}
+		}
+
+		@Override
+		public void onError(Throwable failure) {
+			over(failure);
+		}
+
+		@Override
+		public void onComplete() {
+			over(null);
+		}
+
+		/** What was announced meanwhile is not known: everything is looked at with the next round, which opens another. */
+		void over(Throwable failure) {
+			synchronized (announced) {
+				if (stream != this) {
+					return;
+				}
+				stream = null;
+				if (stands) {
+					announced.add("");
+				}
+			}
+			LOG.log(Level.FINE, "[" + name + "] nothing is announced for now", failure);
+		}
+
+		void cancel() {
+			Flow.Subscription open;
+			synchronized (announced) {
+				cancelled = true;
+				open = subscription;
+			}
+			if (open != null) {
+				open.cancel();
+			}
 		}
 	}
 

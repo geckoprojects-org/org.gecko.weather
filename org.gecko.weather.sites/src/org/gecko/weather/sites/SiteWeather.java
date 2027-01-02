@@ -14,6 +14,7 @@
 package org.gecko.weather.sites;
 
 import java.util.List;
+import java.util.concurrent.Flow;
 
 import org.gecko.weather.api.UnknownSiteException;
 import org.gecko.weather.model.weather.Site;
@@ -28,7 +29,7 @@ import jakarta.annotation.security.RolesAllowed;
  * somebody else and one that does not exist get the same answer.
  * <p>
  * A report is too large for one answer, so it comes in parts: the headers first, then only the
- * datasets the caller does not have yet.
+ * datasets the caller does not have yet. When to look again, {@link #changes} says.
  *
  * @author Mark Hoffmann
  * @since 28.12.2026
@@ -59,5 +60,13 @@ public interface SiteWeather {
 	 * @throws UnknownSiteException if the owner has no such site
 	 */
 	SourceDataset dataset(String siteId, String providerId, String productId, String stationId) throws UnknownSiteException;
+
+	/**
+	 * The id of each of the owner's sites that there is new data for, as it comes in. An empty
+	 * value says to look at everything: the first one, from which on nothing is missed, and one whenever
+	 * the owner has changed the sites themselves. The same
+	 * id may come several times for one issue, and the stream ends now and then; the caller opens another.
+	 */
+	Flow.Publisher<String> changes();
 
 }

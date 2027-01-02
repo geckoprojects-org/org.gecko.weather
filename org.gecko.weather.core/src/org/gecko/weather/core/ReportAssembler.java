@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.gecko.weather.api.Reports;
@@ -62,13 +63,21 @@ public class ReportAssembler implements WeatherDataSink {
 	private final SolarDatasets solar;
 	private final CoreSettings settings;
 	private final Clock clock;
+	private final Consumer<String> announce;
 	private final ConcurrentHashMap<String, Object> locks = new ConcurrentHashMap<>();
 
 	public ReportAssembler(WeatherRepository repository, SolarDatasets solar, CoreSettings settings, Clock clock) {
+		this(repository, solar, settings, clock, siteId -> {
+		});
+	}
+
+	/** @param announce told the site's id after each {@link #replace} */
+	ReportAssembler(WeatherRepository repository, SolarDatasets solar, CoreSettings settings, Clock clock, Consumer<String> announce) {
 		this.repository = requireNonNull(repository, "repository");
 		this.solar = requireNonNull(solar, "solar");
 		this.settings = requireNonNull(settings, "settings");
 		this.clock = requireNonNull(clock, "clock");
+		this.announce = requireNonNull(announce, "announce");
 	}
 
 	@Override
@@ -87,6 +96,7 @@ public class ReportAssembler implements WeatherDataSink {
 			report.getDatasets().removeIf(d -> isOfFormerStation(site, dataset, d));
 			finish(site, report);
 		}
+		announce.accept(siteId);
 	}
 
 	@Override

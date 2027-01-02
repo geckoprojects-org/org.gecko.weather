@@ -59,6 +59,9 @@ class Fetch {
 	/** So long before the next issue is expected they are asked for every round. */
 	static final Duration EARLY = Duration.ofMinutes(15);
 
+	/** After the first time something due was not there; doubled each time up to {@link #AT_LEAST}. */
+	static final Duration AGAIN = Duration.ofMinutes(5);
+
 	/** How long a site that is gone, and a superseded dataset, stay on the disk. */
 	static final Duration KEPT = Duration.ofDays(7);
 
@@ -77,6 +80,10 @@ class Fetch {
 	private final Map<String, Map<String, Instant>> issues = new HashMap<>();
 	/** Site id → before this moment nothing new is expected at the server. */
 	private final Map<String, Instant> quietUntil = new HashMap<>();
+	/** Site id → how often in a row something due was not there. */
+	private final Map<String, Integer> missed = new HashMap<>();
+	/** How long after something was due it is asked for although the server announces; null while it does not. */
+	private Duration grace;
 	/** Guarded by this, like everything written: what is purged stays purged. */
 	private boolean purged;
 
@@ -119,6 +126,24 @@ class Fetch {
 			throw failure;
 		}
 		return fetched;
+	}
+
+	/**
+	 * While the server announces what is new, it is asked only for what is overdue.
+	 *
+	 * @param grace how long after the expected time that is; null if nothing is announced
+	 */
+	void announced(Duration grace) {
+		this.grace = grace;
+	}
+
+	/** Has the headers asked for in the next round; an empty id stands for all sites. */
+	void look(String siteId) {
+		if (siteId.isEmpty()) {
+			quietUntil.clear();
+		} else {
+			quietUntil.remove(prefix + siteId);
+		}
 	}
 
 	/** Deletes every site of this connection; a round under way fails at its next write. */
@@ -223,7 +248,19 @@ class Fetch {
 			write(() -> repository.saveSite(after));
 			repository.evictArchive(id, clock.instant().minus(KEPT));
 		}
-		quietUntil.put(id, nextAsked(after, headers, clock.instant()));
+		Instant now = clock.instant();
+		if (grace == null) {
+			missed.remove(id);
+			quietUntil.put(id, nextAsked(after, headers, now));
+		} else {
+			Instant overdue = nextDue(after, headers).plus(grace);
+			int times = overdue.isAfter(now) || fetched > 0 ? 0 : missed.merge(id, 1, Integer::sum);
+			if (times == 0) {
+				missed.remove(id);
+			}
+			Duration wait = AGAIN.multipliedBy(1L << Math.min(times == 0 ? 0 : times - 1, 10));
+			quietUntil.put(id, overdue.isAfter(now) ? overdue : now.plus(wait.compareTo(AT_LEAST) < 0 ? wait : AT_LEAST));
+		}
 		return fetched;
 	}
 
@@ -233,13 +270,19 @@ class Fetch {
 	 * or without such a promise is asked for every round.
 	 */
 	static Instant nextAsked(Site site, List<SourceDataset> headers, Instant now) {
+		Instant early = nextDue(site, headers).minus(EARLY);
+		return early.isBefore(now.plus(AT_LEAST)) ? early : now.plus(AT_LEAST);
+	}
+
+	/** The earliest of the headers; long past for what is missing or comes without a promise. */
+	private static Instant nextDue(Site site, List<SourceDataset> headers) {
 		boolean complete = site.getBindings().stream().filter(StationBinding.class::isInstance).map(StationBinding.class::cast)
 				.allMatch(b -> headers.stream().anyMatch(h -> b.getStation().getId().equals(h.getStationId())));
 		if (headers.isEmpty() || !complete) {
-			return now;
+			return Instant.EPOCH;
 		}
-		return headers.stream().map(h -> h.getRetrievedAt() == null || h.getExpectedRefresh() == null ? now
-				: h.getRetrievedAt().plus(h.getExpectedRefresh()).minus(EARLY)).reduce(now.plus(AT_LEAST), (a, b) -> a.isBefore(b) ? a : b);
+		return headers.stream().map(h -> h.getRetrievedAt() == null || h.getExpectedRefresh() == null ? Instant.EPOCH
+				: h.getRetrievedAt().plus(h.getExpectedRefresh())).min(Comparator.naturalOrder()).orElseThrow();
 	}
 
 	private Map<String, Instant> storedIssues(String id) {

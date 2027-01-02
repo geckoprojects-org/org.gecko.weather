@@ -8,7 +8,7 @@ Diese Seite zeigt die Vorhersage für die Standorte, die dieses Portal von einem
 
 ## Standorte ändern
 
-Standorte werden am Portal des Wetterservers gepflegt, nicht hier. Eine Änderung dort erscheint hier nach einigen Minuten.
+Standorte werden am Portal des Wetterservers gepflegt, nicht hier. Eine Änderung dort erscheint hier meist in weniger als einer Minute, spätestens nach einigen Minuten.
 
 Die gemeinsamen Standorte sehen alle, die hier das Wetter sehen dürfen.
 

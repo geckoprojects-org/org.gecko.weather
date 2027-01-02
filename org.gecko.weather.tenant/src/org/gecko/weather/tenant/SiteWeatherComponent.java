@@ -15,6 +15,7 @@ package org.gecko.weather.tenant;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.Flow;
 import java.util.stream.Stream;
 
 import org.gecko.weather.api.SiteRegistry;
@@ -45,11 +46,14 @@ public class SiteWeatherComponent implements SiteWeather {
 
 	private final OwnSites sites;
 	private final WeatherService weather;
+	private final Announcements announcements;
 
 	@Activate
-	public SiteWeatherComponent(@Reference Caller caller, @Reference SiteRegistry registry, @Reference WeatherService weather) {
+	public SiteWeatherComponent(@Reference Caller caller, @Reference SiteRegistry registry, @Reference WeatherService weather,
+			@Reference Announcements announcements) {
 		this.sites = new OwnSites(caller, registry);
 		this.weather = weather;
+		this.announcements = announcements;
 	}
 
 	@Override
@@ -68,6 +72,13 @@ public class SiteWeatherComponent implements SiteWeather {
 				.filter(d -> Objects.equals(providerId, d.getProviderId()) && Objects.equals(productId, d.getProductId())
 						&& Objects.equals(blankToNull(stationId), d.getStationId()))
 				.findFirst().map(ShortForm::shorten).orElse(null);
+	}
+
+	@Override
+	public Flow.Publisher<String> changes() {
+		// now, not with the first value: only this thread carries the caller
+		String owner = sites.owner();
+		return announcements.of(owner, siteId -> sites.owns(owner, siteId));
 	}
 
 	private Stream<SourceDataset> shown(Site site) {

@@ -144,6 +144,12 @@ claim, and loosening that for one service would loosen it for all.
   and a gateway that logs addresses would log where people live. Names on renaming still do; the
   portal cuts its access logs at the question mark.
 - **A site does not move.** Other coordinates are another site: its history belongs to the old place.
+- **The server announces what is new** (2027-01-02, Mark Hoffmann): `SiteWeather.changes()` is a stream with the
+  ids of the owner's sites that have new data, over REST as Server-Sent Events. It carries no data; the companion
+  fetches as below. What was expected and not announced is asked for after 30 minutes, then ever more rarely. Without
+  the stream, or with it switched off, the companion asks around the time the next issue is expected and once an hour.
+  The access and the list of sites are checked every five minutes either way. Not an event of the registry: that would
+  reach everybody who reads the registry, and say nothing about whose site it is.
 - **The companion asks for headers first** and fetches a dataset only when `issuedAt` is newer than
   its own. With MOSMIX every six hours that is four fetches a day and site.
 - **Only stations somebody wanted are handed out**, not the three nearest the server binds: the chosen

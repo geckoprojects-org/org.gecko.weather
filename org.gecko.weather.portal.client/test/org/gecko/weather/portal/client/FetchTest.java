@@ -29,6 +29,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntPredicate;
 
@@ -146,9 +147,37 @@ class FetchTest {
 		binding.setStation(WeatherFactory.eINSTANCE.createStation());
 		binding.getStation().setId("10488");
 		home.getBindings().add(binding);
-		assertThat(Fetch.nextAsked(home, List.of(promised("10487", NINE, THREE)), THREE)).isEqualTo(THREE);
+		assertThat(Fetch.nextAsked(home, List.of(promised("10487", NINE, THREE)), THREE)).isBefore(THREE);
 		assertThat(Fetch.nextAsked(home, List.of(promised("10488", NINE, THREE)), THREE)).isEqualTo(THREE.plus(Fetch.AT_LEAST));
-		assertThat(Fetch.nextAsked(home, List.of(), THREE)).isEqualTo(THREE);
+		assertThat(Fetch.nextAsked(home, List.of(), THREE)).isBefore(THREE);
+	}
+
+	@Test
+	void whileTheServerAnnouncesItIsAskedOnlyForWhatIsOverdueAndEverMoreRarely() {
+		Clock clock = mock(Clock.class);
+		Fetch told = new Fetch("default", repository,
+				new ReportAssembler(repository, new SolarDatasets(new SpaSolarService(Clock.systemUTC())), CoreSettings.DEFAULTS, clock), clock);
+		told.announced(Duration.ofMinutes(30));
+		Site home = site("home");
+		list(home);
+		offer("home", promised("10487", NINE, NINE));
+		List<Integer> asked = new ArrayList<>();
+		when(server.datasets("home")).thenAnswer(i -> {
+			asked.add((int) Duration.between(NINE, clock.instant()).toMinutes());
+			return List.of(ShortForm.header(promised("10487", NINE, NINE)));
+		});
+		for (int minutes = 0; minutes <= 600; minutes += 5) {
+			when(clock.instant()).thenReturn(NINE.plus(Duration.ofMinutes(minutes)));
+			if (minutes == 100) {
+				told.look("office");
+			}
+			if (minutes == 200) {
+				told.look("home");
+			}
+			told.run(server);
+		}
+		assertThat(asked).as("when announced, half an hour after it was due, then less and less")
+				.containsExactly(0, 200, 390, 395, 405, 425, 465, 525, 585);
 	}
 
 	private static SourceDataset promised(String station, Instant issued, Instant retrieved) {

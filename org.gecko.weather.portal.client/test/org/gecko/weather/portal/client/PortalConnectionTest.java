@@ -18,6 +18,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -33,7 +37,9 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.SubmissionPublisher;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 import org.eclipse.fennec.services.client.DdsrClient;
 import org.eclipse.fennec.services.client.ServiceProxyFactory;
@@ -69,6 +75,7 @@ class PortalConnectionTest {
 	private volatile String secret = "right";
 	private volatile int broken;
 	private int interval = 3600;
+	private boolean announcements = true;
 
 	@BeforeEach
 	void setUp() throws IOException {
@@ -137,6 +144,56 @@ class PortalConnectionTest {
 		issuer.stop(0);
 		later(PortalConnection.CHECK_PAUSE);
 		assertThat(connection.check(LONG)).isEqualTo(State.FAILED);
+	}
+
+	@Test
+	void whatTheServerAnnouncesIsLookedAtAtOnce() {
+		SubmissionPublisher<String> changes = new SubmissionPublisher<>(Runnable::run, 8);
+		when(server.changes()).thenReturn(changes);
+		PortalConnection connection = stored();
+		until(changes::hasSubscribers);
+		verify(server, times(1)).datasets("home");
+
+		changes.submit("");
+		verify(server, timeout(5000).times(2)).datasets("home");
+		changes.submit("home");
+		verify(server, timeout(5000).times(3)).datasets("home");
+
+		connection.deactivate();
+		until(() -> !changes.hasSubscribers());
+	}
+
+	@Test
+	void aStreamThatEndsIsOpenedAgainAndARefusedAccessClosesIt() {
+		interval = 1;
+		SubmissionPublisher<String> first = new SubmissionPublisher<>(Runnable::run, 8);
+		SubmissionPublisher<String> second = new SubmissionPublisher<>(Runnable::run, 8);
+		when(server.changes()).thenThrow(new IllegalStateException("an older server")).thenReturn(first, second);
+		PortalConnection connection = connection("right");
+		until(first::hasSubscribers);
+		assertThat(connection.state()).as("without announcements nothing is missing").isEqualTo(State.CONNECTED);
+		first.close();
+		until(second::hasSubscribers);
+
+		secret = "another";
+		await(connection, State.REFUSED);
+		until(() -> !second.hasSubscribers());
+	}
+
+	@Test
+	void withoutAnnouncementsNoStreamIsOpened() {
+		announcements = false;
+		interval = 1;
+		await(connection("right"), State.CONNECTED);
+		rounds(2);
+		verify(server, never()).changes();
+	}
+
+	private static void until(BooleanSupplier reached) {
+		for (int i = 0; i < 500 && !reached.getAsBoolean(); i++) {
+			pause();
+		}
+		assertThat(reached.getAsBoolean()).isTrue();
 	}
 
 	@Test
@@ -295,10 +352,12 @@ class PortalConnectionTest {
 		PortalConnection.Config config = mock(PortalConnection.Config.class);
 		when(config.connection()).thenReturn("default");
 		when(config.intervalSeconds()).thenReturn(interval);
+		when(config.announcements()).thenReturn(announcements);
+		when(config.graceMinutes()).thenReturn(30);
 		when(config.token_uri()).thenReturn("http://" + issuer.getAddress().getAddress().getHostAddress() + ":" + issuer.getAddress().getPort() + "/token");
 		when(config.client_id()).thenReturn("access");
 		when(config._client_secret()).thenReturn(secret);
-		PortalConnection connection = new PortalConnection(client, proxies, new XmiFolderRepository(tmp), mock(WeatherDataSink.class), config, clock);
+		PortalConnection connection = new PortalConnection(client, proxies, new XmiFolderRepository(tmp), mock(WeatherDataSink.class), config, clock, Duration.ZERO);
 		open.add(connection);
 		return connection;
 	}

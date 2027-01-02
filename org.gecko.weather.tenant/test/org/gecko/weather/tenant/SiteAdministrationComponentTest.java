@@ -24,7 +24,9 @@ import static org.mockito.Mockito.when;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Flow;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -67,10 +69,12 @@ class SiteAdministrationComponentTest {
 	private SiteRegistryImpl registry;
 	private SiteAdministrationComponent service;
 
+	private final Announcements announcements = new Announcements();
+
 	@BeforeEach
 	void setUp() {
 		registry = new SiteRegistryImpl(new XmiFolderRepository(tmp), () -> List.of(new Stations()), CoreSettings.DEFAULTS, Clock.systemUTC());
-		service = new SiteAdministrationComponent(() -> owner, registry, ingest, places);
+		service = new SiteAdministrationComponent(() -> owner, registry, ingest, places, announcements);
 		when(ingest.status()).thenReturn(List.of(idle("MOSMIX_L")));
 	}
 
@@ -245,9 +249,50 @@ class SiteAdministrationComponentTest {
 	}
 
 	@Test
+	void whoeverReadsTheSitesHearsOfEveryChangeAndNobodyElse() {
+		List<String> heard = heardBy("anna");
+		List<String> others = heardBy("bert");
+		String id = service.create(wanted("Home", 51.05, 13.74), "").getId();
+		assertThat(heard).hasSize(2);
+		service.rename(id, "House");
+		assertThat(heard).hasSize(3);
+		service.assignStation(id, "");
+		assertThat(heard).hasSize(4);
+		service.remove(id);
+		assertThat(heard).hasSize(5).containsOnly("");
+		assertThat(others).as("that it stands").containsExactly("");
+	}
+
+	private List<String> heardBy(String who) {
+		List<String> heard = new ArrayList<>();
+		announcements.of(who, id -> false).subscribe(new Flow.Subscriber<>() {
+			@Override
+			public void onSubscribe(Flow.Subscription given) {
+				given.request(Long.MAX_VALUE);
+			}
+
+			@Override
+			public void onNext(String value) {
+				heard.add(value);
+			}
+
+			@Override
+			public void onError(Throwable failure) {
+				heard.add("error");
+			}
+
+			@Override
+			public void onComplete() {
+				heard.add("over");
+			}
+		});
+		return heard;
+	}
+
+	@Test
 	void aCallWithoutAVerifiedOwnerIsRefusedByEveryOperation() {
 		String id = service.create(wanted("Home", 51.05, 13.74), "").getId();
-		SiteAdministrationComponent real = new SiteAdministrationComponent(new TokenCaller(), registry, ingest, places);
+		SiteAdministrationComponent real = new SiteAdministrationComponent(new TokenCaller(), registry, ingest, places, announcements);
 		try {
 			for (Runnable call : List.<Runnable>of(real::sites, () -> real.propose(place(51.05, 13.74), 3),
 					() -> real.create(wanted("x", 51.05, 13.74), ""), () -> real.rename(id, "x"), () -> real.assignStation(id, "next"),
