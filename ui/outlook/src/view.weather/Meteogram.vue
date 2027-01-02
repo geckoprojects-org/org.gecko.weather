@@ -301,7 +301,7 @@ function anchor(x: number): 'start' | 'end' {
     <path v-if="shown('stationTemp')" class="line station" :d="measuredTempPath" />
     <g v-if="nowX !== undefined" class="now">
       <line :x1="nowX" :x2="nowX" :y1="TOP - 6" :y2="RAIN_BASE" />
-      <text :x="nowX + (anchor(nowX) === 'end' ? -5 : 5)" :y="TOP + 10" :text-anchor="anchor(nowX)">jetzt</text>
+      <text :x="nowX + (anchor(nowX) === 'end' ? -5 : 5)" :y="RAD_TOP - 1" :text-anchor="anchor(nowX)">jetzt</text>
     </g>
     <g v-for="e in extremes" :key="'x' + e.i" class="extreme" :class="{ station: e.station }">
       <circle :cx="e.x" :cy="yTemp(e.t)" r="4" />

@@ -216,7 +216,7 @@ const tooltipLeft = computed(() => {
               v-for="s in switches"
               :key="s.series"
               type="button"
-              class="switch"
+              class="line-toggle"
               :aria-pressed="!hidden.includes(s.series)"
               :title="hidden.includes(s.series) ? 'Einblenden' : 'Ausblenden'"
               @click="toggle(s.series)"
@@ -274,6 +274,7 @@ const tooltipLeft = computed(() => {
 
 <style scoped>
 .hourly-frame {
+  container-type: inline-size;
   overflow-x: auto;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -316,10 +317,13 @@ const tooltipLeft = computed(() => {
   color: var(--muted);
   padding: 0 8px 4px;
   width: max-content;
+  /* the visible part of the strip, or what is beyond it could never be reached */
+  max-width: 100cqi;
+  box-sizing: border-box;
 }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend .switches { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.switch {
+.line-toggle {
   font: inherit;
   color: var(--ink-2);
   display: inline-flex;
@@ -331,8 +335,8 @@ const tooltipLeft = computed(() => {
   padding: 4px 10px;
   cursor: pointer;
 }
-.switch[aria-pressed='false'] { color: var(--muted); border-style: dashed; text-decoration: line-through; }
-.switch[aria-pressed='false'] .key { opacity: .35; }
+.line-toggle[aria-pressed='false'] { color: var(--muted); border-style: dashed; text-decoration: line-through; }
+.line-toggle[aria-pressed='false'] .key { opacity: .35; }
 .legend .group { gap: 12px; margin: 0; font-size: inherit; }
 .key { display: inline-block; }
 .key.line { width: 14px; height: 2px; border-radius: 1px; }
