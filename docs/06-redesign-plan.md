@@ -51,7 +51,7 @@ Goal: a real, green, empty workspace, so that no later increment is blocked on t
 | # | Increment | Effort | Status |
 | --- | --- | --- | --- |
 | 0.1 | bnd workspace on the Fennec `cnf` template rather than the old one; Gradle wrapper, licence config | S | **done** — template debris removed, old `weather.model` reference dropped |
-| 0.2 | Baseline: Java 21, bnd 7.4, OSGi R8 | S | **done** — [ADR-0006](adr/0006-java-baseline-toolchain.md) |
+| 0.2 | Baseline: Java 25 (raised from 21 on 2026-10-22), bnd 7.4, OSGi R8 | S | **done** — [ADR-0006](adr/0006-java-baseline-toolchain.md) |
 | 0.3 | CI: Jenkins for build/test/release, GitHub Actions as licence/build/test pre-gate | S | **done** — `DEV-8`, `C-6` |
 | 0.4 | `docs/` as the canonical documentation home | S | **done** — `DEV-12` |
 | 0.6 | Branch and coordinates | S | **done** — `sunorcloud`, group unchanged ([ADR-0001](adr/0001-greenfield-new-repository.md)) |
@@ -165,7 +165,7 @@ Everything valuable that no longer changes the architecture. Order by whichever 
 | 4.6 | Health endpoint, metrics, jitter, failure isolation, backup/restore, upgrade path, footprint | M | `OPS-3`, `OPS-4`, `OPS-11`, `OPS-13`…`OPS-15` |
 | 4.7 | Resolve `QR-10` / `Q-A`: authentication, or a documented decision to delegate it | S–M | `QR-10` |
 | 4.8 | Site attributes for tilt and azimuth, add-on module preparation only | S | `INT-16`, `Q-J` |
-| 4.9 | **First local-station provider** — Ecowitt gateway upload (HTTP POST in the device's format) or Bresser, mapped to canonical kinds, `Origin.LOCAL_STATION`, pushed through `WeatherDataSink.append`; manual binding by device id | M | `M-17`; the own station beside the forecasts — **done 2026-10-22** as `org.gecko.weather.provider.ecowitt`: WS90/WS80 over rtl_433 on an RTL-SDR stick (HTTP line stream), configured per station; gateway upload still open |
+| 4.9 | **First local-station provider** — Ecowitt gateway upload (HTTP POST in the device's format) or Bresser, mapped to canonical kinds, `Origin.LOCAL_STATION`, pushed through `WeatherDataSink.append`; manual binding by device id | M | `M-17`; the own station beside the forecasts — built 2026-10-22 as `org.gecko.weather.provider.ecowitt` (WS90/WS80 over rtl_433 on an RTL-SDR stick) and **moved out the same day**: the station provider becomes an open workspace of its own, not part of this one ([ADR-0015](adr/0015-repository-split.md) is to say so); it pushes through `WeatherDataSink.append` from outside, the kernel keeps the sink, `Origin.LOCAL_STATION`, the station-health kinds and the outlook's observation. **Back here since 2027-01** because the companion ([ADR-0017](adr/0017-portal-access-and-companion.md)) runs it for the house's own station, over MQTT; it leaves once the workspace of its own exists |
 
 ## Deferred indefinitely
 

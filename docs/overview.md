@@ -74,7 +74,7 @@ layer, OCL/QVT and a Lucene integration that Gecko did not have.
 | How do we support different sources and formats? | Provider SPI with transport separated from decoder | [ADR-0003](adr/0003-provider-spi.md) |
 | How do we get durability? | Durable repository (XMI folder now, Fennec persistence / Lucene prepared) | [ADR-0004](adr/0004-persistence-index-split.md) |
 | How do we name model concepts? | Provider-neutral, canonical measurement kinds with qualifiers | [ADR-0005](adr/0005-provider-neutral-model.md) |
-| What toolchain? | Java 21, bnd 7.4, OSGi R8 | [ADR-0006](adr/0006-java-baseline-toolchain.md) |
+| What toolchain? | Java 25, bnd 7.4, OSGi R8 | [ADR-0006](adr/0006-java-baseline-toolchain.md) |
 | How is ingest scheduled and hardened? | Ingest runtime with conditional GET, retry, per-provider isolation | [ADR-0007](adr/0007-ingest-and-scheduling.md) |
 | How is the HTTP API shaped? | **Deferred** — no API in the MVP; analysis kept | [ADR-0008](adr/0008-rest-api-design.md) |
 | What is the central domain entity? | The **site**, with persisted source bindings — not the station | [ADR-0009](adr/0009-site-as-central-entity.md) |

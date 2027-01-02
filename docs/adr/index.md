@@ -26,7 +26,7 @@ One file per decision. Copy [0000-template.md](0000-template.md) to start a new 
 | [0003](0003-provider-spi.md) | Provider SPI with transport separated from decoding, streaming sink | Proposed | More interfaces than a monolithic fetcher; two very different decoder effort classes behind one interface |
 | [0004](0004-persistence-index-split.md) | Durable repository, separate rebuildable Lucene index | Proposed | Data written twice; rebuild path must be tested; **backend still open** |
 | [0005](0005-provider-neutral-model.md) | Provider-neutral model with canonical measurement kinds | Proposed | Vocabulary must be curated; adding a quantity is a core release; **declarative mechanism still open** |
-| [0006](0006-java-baseline-toolchain.md) | Java 21, bnd 7.4, OSGi R8 | Proposed | Diverges from Java 17 / bnd 7.0.0; runs a bnd **snapshot** until 7.4.0 ships |
+| [0006](0006-java-baseline-toolchain.md) | Java 25 (was 21), bnd 7.4, OSGi R8 | Proposed | Diverges from Java 17 / bnd 7.0.0; runs a bnd **snapshot** until 7.4.0 ships |
 | [0007](0007-ingest-and-scheduling.md) | Ingest runtime with conditional GET, retry, per-provider isolation | Accepted | Ingest becomes a component with its own state, not a cron method |
 | [0008](0008-rest-api-design.md) | Versioned, OpenAPI-first REST API with RFC 9457 errors | Proposed | Version segment must be honoured; no compatibility layer; timestep grouping stays hand-written |
 | [0009](0009-site-as-central-entity.md) | The site is the central entity, not the station | Accepted | Sites are state that must be stored, resolved and maintained |
