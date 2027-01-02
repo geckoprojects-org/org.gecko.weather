@@ -5,7 +5,7 @@
  * radiation as a stacked area (diffuse below, direct on top — the split a PV estimate needs),
  * precipitation as bars; each band has its own scale and is labelled directly (the extremes, the
  * radiation peak, every wet hour), so no number is read off the wrong axis. Where a source does not
- * split the radiation (MOSMIX beyond ICON-D2's 48 h), the global value is a dashed line. Night hours
+ * split the radiation (MOSMIX beyond ICON-D2's 48 h), the global value is a line. Night hours
  * are shaded, sunrise and sunset marked.
  *
  * The UV index has no hours: DWD publishes one maximum per day. It sits as a mark at the day's
@@ -210,7 +210,7 @@ const directAreas = computed(() =>
   runs.value.map((r) => area(r, (h) => h.diffuseRadiation!, (h) => h.diffuseRadiation! + h.directRadiation!)),
 )
 
-/** Global radiation where it is not split — a dashed line */
+/** Global radiation where it is not split — a line */
 const globalOnly = computed(() => {
   let d = ''
   let pen = false
@@ -304,14 +304,11 @@ function anchor(x: number): 'start' | 'end' {
     <g class="grid">
       <template v-for="g in tempGrid" :key="'g' + g">
         <line :x1="0" :x2="width" :y1="yTemp(g)" :y2="yTemp(g)" />
-        <text class="axis" x="4" :y="yTemp(g) - 4">{{ g }}°</text>
       </template>
       <line class="separator" :x1="0" :x2="width" :y1="RAD_TOP - GAP / 2" :y2="RAD_TOP - GAP / 2" />
       <line :x1="0" :x2="width" :y1="yRad(radMax)" :y2="yRad(radMax)" />
-      <text class="axis" x="4" :y="yRad(radMax) - 4">{{ radMax }} W/m²</text>
       <line class="baseline" :x1="0" :x2="width" :y1="RAD_BASE + 0.5" :y2="RAD_BASE + 0.5" />
       <line class="separator" :x1="0" :x2="width" :y1="RAIN_TOP - GAP / 2" :y2="RAIN_TOP - GAP / 2" />
-      <text class="axis" x="4" :y="RAIN_TOP + 2">mm</text>
       <line class="baseline" :x1="0" :x2="width" :y1="RAIN_BASE + 0.5" :y2="RAIN_BASE + 0.5" />
       <text v-if="dry && shown('rain', main)" class="axis" x="30" :y="RAIN_BASE - 6">kein Niederschlag erwartet</text>
     </g>
@@ -329,19 +326,18 @@ function anchor(x: number): 'start' | 'end' {
     <g v-if="shown('rad', main)" :class="old(main)">
       <path v-for="(d, k) in diffuseAreas" :key="'df' + k" class="rad diffuse" :d="d" />
       <path v-for="(d, k) in directAreas" :key="'dr' + k" class="rad direct" :d="d" />
-      <path class="rad global" :d="globalOnly" />
     </g>
-    <!-- a seam in the surface colour keeps a line readable on the areas -->
-    <template v-for="l in compared" :key="'cr' + l.key">
-      <g v-if="shown('rad', l)" :class="old(l)">
-        <path class="line halo" :d="comparedPath(l, (p) => p.globalRadiation, yRad)" />
-        <path class="line" :class="l.slot" :d="comparedPath(l, (p) => p.globalRadiation, yRad)" />
-      </g>
+    <!-- a seam in the surface colour keeps a line readable on the areas; all seams lie below all lines,
+         or the one of a station with the same values would wipe out the site's own line -->
+    <template v-for="l in compared" :key="'ch' + l.key">
+      <path v-if="shown('rad', l)" class="line halo" :d="comparedPath(l, (p) => p.globalRadiation, yRad)" />
     </template>
-    <g v-if="shown('rad', own)" :class="old(own)">
-      <path class="line halo" :d="measuredRadPath" />
-      <path class="line station" :d="measuredRadPath" />
-    </g>
+    <path v-if="shown('rad', own)" class="line halo" :d="measuredRadPath" />
+    <path v-if="shown('rad', main)" class="rad global" :class="old(main)" :d="globalOnly" />
+    <template v-for="l in compared" :key="'cr' + l.key">
+      <path v-if="shown('rad', l)" class="line" :class="[l.slot, old(l)]" :d="comparedPath(l, (p) => p.globalRadiation, yRad)" />
+    </template>
+    <path v-if="shown('rad', own)" class="line station" :class="old(own)" :d="measuredRadPath" />
     <text v-if="radPeak && shown('rad', main)" class="peak" :x="xCenter(radPeak.i)" :y="yRad(radPeak.w) - 5" text-anchor="middle">{{ whole(radPeak.w) }} W/m²</text>
     <line v-if="active !== null" class="cursor" :x1="xCenter(active)" :x2="xCenter(active)" :y1="RAD_TOP" :y2="RAD_BASE" />
 
@@ -352,7 +348,13 @@ function anchor(x: number): 'start' | 'end' {
     <path v-if="shown('temp', own)" class="line station" :class="old(own)" :d="measuredTempPath" />
     <g v-if="nowX !== undefined" class="now">
       <line :x1="nowX" :x2="nowX" :y1="TOP - 6" :y2="RAIN_BASE" />
-      <text :x="nowX + (anchor(nowX) === 'end' ? -5 : 5)" :y="RAD_TOP - 1" :text-anchor="anchor(nowX)">jetzt</text>
+      <text :x="nowX + (anchor(nowX) === 'end' ? -5 : 5)" :y="RAD_TOP - GAP / 2 - 1" :text-anchor="anchor(nowX)">jetzt</text>
+    </g>
+    <!-- after the lines: now may stand right at the left edge -->
+    <g>
+      <text v-for="g in tempGrid" :key="'a' + g" class="axis" x="4" :y="yTemp(g) - 4">{{ g }}°</text>
+      <text class="axis" x="4" :y="yRad(radMax) - 4">{{ radMax }} W/m²</text>
+      <text class="axis" x="4" :y="RAIN_TOP + 2">mm</text>
     </g>
     <g v-for="e in extremes" :key="'x' + e.x" class="extreme" :class="e.slot">
       <circle :cx="e.x" :cy="yTemp(e.t)" r="4" />
@@ -395,7 +397,7 @@ svg { display: block; overflow: visible; }
 .line.compared1 { stroke: var(--w-compared-1); stroke-dasharray: 8 4; }
 .line.compared2 { stroke: var(--w-compared-2); stroke-dasharray: 2 4; }
 .line.halo { stroke: var(--surface); stroke-width: 5; }
-.extreme text, .peak { paint-order: stroke; stroke: var(--surface); stroke-width: 3; stroke-linejoin: round; }
+.extreme text, .peak, .bar-label, .axis { paint-order: stroke; stroke: var(--surface); stroke-width: 3; stroke-linejoin: round; }
 .old { opacity: .4; filter: saturate(.4); }
 .extreme circle { fill: var(--w-temp); stroke: var(--surface); stroke-width: 2; }
 .extreme.own circle { fill: var(--w-station); }
@@ -408,7 +410,7 @@ svg { display: block; overflow: visible; }
 .rad.diffuse { fill: color-mix(in srgb, var(--s2) 42%, var(--surface)); }
 /* a 2px surface seam between the stacked parts */
 .rad.direct, .rad.diffuse { stroke: var(--surface); stroke-width: 1; stroke-linejoin: round; }
-.rad.global { fill: none; stroke: var(--s2); stroke-width: 2; stroke-dasharray: 5 4; }
+.rad.global { fill: none; stroke: var(--s2); stroke-width: 3; stroke-linejoin: round; }
 .peak { font-size: 11px; font-weight: 600; fill: var(--ink); }
 .cursor { stroke: var(--ink-2); stroke-width: 1; opacity: .5; }
 .bar.rain { fill: var(--s1); }

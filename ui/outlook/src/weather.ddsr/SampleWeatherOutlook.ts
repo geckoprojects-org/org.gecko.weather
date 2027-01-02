@@ -49,7 +49,7 @@ export class SampleWeatherOutlook implements WeatherOutlook {
       siteName: SITE.name,
       generatedAt: this.now(),
       fetchedAt: new Date(this.now().getTime() - 2 * HOUR),
-      hours: [...past, ...hours.slice(0, 24)],
+      hours: [...past, ...hours.slice(0, 24).map((h, i) => (i < 12 ? h : unsplit(h)))],
       measured: measured(this.now(), start - PAST_HOURS * HOUR),
       today,
       days,
@@ -67,6 +67,9 @@ export class SampleWeatherOutlook implements WeatherOutlook {
     }
   }
 }
+
+/** As from the DWD station alone, without the parts of the radiation */
+const unsplit = (h: HourValue): HourValue => ({ ...h, directRadiation: undefined, diffuseRadiation: undefined })
 
 /** Another DWD station: the same curve, warmer or colder */
 function compared(stationId: string, name: string, fetchedAt: Date, hours: HourValue[], offset: number): ForecastStation {

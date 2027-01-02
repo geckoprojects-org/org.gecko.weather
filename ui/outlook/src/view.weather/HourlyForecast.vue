@@ -172,7 +172,7 @@ const tooltipRows = computed((): TooltipRow[] => {
     ...temperatures,
     ...(m?.temperature !== undefined ? [{ label: 'gemessen', value: `${degrees(m.temperature)}C`, key: 'line station', sub: true }] : []),
     { label: 'Taupunkt', value: `${degrees(h.dewPoint)}C`, sub: true },
-    { label: 'Strahlung global', value: `${whole(h.globalRadiation)} W/m²`, key: split ? '' : 'dash' },
+    { label: 'Strahlung global', value: `${whole(h.globalRadiation)} W/m²`, key: split ? '' : 'line global' },
     ...(split
       ? [
           { label: 'direkt', value: `${whole(h.directRadiation)} W/m²`, key: 'box direct', sub: true },
@@ -259,7 +259,7 @@ const tooltipLeft = computed(() => {
           <span v-if="forecast && isShown('rad') && lines.some((l) => l.slot === 'main' && isShown(l.key))" class="group">
             <span><i class="key box direct" />direkt</span>
             <span><i class="key box diffuse" />diffus</span>
-            <span><i class="key dash" />global, wo nicht aufgeteilt</span>
+            <span><i class="key line global" />global, wo nicht aufgeteilt</span>
           </span>
           <span><i class="key night" />Nacht</span>
           <span v-if="sunDays.some((d) => d.uvIndexMax !== undefined)"><i class="key uv" />UV-Index, Tagesmaximum</span>
@@ -374,7 +374,7 @@ const tooltipLeft = computed(() => {
 .key.compared2 { background: repeating-linear-gradient(90deg, var(--w-compared-2) 0 2px, transparent 2px 4px); }
 .key.direct { background: var(--s2); }
 .key.diffuse { background: color-mix(in srgb, var(--s2) 42%, var(--surface)); }
-.key.dash { width: 14px; height: 0; border-top: 2px dashed var(--s2); }
+.key.global { background: var(--s2); height: 3px; }
 .key.rain { background: var(--s1); }
 .key.night { width: 12px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .key.uv { width: 8px; height: 8px; border-radius: 50%; border: 1.4px solid var(--ink-2); }
@@ -417,5 +417,4 @@ dt.sub { padding-left: 18px; font-size: 11.5px; }
 dd.sub { font-weight: 400; color: var(--ink-2); font-size: 11.5px; }
 dt .key.line { height: 2px; border-radius: 1px; }
 dt .key.box { width: 9px; height: 9px; border-radius: 2px; }
-dt .key.dash { height: 0; border-top: 2px dashed var(--s2); }
 </style>
