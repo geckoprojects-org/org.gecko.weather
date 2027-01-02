@@ -345,9 +345,13 @@ const disturbed = computed(() => connectionProblem(siteConnection.value))
 </template>
 
 <style scoped>
-.toolbar { margin-top: 0; }
+/* what does not fit goes to the next line as a whole, the reading time first */
+.toolbar { margin-top: 0; flex-wrap: wrap; row-gap: 8px; }
+.toolbar .btn { white-space: nowrap; }
 .site { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.site { max-width: 100%; }
 .site select {
+  min-width: 0;
   font: inherit;
   color: var(--ink);
   background: var(--surface);
