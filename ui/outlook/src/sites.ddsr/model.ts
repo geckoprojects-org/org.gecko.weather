@@ -7,7 +7,7 @@
  * site administration speaks it: sites, positions and station bindings.
  */
 import type { EClass, EObject, EPackage } from '@emfts/core'
-import { Refusal, type OwnSite, type RefusalReason, type StationInfo } from '../contracts.js'
+import { Refusal, type OwnSite, type PlaceInfo, type RefusalReason, type StationInfo } from '../contracts.js'
 import { many, num, one, registerPackage, text } from '../emf.js'
 
 import ecoreXml from '../../../../org.gecko.weather.model/model/weather.ecore?raw'
@@ -37,7 +37,8 @@ export function toStation(binding: EObject): StationInfo {
 
 export function toOwnSite(site: EObject): OwnSite {
   const position = one(site, 'position')
-  const binding = many(site, 'bindings').find((b) => b.eClass().getName() === 'StationBinding')
+  // the site's own first, then those added
+  const [binding, ...added] = many(site, 'bindings').filter((b) => b.eClass().getName() === 'StationBinding')
   return {
     id: text(site, 'id') ?? '',
     name: text(site, 'name') ?? text(site, 'id') ?? '',
@@ -45,6 +46,17 @@ export function toOwnSite(site: EObject): OwnSite {
     longitude: (position && num(position, 'longitude')) ?? NaN,
     station: binding ? toStation(binding) : undefined,
     stationFixed: !!binding && text(binding, 'origin') === 'MANUAL',
+    added: added.map(toStation),
+  }
+}
+
+export function toPlace(place: EObject): PlaceInfo {
+  const position = one(place, 'position')
+  return {
+    name: text(place, 'name') ?? '',
+    region: text(place, 'region') ?? '',
+    latitude: (position && num(position, 'latitude')) ?? NaN,
+    longitude: (position && num(position, 'longitude')) ?? NaN,
   }
 }
 
@@ -64,6 +76,13 @@ export function fromPlace(latitude: number, longitude: number): EObject {
   return position
 }
 
+/** What is looked for; in the body, for the address of a request is what gateways log */
+export function fromPlaceName(name: string): EObject {
+  const place = create('Place')
+  set(place, 'name', name)
+  return place
+}
+
 /** Name and position, all the server reads of a wanted site */
 export function fromWanted(name: string, latitude: number, longitude: number): EObject {
   const site = create('Site')
@@ -72,7 +91,7 @@ export function fromWanted(name: string, latitude: number, longitude: number): E
   return site
 }
 
-const REASONS: RefusalReason[] = ['ACCESS', 'IN_USE', 'FULL', 'NAME', 'POSITION', 'STATION', 'NOT_COVERED', 'LIMIT', 'NOT_READY']
+const REASONS: RefusalReason[] = ['ACCESS', 'IN_USE', 'FULL', 'NAME', 'POSITION', 'STATION', 'STATION_LIMIT', 'NOT_COVERED', 'LIMIT', 'NOT_READY']
 
 /**
  * The client reports a failed call as "REST call failed: <status> … — <url>", then the body on a line

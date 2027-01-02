@@ -27,7 +27,8 @@ import org.osgi.annotation.versioning.ProviderType;
  * <p>
  * Bindings are resolved per product by the {@link org.gecko.weather.api.spi.SiteBindingResolver}s
  * present at the time; several stations per product may be bound, ranked by distance. A manual
- * assignment becomes rank 0 and is kept across {@link #rebind(String)}.
+ * assignment becomes rank 0 and is kept across {@link #rebind(String)}. Further locations may be added
+ * by hand beside it: they rank behind it and before the automatic ones ({@link SiteStations}).
  *
  * @author Mark Hoffmann
  * @since 03.10.2026
@@ -82,6 +83,23 @@ public interface SiteRegistry {
 	 * @throws UnknownSiteException if no such site is registered
 	 */
 	Site unassign(String siteId, String providerId, String productId);
+
+	/**
+	 * Adds a location by hand beside the one of rank 0, which stays what it is. Does nothing if it was
+	 * added before.
+	 *
+	 * @param locationId as in {@link #assign}
+	 * @throws UnknownSiteException     if no such site is registered
+	 * @throws IllegalArgumentException as in {@link #assign}
+	 */
+	Site add(String siteId, String providerId, String productId, String locationId);
+
+	/**
+	 * Takes back what was {@link #add added}. Does nothing if it was not.
+	 *
+	 * @throws UnknownSiteException if no such site is registered
+	 */
+	Site drop(String siteId, String providerId, String productId, String locationId);
 
 	/**
 	 * Gives a site another name; id, position and data stay.

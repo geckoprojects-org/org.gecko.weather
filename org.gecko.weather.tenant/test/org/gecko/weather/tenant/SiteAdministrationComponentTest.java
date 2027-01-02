@@ -39,11 +39,13 @@ import org.gecko.weather.api.spi.SiteBindingResolver;
 import org.gecko.weather.core.CoreSettings;
 import org.gecko.weather.core.SiteRegistryImpl;
 import org.gecko.weather.model.weather.GeoPosition;
+import org.gecko.weather.model.weather.Place;
 import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.model.weather.SourceBinding;
 import org.gecko.weather.model.weather.StationBinding;
 import org.gecko.weather.model.weather.WeatherFactory;
 import org.gecko.weather.repository.file.XmiFolderRepository;
+import org.gecko.weather.places.PlaceDirectory;
 import org.gecko.weather.sites.SiteAdministration;
 import org.gecko.weather.sites.SiteRefusedException;
 import org.junit.jupiter.api.AfterEach;
@@ -60,6 +62,7 @@ class SiteAdministrationComponentTest {
 	Path tmp;
 
 	private final IngestControl ingest = mock(IngestControl.class);
+	private final PlaceDirectory places = mock(PlaceDirectory.class);
 	private volatile String owner = "anna";
 	private SiteRegistryImpl registry;
 	private SiteAdministrationComponent service;
@@ -67,7 +70,7 @@ class SiteAdministrationComponentTest {
 	@BeforeEach
 	void setUp() {
 		registry = new SiteRegistryImpl(new XmiFolderRepository(tmp), () -> List.of(new Stations()), CoreSettings.DEFAULTS, Clock.systemUTC());
-		service = new SiteAdministrationComponent(() -> owner, registry, ingest);
+		service = new SiteAdministrationComponent(() -> owner, registry, ingest, places);
 		when(ingest.status()).thenReturn(List.of(idle("MOSMIX_L")));
 	}
 
@@ -142,6 +145,39 @@ class SiteAdministrationComponentTest {
 	}
 
 	@Test
+	void furtherStationsStandBesideTheFirstTwoAtTheMost() {
+		String id = service.create(wanted("Home", 51.05, 13.74), "").getId();
+		assertThat(stations(service.addStation(id, " next "))).containsExactly("near", "next");
+		assertThat(stations(service.addStation(id, "next"))).as("it is there").containsExactly("near", "next");
+		assertThat(stations(service.addStation(id, "near"))).as("the site's own").containsExactly("near", "next");
+		assertThat(stations(service.addStation(id, "far"))).containsExactly("near", "next", "far");
+		refused("STATION_LIMIT", () -> service.addStation(id, "other"));
+		assertThat(stations(service.dropStation(id, "far"))).containsExactly("near", "next");
+		refused("STATION", () -> service.addStation(id, "none"));
+		refused("STATION", () -> service.addStation(id, null));
+		assertThat(stations(service.sites().getFirst())).containsExactly("near", "next");
+	}
+
+	@Test
+	void whatTheSiteRestsOnDoesNotStandBesideItself() {
+		String id = service.create(wanted("Home", 51.05, 13.74), "").getId();
+		service.addStation(id, "next");
+		service.addStation(id, "far");
+		assertThat(stations(service.assignStation(id, "far"))).containsExactly("far", "next");
+		assertThat(stations(service.assignStation(id, ""))).containsExactly("near", "next");
+		assertThat(stations(service.addStation(id, "other"))).as("there is room again").containsExactly("near", "next", "other");
+	}
+
+	@Test
+	void placesAreAskedForByTheNameInTheBody() {
+		Place wanted = F.createPlace();
+		wanted.setName("Gera");
+		when(places.find("Gera", 20)).thenReturn(List.of(wanted));
+		assertThat(service.findPlaces(wanted, 1000)).containsExactly(wanted);
+		assertThat(service.findPlaces(null, 3)).isEmpty();
+	}
+
+	@Test
 	void whatCannotBeIsRefusedAndLeavesNothing() {
 		refused("NAME", () -> service.create(wanted(" ", 51.05, 13.74), ""));
 		refused("NAME", () -> service.create(wanted(null, 51.05, 13.74), ""));
@@ -194,6 +230,8 @@ class SiteAdministrationComponentTest {
 		assertThatThrownBy(() -> service.rename(id, "Mine")).isInstanceOf(UnknownSiteException.class);
 		assertThatThrownBy(() -> service.assignStation(id, "next")).isInstanceOf(UnknownSiteException.class);
 		assertThatThrownBy(() -> service.assignStation(id, "")).isInstanceOf(UnknownSiteException.class);
+		assertThatThrownBy(() -> service.addStation(id, "next")).isInstanceOf(UnknownSiteException.class);
+		assertThatThrownBy(() -> service.dropStation(id, "next")).isInstanceOf(UnknownSiteException.class);
 		assertThatThrownBy(() -> service.remove(id)).isInstanceOf(UnknownSiteException.class);
 
 		owner = "anna";
@@ -209,10 +247,11 @@ class SiteAdministrationComponentTest {
 	@Test
 	void aCallWithoutAVerifiedOwnerIsRefusedByEveryOperation() {
 		String id = service.create(wanted("Home", 51.05, 13.74), "").getId();
-		SiteAdministrationComponent real = new SiteAdministrationComponent(new TokenCaller(), registry, ingest);
+		SiteAdministrationComponent real = new SiteAdministrationComponent(new TokenCaller(), registry, ingest, places);
 		try {
 			for (Runnable call : List.<Runnable>of(real::sites, () -> real.propose(place(51.05, 13.74), 3),
 					() -> real.create(wanted("x", 51.05, 13.74), ""), () -> real.rename(id, "x"), () -> real.assignStation(id, "next"),
+					() -> real.findPlaces(F.createPlace(), 3), () -> real.addStation(id, "next"), () -> real.dropStation(id, "next"),
 					() -> real.remove(id))) {
 				assertThatThrownBy(call::run).isInstanceOf(SecurityException.class);
 			}
@@ -240,6 +279,10 @@ class SiteAdministrationComponentTest {
 		assertThatThrownBy(call::run).isInstanceOf(SiteRefusedException.class).hasMessageStartingWith(reason + ": ");
 	}
 
+	private static List<String> stations(Site site) {
+		return site.getBindings().stream().map(b -> ((StationBinding) b).getStation().getId()).toList();
+	}
+
 	private static String station(Site site) {
 		assertThat(site.getBindings()).as("the chosen station only").hasSize(1);
 		return ((StationBinding) site.getBindings().getFirst()).getStation().getId();
@@ -248,7 +291,7 @@ class SiteAdministrationComponentTest {
 	/** Three stations, two of them within reach of 51.05, 13.74. */
 	private static final class Stations implements SiteBindingResolver {
 
-		private static final List<StationBinding> ALL = List.of(station("near", 51.1), station("next", 51.3), station("far", 60));
+		private static final List<StationBinding> ALL = List.of(station("near", 51.1), station("next", 51.3), station("far", 60), station("other", 61));
 
 		@Override
 		public String providerId() {

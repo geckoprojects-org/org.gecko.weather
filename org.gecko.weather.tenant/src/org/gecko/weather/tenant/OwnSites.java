@@ -19,6 +19,7 @@ import java.util.stream.Stream;
 
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.gecko.weather.api.SiteRegistry;
+import org.gecko.weather.api.SiteStations;
 import org.gecko.weather.api.UnknownSiteException;
 import org.gecko.weather.model.weather.Site;
 
@@ -58,11 +59,11 @@ class OwnSites {
 				.orElseThrow(() -> new UnknownSiteException(siteId));
 	}
 
-	/** A copy without the owner and without the stations that are not the chosen one. */
+	/** A copy without the owner and without the stations that are bound only in case. */
 	static Site handedOut(Site site) {
 		Site copy = EcoreUtil.copy(site);
 		copy.getAttributes().removeKey(Owners.ATTRIBUTE);
-		copy.getBindings().removeIf(b -> b.getRank() != 0);
+		copy.getBindings().removeIf(b -> b.getRank() != 0 && !SiteStations.isAdded(b));
 		return copy;
 	}
 

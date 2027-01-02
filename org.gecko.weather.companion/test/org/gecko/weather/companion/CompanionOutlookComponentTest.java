@@ -34,17 +34,20 @@ import org.gecko.weather.api.SiteRegistry;
 import org.gecko.weather.api.UnknownSiteException;
 import org.gecko.weather.api.WeatherConnection.State;
 import org.gecko.weather.api.WeatherService;
+import org.gecko.weather.model.weather.BindingOrigin;
 import org.gecko.weather.model.weather.GeoPosition;
 import org.gecko.weather.model.weather.MeasuredValue;
 import org.gecko.weather.model.weather.MeasurementKind;
 import org.gecko.weather.model.weather.Origin;
 import org.gecko.weather.model.weather.Site;
+import org.gecko.weather.model.weather.SourceBinding;
 import org.gecko.weather.model.weather.SourceDataset;
 import org.gecko.weather.model.weather.Station;
 import org.gecko.weather.model.weather.StationBinding;
 import org.gecko.weather.model.weather.WeatherFactory;
 import org.gecko.weather.model.weather.WeatherReport;
 import org.gecko.weather.outlook.Outlooks;
+import org.gecko.weather.outlook.model.outlook.ForecastStation;
 import org.gecko.weather.outlook.model.outlook.Outlook;
 import org.gecko.weather.outlook.model.outlook.SiteEntry;
 import org.junit.jupiter.api.BeforeEach;
@@ -121,6 +124,36 @@ class CompanionOutlookComponentTest {
 		caller = "bert";
 		assertThat(ids()).as("no trace of it for others").containsExactly("default/dresden", BERT + "/boat");
 		assertThat(service.outlook("default/dresden").getFetchedAt()).isEqualTo(Date.from(NINE));
+	}
+
+	@Test
+	void aStationAddedInOneConnectionStandsThereInBoth() {
+		sites.add(site(ANNA + "/home", 51.0505, "10487"));
+		sites.getLast().getBindings().add(added("10488"));
+		report("default/dresden", NINE);
+		report(ANNA + "/home", NINE.minusSeconds(3600));
+		weather.report(ANNA + "/home").orElseThrow().getDatasets().add(dataset("10488", NINE.minusSeconds(3600)));
+		for (String id : new String[] { ANNA + "/home", "default/dresden" }) {
+			Outlook o = service.outlook(id);
+			assertThat(o.getStations()).as(id).extracting(ForecastStation::getStationId).containsExactly("10487", "10488");
+			assertThat(o.getStations()).extracting(ForecastStation::getIssuedAt).containsExactly(Date.from(NINE), Date.from(NINE.minusSeconds(3600)));
+		}
+		caller = "bert";
+		assertThat(service.outlook("default/dresden").getStations()).as("anna's alone").hasSize(1);
+		assertThat(weather.report("default/dresden").orElseThrow().getDatasets()).as("nothing is mixed into what is stored").hasSize(1);
+		assertThat(sites.getFirst().getBindings()).hasSize(1);
+	}
+
+	@Test
+	void theStationAloneTakesTheForecastOfTheSitesOwnStation() {
+		station(51.15);
+		sites.getFirst().getBindings().add(added("10488"));
+		report("default/dresden", NINE);
+		weather.report("default/dresden").orElseThrow().getDatasets().addFirst(dataset("10488", NINE));
+		Outlook o = service.outlook("station");
+		assertThat(o.getStations()).extracting(ForecastStation::getStationId).containsExactly("10487", "10488");
+		assertThat(o.getStations()).extracting(ForecastStation::isCompared).containsExactly(false, true);
+		assertThat(o.getSiteId()).isEqualTo("station");
 	}
 
 	@Test
@@ -311,15 +344,26 @@ class CompanionOutlookComponentTest {
 	}
 
 	private void report(String id, Instant issued) {
+		WeatherReport report = WeatherFactory.eINSTANCE.createWeatherReport();
+		report.getDatasets().add(dataset("10487", issued));
+		when(weather.report(id)).thenReturn(Optional.of(report));
+	}
+
+	private static SourceDataset dataset(String stationId, Instant issued) {
 		SourceDataset d = WeatherFactory.eINSTANCE.createSourceDataset();
 		d.setProviderId("dwd");
 		d.setProductId("MOSMIX_L");
-		d.setStationId("10487");
+		d.setStationId(stationId);
 		d.setIssuedAt(issued);
 		d.setRetrievedAt(issued);
-		WeatherReport report = WeatherFactory.eINSTANCE.createWeatherReport();
-		report.getDatasets().add(d);
-		when(weather.report(id)).thenReturn(Optional.of(report));
+		return d;
+	}
+
+	private static SourceBinding added(String stationId) {
+		SourceBinding binding = site("x", 51, stationId).getBindings().getFirst();
+		binding.setRank(1);
+		binding.setOrigin(BindingOrigin.MANUAL);
+		return binding;
 	}
 
 	private static Site site(String id, double latitude, String stationId) {

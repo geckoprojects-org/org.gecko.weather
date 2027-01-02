@@ -42,7 +42,7 @@ import org.osgi.annotation.versioning.ProviderType;
  * @generated
  */
 @ProviderType
-@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:b3b112330fb9f778222e636433f07b2cfd257c19ff090bfe405bd69ea7164f87", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
+@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:a583fe3f137441624b606d4ee3cacf571cf5cdbd8b1ce2180dd5f61f5fef637a", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
 public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	/**
 	 * The package name.
@@ -377,13 +377,22 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	int OUTLOOK__MEASURED = 11;
 
 	/**
+	 * The feature id for the '<em><b>Stations</b></em>' containment reference list.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int OUTLOOK__STATIONS = 12;
+
+	/**
 	 * The feature id for the '<em><b>Observation</b></em>' containment reference.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
 	 * @generated
 	 * @ordered
 	 */
-	int OUTLOOK__OBSERVATION = 12;
+	int OUTLOOK__OBSERVATION = 13;
 
 	/**
 	 * The number of structural features of the '<em>Outlook</em>' class.
@@ -392,7 +401,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 * @ordered
 	 */
-	int OUTLOOK_FEATURE_COUNT = 13;
+	int OUTLOOK_FEATURE_COUNT = 14;
 
 	/**
 	 * The number of operations of the '<em>Outlook</em>' class.
@@ -404,6 +413,170 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	int OUTLOOK_OPERATION_COUNT = 0;
 
 	/**
+	 * The meta object id for the '{@link org.gecko.weather.outlook.model.outlook.impl.ForecastStationImpl <em>Forecast Station</em>}' class.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see org.gecko.weather.outlook.model.outlook.impl.ForecastStationImpl
+	 * @see org.gecko.weather.outlook.model.outlook.impl.OutlookPackageImpl#getForecastStation()
+	 * @generated
+	 */
+	int FORECAST_STATION = 3;
+
+	/**
+	 * The feature id for the '<em><b>Provider Id</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_STATION__PROVIDER_ID = 0;
+
+	/**
+	 * The feature id for the '<em><b>Product Id</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_STATION__PRODUCT_ID = 1;
+
+	/**
+	 * The feature id for the '<em><b>Station Id</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_STATION__STATION_ID = 2;
+
+	/**
+	 * The feature id for the '<em><b>Name</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_STATION__NAME = 3;
+
+	/**
+	 * The feature id for the '<em><b>Distance Meters</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_STATION__DISTANCE_METERS = 4;
+
+	/**
+	 * The feature id for the '<em><b>Issued At</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_STATION__ISSUED_AT = 5;
+
+	/**
+	 * The feature id for the '<em><b>Fetched At</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_STATION__FETCHED_AT = 6;
+
+	/**
+	 * The feature id for the '<em><b>Compared</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_STATION__COMPARED = 7;
+
+	/**
+	 * The feature id for the '<em><b>Points</b></em>' containment reference list.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_STATION__POINTS = 8;
+
+	/**
+	 * The number of structural features of the '<em>Forecast Station</em>' class.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_STATION_FEATURE_COUNT = 9;
+
+	/**
+	 * The number of operations of the '<em>Forecast Station</em>' class.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_STATION_OPERATION_COUNT = 0;
+
+	/**
+	 * The meta object id for the '{@link org.gecko.weather.outlook.model.outlook.impl.ForecastPointImpl <em>Forecast Point</em>}' class.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see org.gecko.weather.outlook.model.outlook.impl.ForecastPointImpl
+	 * @see org.gecko.weather.outlook.model.outlook.impl.OutlookPackageImpl#getForecastPoint()
+	 * @generated
+	 */
+	int FORECAST_POINT = 4;
+
+	/**
+	 * The feature id for the '<em><b>Time</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_POINT__TIME = 0;
+
+	/**
+	 * The feature id for the '<em><b>Temperature</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_POINT__TEMPERATURE = 1;
+
+	/**
+	 * The feature id for the '<em><b>Global Radiation</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_POINT__GLOBAL_RADIATION = 2;
+
+	/**
+	 * The number of structural features of the '<em>Forecast Point</em>' class.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_POINT_FEATURE_COUNT = 3;
+
+	/**
+	 * The number of operations of the '<em>Forecast Point</em>' class.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int FORECAST_POINT_OPERATION_COUNT = 0;
+
+	/**
 	 * The meta object id for the '{@link org.gecko.weather.outlook.model.outlook.impl.MeasuredPointImpl <em>Measured Point</em>}' class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
@@ -411,7 +584,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.outlook.model.outlook.impl.OutlookPackageImpl#getMeasuredPoint()
 	 * @generated
 	 */
-	int MEASURED_POINT = 3;
+	int MEASURED_POINT = 5;
 
 	/**
 	 * The feature id for the '<em><b>Time</b></em>' attribute.
@@ -502,7 +675,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.outlook.model.outlook.impl.OutlookPackageImpl#getObservation()
 	 * @generated
 	 */
-	int OBSERVATION = 4;
+	int OBSERVATION = 6;
 
 	/**
 	 * The feature id for the '<em><b>Time</b></em>' attribute.
@@ -665,7 +838,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.outlook.model.outlook.impl.OutlookPackageImpl#getHourOutlook()
 	 * @generated
 	 */
-	int HOUR_OUTLOOK = 5;
+	int HOUR_OUTLOOK = 7;
 
 	/**
 	 * The feature id for the '<em><b>Time</b></em>' attribute.
@@ -837,7 +1010,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.outlook.model.outlook.impl.OutlookPackageImpl#getDayOutlook()
 	 * @generated
 	 */
-	int DAY_OUTLOOK = 6;
+	int DAY_OUTLOOK = 8;
 
 	/**
 	 * The feature id for the '<em><b>Date</b></em>' attribute.
@@ -1000,7 +1173,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.outlook.model.outlook.impl.OutlookPackageImpl#getSourceNote()
 	 * @generated
 	 */
-	int SOURCE_NOTE = 7;
+	int SOURCE_NOTE = 9;
 
 	/**
 	 * The feature id for the '<em><b>Quantities</b></em>' attribute.
@@ -1039,13 +1212,22 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	int SOURCE_NOTE__LOCATION = 3;
 
 	/**
+	 * The feature id for the '<em><b>Station Id</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int SOURCE_NOTE__STATION_ID = 4;
+
+	/**
 	 * The feature id for the '<em><b>Distance Meters</b></em>' attribute.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
 	 * @generated
 	 * @ordered
 	 */
-	int SOURCE_NOTE__DISTANCE_METERS = 4;
+	int SOURCE_NOTE__DISTANCE_METERS = 5;
 
 	/**
 	 * The feature id for the '<em><b>Issued At</b></em>' attribute.
@@ -1054,7 +1236,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 * @ordered
 	 */
-	int SOURCE_NOTE__ISSUED_AT = 5;
+	int SOURCE_NOTE__ISSUED_AT = 6;
 
 	/**
 	 * The number of structural features of the '<em>Source Note</em>' class.
@@ -1063,7 +1245,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 * @ordered
 	 */
-	int SOURCE_NOTE_FEATURE_COUNT = 6;
+	int SOURCE_NOTE_FEATURE_COUNT = 7;
 
 	/**
 	 * The number of operations of the '<em>Source Note</em>' class.
@@ -1082,7 +1264,7 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.outlook.model.outlook.impl.OutlookPackageImpl#getAccess()
 	 * @generated
 	 */
-	int ACCESS = 8;
+	int ACCESS = 10;
 
 	/**
 	 * The feature id for the '<em><b>Client Id</b></em>' attribute.
@@ -1465,6 +1647,17 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	EReference getOutlook_Measured();
 
 	/**
+	 * Returns the meta object for the containment reference list '{@link org.gecko.weather.outlook.model.outlook.Outlook#getStations <em>Stations</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the containment reference list '<em>Stations</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.Outlook#getStations()
+	 * @see #getOutlook()
+	 * @generated
+	 */
+	EReference getOutlook_Stations();
+
+	/**
 	 * Returns the meta object for the containment reference '{@link org.gecko.weather.outlook.model.outlook.Outlook#getObservation <em>Observation</em>}'.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
@@ -1474,6 +1667,158 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 */
 	EReference getOutlook_Observation();
+
+	/**
+	 * Returns the meta object for class '{@link org.gecko.weather.outlook.model.outlook.ForecastStation <em>Forecast Station</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for class '<em>Forecast Station</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastStation
+	 * @generated
+	 */
+	EClass getForecastStation();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.ForecastStation#getProviderId <em>Provider Id</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Provider Id</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastStation#getProviderId()
+	 * @see #getForecastStation()
+	 * @generated
+	 */
+	EAttribute getForecastStation_ProviderId();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.ForecastStation#getProductId <em>Product Id</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Product Id</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastStation#getProductId()
+	 * @see #getForecastStation()
+	 * @generated
+	 */
+	EAttribute getForecastStation_ProductId();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.ForecastStation#getStationId <em>Station Id</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Station Id</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastStation#getStationId()
+	 * @see #getForecastStation()
+	 * @generated
+	 */
+	EAttribute getForecastStation_StationId();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.ForecastStation#getName <em>Name</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Name</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastStation#getName()
+	 * @see #getForecastStation()
+	 * @generated
+	 */
+	EAttribute getForecastStation_Name();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.ForecastStation#getDistanceMeters <em>Distance Meters</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Distance Meters</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastStation#getDistanceMeters()
+	 * @see #getForecastStation()
+	 * @generated
+	 */
+	EAttribute getForecastStation_DistanceMeters();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.ForecastStation#getIssuedAt <em>Issued At</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Issued At</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastStation#getIssuedAt()
+	 * @see #getForecastStation()
+	 * @generated
+	 */
+	EAttribute getForecastStation_IssuedAt();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.ForecastStation#getFetchedAt <em>Fetched At</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Fetched At</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastStation#getFetchedAt()
+	 * @see #getForecastStation()
+	 * @generated
+	 */
+	EAttribute getForecastStation_FetchedAt();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.ForecastStation#isCompared <em>Compared</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Compared</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastStation#isCompared()
+	 * @see #getForecastStation()
+	 * @generated
+	 */
+	EAttribute getForecastStation_Compared();
+
+	/**
+	 * Returns the meta object for the containment reference list '{@link org.gecko.weather.outlook.model.outlook.ForecastStation#getPoints <em>Points</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the containment reference list '<em>Points</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastStation#getPoints()
+	 * @see #getForecastStation()
+	 * @generated
+	 */
+	EReference getForecastStation_Points();
+
+	/**
+	 * Returns the meta object for class '{@link org.gecko.weather.outlook.model.outlook.ForecastPoint <em>Forecast Point</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for class '<em>Forecast Point</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastPoint
+	 * @generated
+	 */
+	EClass getForecastPoint();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.ForecastPoint#getTime <em>Time</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Time</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastPoint#getTime()
+	 * @see #getForecastPoint()
+	 * @generated
+	 */
+	EAttribute getForecastPoint_Time();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.ForecastPoint#getTemperature <em>Temperature</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Temperature</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastPoint#getTemperature()
+	 * @see #getForecastPoint()
+	 * @generated
+	 */
+	EAttribute getForecastPoint_Temperature();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.ForecastPoint#getGlobalRadiation <em>Global Radiation</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Global Radiation</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastPoint#getGlobalRadiation()
+	 * @see #getForecastPoint()
+	 * @generated
+	 */
+	EAttribute getForecastPoint_GlobalRadiation();
 
 	/**
 	 * Returns the meta object for class '{@link org.gecko.weather.outlook.model.outlook.MeasuredPoint <em>Measured Point</em>}'.
@@ -2153,6 +2498,17 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	EAttribute getSourceNote_Location();
 
 	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.SourceNote#getStationId <em>Station Id</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Station Id</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.SourceNote#getStationId()
+	 * @see #getSourceNote()
+	 * @generated
+	 */
+	EAttribute getSourceNote_StationId();
+
+	/**
 	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.SourceNote#getDistanceMeters <em>Distance Meters</em>}'.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
@@ -2501,12 +2857,136 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 		EReference OUTLOOK__MEASURED = eINSTANCE.getOutlook_Measured();
 
 		/**
+		 * The meta object literal for the '<em><b>Stations</b></em>' containment reference list feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EReference OUTLOOK__STATIONS = eINSTANCE.getOutlook_Stations();
+
+		/**
 		 * The meta object literal for the '<em><b>Observation</b></em>' containment reference feature.
 		 * <!-- begin-user-doc -->
 		 * <!-- end-user-doc -->
 		 * @generated
 		 */
 		EReference OUTLOOK__OBSERVATION = eINSTANCE.getOutlook_Observation();
+
+		/**
+		 * The meta object literal for the '{@link org.gecko.weather.outlook.model.outlook.impl.ForecastStationImpl <em>Forecast Station</em>}' class.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @see org.gecko.weather.outlook.model.outlook.impl.ForecastStationImpl
+		 * @see org.gecko.weather.outlook.model.outlook.impl.OutlookPackageImpl#getForecastStation()
+		 * @generated
+		 */
+		EClass FORECAST_STATION = eINSTANCE.getForecastStation();
+
+		/**
+		 * The meta object literal for the '<em><b>Provider Id</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute FORECAST_STATION__PROVIDER_ID = eINSTANCE.getForecastStation_ProviderId();
+
+		/**
+		 * The meta object literal for the '<em><b>Product Id</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute FORECAST_STATION__PRODUCT_ID = eINSTANCE.getForecastStation_ProductId();
+
+		/**
+		 * The meta object literal for the '<em><b>Station Id</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute FORECAST_STATION__STATION_ID = eINSTANCE.getForecastStation_StationId();
+
+		/**
+		 * The meta object literal for the '<em><b>Name</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute FORECAST_STATION__NAME = eINSTANCE.getForecastStation_Name();
+
+		/**
+		 * The meta object literal for the '<em><b>Distance Meters</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute FORECAST_STATION__DISTANCE_METERS = eINSTANCE.getForecastStation_DistanceMeters();
+
+		/**
+		 * The meta object literal for the '<em><b>Issued At</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute FORECAST_STATION__ISSUED_AT = eINSTANCE.getForecastStation_IssuedAt();
+
+		/**
+		 * The meta object literal for the '<em><b>Fetched At</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute FORECAST_STATION__FETCHED_AT = eINSTANCE.getForecastStation_FetchedAt();
+
+		/**
+		 * The meta object literal for the '<em><b>Compared</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute FORECAST_STATION__COMPARED = eINSTANCE.getForecastStation_Compared();
+
+		/**
+		 * The meta object literal for the '<em><b>Points</b></em>' containment reference list feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EReference FORECAST_STATION__POINTS = eINSTANCE.getForecastStation_Points();
+
+		/**
+		 * The meta object literal for the '{@link org.gecko.weather.outlook.model.outlook.impl.ForecastPointImpl <em>Forecast Point</em>}' class.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @see org.gecko.weather.outlook.model.outlook.impl.ForecastPointImpl
+		 * @see org.gecko.weather.outlook.model.outlook.impl.OutlookPackageImpl#getForecastPoint()
+		 * @generated
+		 */
+		EClass FORECAST_POINT = eINSTANCE.getForecastPoint();
+
+		/**
+		 * The meta object literal for the '<em><b>Time</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute FORECAST_POINT__TIME = eINSTANCE.getForecastPoint_Time();
+
+		/**
+		 * The meta object literal for the '<em><b>Temperature</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute FORECAST_POINT__TEMPERATURE = eINSTANCE.getForecastPoint_Temperature();
+
+		/**
+		 * The meta object literal for the '<em><b>Global Radiation</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute FORECAST_POINT__GLOBAL_RADIATION = eINSTANCE.getForecastPoint_GlobalRadiation();
 
 		/**
 		 * The meta object literal for the '{@link org.gecko.weather.outlook.model.outlook.impl.MeasuredPointImpl <em>Measured Point</em>}' class.
@@ -3013,6 +3493,14 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 		 * @generated
 		 */
 		EAttribute SOURCE_NOTE__LOCATION = eINSTANCE.getSourceNote_Location();
+
+		/**
+		 * The meta object literal for the '<em><b>Station Id</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute SOURCE_NOTE__STATION_ID = eINSTANCE.getSourceNote_StationId();
 
 		/**
 		 * The meta object literal for the '<em><b>Distance Meters</b></em>' attribute feature.

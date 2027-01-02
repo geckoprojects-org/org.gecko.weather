@@ -85,6 +85,12 @@ public class WeatherSwitch<T> extends Switch<T> {
 				if (result == null) result = defaultCase(theEObject);
 				return result;
 			}
+			case WeatherPackage.PLACE: {
+				Place place = (Place)theEObject;
+				T result = casePlace(place);
+				if (result == null) result = defaultCase(theEObject);
+				return result;
+			}
 			case WeatherPackage.SITE: {
 				Site site = (Site)theEObject;
 				T result = caseSite(site);
@@ -205,6 +211,21 @@ public class WeatherSwitch<T> extends Switch<T> {
 	 * @generated
 	 */
 	public T caseGeoPosition(GeoPosition object) {
+		return null;
+	}
+
+	/**
+	 * Returns the result of interpreting the object as an instance of '<em>Place</em>'.
+	 * <!-- begin-user-doc -->
+	 * This implementation returns null;
+	 * returning a non-null result will terminate the switch.
+	 * <!-- end-user-doc -->
+	 * @param object the target of the switch.
+	 * @return the result of interpreting the object as an instance of '<em>Place</em>'.
+	 * @see #doSwitch(org.eclipse.emf.ecore.EObject) doSwitch(EObject)
+	 * @generated
+	 */
+	public T casePlace(Place object) {
 		return null;
 	}
 

@@ -101,6 +101,16 @@ class EcowittStationTest {
 		}
 
 		@Override
+		public Site add(String siteId, String providerId, String productId, String locationId) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public Site drop(String siteId, String providerId, String productId, String locationId) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
 		public Site rename(String siteId, String name) {
 			throw new UnsupportedOperationException();
 		}

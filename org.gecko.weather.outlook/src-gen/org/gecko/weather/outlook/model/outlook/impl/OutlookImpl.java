@@ -31,6 +31,7 @@ import org.eclipse.emf.ecore.util.EObjectContainmentEList;
 import org.eclipse.emf.ecore.util.InternalEList;
 
 import org.gecko.weather.outlook.model.outlook.DayOutlook;
+import org.gecko.weather.outlook.model.outlook.ForecastStation;
 import org.gecko.weather.outlook.model.outlook.HourOutlook;
 import org.gecko.weather.outlook.model.outlook.MeasuredPoint;
 import org.gecko.weather.outlook.model.outlook.Observation;
@@ -58,6 +59,7 @@ import org.gecko.weather.outlook.model.outlook.SourceNote;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.OutlookImpl#getDays <em>Days</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.OutlookImpl#getSources <em>Sources</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.OutlookImpl#getMeasured <em>Measured</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.OutlookImpl#getStations <em>Stations</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.OutlookImpl#getObservation <em>Observation</em>}</li>
  * </ul>
  *
@@ -253,6 +255,16 @@ public class OutlookImpl extends MinimalEObjectImpl.Container implements Outlook
 	 * @ordered
 	 */
 	protected EList<MeasuredPoint> measured;
+
+	/**
+	 * The cached value of the '{@link #getStations() <em>Stations</em>}' containment reference list.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getStations()
+	 * @generated
+	 * @ordered
+	 */
+	protected EList<ForecastStation> stations;
 
 	/**
 	 * The cached value of the '{@link #getObservation() <em>Observation</em>}' containment reference.
@@ -547,6 +559,19 @@ public class OutlookImpl extends MinimalEObjectImpl.Container implements Outlook
 	 * @generated
 	 */
 	@Override
+	public EList<ForecastStation> getStations() {
+		if (stations == null) {
+			stations = new EObjectContainmentEList<ForecastStation>(ForecastStation.class, this, OutlookPackage.OUTLOOK__STATIONS);
+		}
+		return stations;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public Observation getObservation() {
 		return observation;
 	}
@@ -604,6 +629,8 @@ public class OutlookImpl extends MinimalEObjectImpl.Container implements Outlook
 				return ((InternalEList<?>)getSources()).basicRemove(otherEnd, msgs);
 			case OutlookPackage.OUTLOOK__MEASURED:
 				return ((InternalEList<?>)getMeasured()).basicRemove(otherEnd, msgs);
+			case OutlookPackage.OUTLOOK__STATIONS:
+				return ((InternalEList<?>)getStations()).basicRemove(otherEnd, msgs);
 			case OutlookPackage.OUTLOOK__OBSERVATION:
 				return basicSetObservation(null, msgs);
 		}
@@ -642,6 +669,8 @@ public class OutlookImpl extends MinimalEObjectImpl.Container implements Outlook
 				return getSources();
 			case OutlookPackage.OUTLOOK__MEASURED:
 				return getMeasured();
+			case OutlookPackage.OUTLOOK__STATIONS:
+				return getStations();
 			case OutlookPackage.OUTLOOK__OBSERVATION:
 				return getObservation();
 		}
@@ -697,6 +726,10 @@ public class OutlookImpl extends MinimalEObjectImpl.Container implements Outlook
 				getMeasured().clear();
 				getMeasured().addAll((Collection<? extends MeasuredPoint>)newValue);
 				return;
+			case OutlookPackage.OUTLOOK__STATIONS:
+				getStations().clear();
+				getStations().addAll((Collection<? extends ForecastStation>)newValue);
+				return;
 			case OutlookPackage.OUTLOOK__OBSERVATION:
 				setObservation((Observation)newValue);
 				return;
@@ -748,6 +781,9 @@ public class OutlookImpl extends MinimalEObjectImpl.Container implements Outlook
 			case OutlookPackage.OUTLOOK__MEASURED:
 				getMeasured().clear();
 				return;
+			case OutlookPackage.OUTLOOK__STATIONS:
+				getStations().clear();
+				return;
 			case OutlookPackage.OUTLOOK__OBSERVATION:
 				setObservation((Observation)null);
 				return;
@@ -787,6 +823,8 @@ public class OutlookImpl extends MinimalEObjectImpl.Container implements Outlook
 				return sources != null && !sources.isEmpty();
 			case OutlookPackage.OUTLOOK__MEASURED:
 				return measured != null && !measured.isEmpty();
+			case OutlookPackage.OUTLOOK__STATIONS:
+				return stations != null && !stations.isEmpty();
 			case OutlookPackage.OUTLOOK__OBSERVATION:
 				return observation != null;
 		}

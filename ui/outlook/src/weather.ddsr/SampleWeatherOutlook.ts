@@ -6,7 +6,7 @@
  * Made-up weather for when no registry answers — the xdp-ui convention: a view without its data
  * bundle shows examples and says so. Deterministic: the same hour always gets the same values.
  */
-import type { DayValue, HourValue, MeasuredPoint, ObservationValue, OutlookSnapshot, SiteInfo, StationPlace, WeatherOutlook } from '../contracts.js'
+import type { DayValue, ForecastStation, HourValue, MeasuredPoint, ObservationValue, OutlookSnapshot, SiteInfo, StationPlace, WeatherOutlook } from '../contracts.js'
 
 const SITE: SiteInfo = { id: 'beispiel', name: 'Beispielstandort', latitude: 51.05, longitude: 13.74, timeZone: 'Europe/Berlin' }
 const HOUR = 3_600_000
@@ -54,11 +54,32 @@ export class SampleWeatherOutlook implements WeatherOutlook {
       today,
       days,
       sources: [
-        { quantities: 'Vorhersage, alle Werte', providerId: 'beispiel', productId: 'erfunden', location: '—' },
+        { quantities: 'Vorhersage, alle Werte', providerId: 'beispiel', productId: 'erfunden', location: '—', stationId: 'B001' },
         { quantities: 'gemessen jetzt', providerId: 'ecowitt', productId: 'WS90', location: 'Station 75459', distanceMeters: 0 },
+      ],
+      stations: [
+        { providerId: 'dwd', productId: 'MOSMIX_L', stationId: 'B001', name: 'BEISPIELSTADT', distanceMeters: 4200, issuedAt: new Date(start - 3 * HOUR), fetchedAt: new Date(start - 2 * HOUR), compared: false, points: [] },
+        compared('B002', 'BEISPIELBERG', new Date(start - 2 * HOUR), [...past, ...hours.slice(0, 24)], -2.5),
+        // one that has stopped delivering
+        compared('B003', 'BEISPIELTAL', new Date(start - 14 * HOUR), [...past, ...hours.slice(0, 18)], 2),
       ],
       observation: observation(this.now(), hours[0]),
     }
+  }
+}
+
+/** Another DWD station: the same curve, warmer or colder */
+function compared(stationId: string, name: string, fetchedAt: Date, hours: HourValue[], offset: number): ForecastStation {
+  return {
+    providerId: 'dwd',
+    productId: 'MOSMIX_L',
+    stationId,
+    name,
+    distanceMeters: 15_000,
+    issuedAt: fetchedAt,
+    fetchedAt,
+    compared: true,
+    points: hours.map((h) => ({ time: h.time, temperature: (h.temperature ?? 0) + offset, globalRadiation: Math.round((h.globalRadiation ?? 0) * (1 + offset / 12)) })),
   }
 }
 

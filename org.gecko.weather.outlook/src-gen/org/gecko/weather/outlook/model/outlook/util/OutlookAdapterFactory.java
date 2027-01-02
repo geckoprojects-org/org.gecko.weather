@@ -91,6 +91,14 @@ public class OutlookAdapterFactory extends AdapterFactoryImpl {
 				return createOutlookAdapter();
 			}
 			@Override
+			public Adapter caseForecastStation(ForecastStation object) {
+				return createForecastStationAdapter();
+			}
+			@Override
+			public Adapter caseForecastPoint(ForecastPoint object) {
+				return createForecastPointAdapter();
+			}
+			@Override
 			public Adapter caseMeasuredPoint(MeasuredPoint object) {
 				return createMeasuredPointAdapter();
 			}
@@ -173,6 +181,34 @@ public class OutlookAdapterFactory extends AdapterFactoryImpl {
 	 * @generated
 	 */
 	public Adapter createOutlookAdapter() {
+		return null;
+	}
+
+	/**
+	 * Creates a new adapter for an object of class '{@link org.gecko.weather.outlook.model.outlook.ForecastStation <em>Forecast Station</em>}'.
+	 * <!-- begin-user-doc -->
+	 * This default implementation returns null so that we can easily ignore cases;
+	 * it's useful to ignore a case when inheritance will catch all the cases anyway.
+	 * <!-- end-user-doc -->
+	 * @return the new adapter.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastStation
+	 * @generated
+	 */
+	public Adapter createForecastStationAdapter() {
+		return null;
+	}
+
+	/**
+	 * Creates a new adapter for an object of class '{@link org.gecko.weather.outlook.model.outlook.ForecastPoint <em>Forecast Point</em>}'.
+	 * <!-- begin-user-doc -->
+	 * This default implementation returns null so that we can easily ignore cases;
+	 * it's useful to ignore a case when inheritance will catch all the cases anyway.
+	 * <!-- end-user-doc -->
+	 * @return the new adapter.
+	 * @see org.gecko.weather.outlook.model.outlook.ForecastPoint
+	 * @generated
+	 */
+	public Adapter createForecastPointAdapter() {
 		return null;
 	}
 

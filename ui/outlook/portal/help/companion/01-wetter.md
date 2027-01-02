@@ -45,13 +45,19 @@ Ihre Wahl gilt nur für Sie. Andere sehen die Station dort, wo sie es selbst fes
 
 ### Linien ausblenden
 
-Über dem Diagramm steht für jede Linie eine Schaltfläche, zum Beispiel **Temperatur, Vorhersage** und **Temperatur, eigene Station**. Ein Klick blendet die Linie aus, ein zweiter wieder ein. Der Browser merkt sich das.
+Über dem Diagramm steht für jede Station ein Kästchen, zum Beispiel **Löbichau (DWD Gera)** und die eigene Wetterstation, darunter je eines für Temperatur, Strahlung und Niederschlag. Ohne Haken verschwindet sie aus dem Bild. Der Browser merkt sich das.
+
+Weitere Stationen des DWD zum Vergleich nehmen Sie am Portal des Wetterservers zu einem Standort dazu, höchstens zwei.
+
+### Blasse Linien
+
+Liefert eine Station nichts Neues, wird ihre Linie blass. Seit wann, steht neben dem Kästchen und unten bei **Quellen**. Eine Station, die noch nie Daten geliefert hat, steht dort ohne Linie. Bei der eigenen Wetterstation geschieht das nach zehn Minuten, bei einer Vorhersage nach neun Stunden.
 
 ### Wenn die Vorhersage fehlt
 
 Gibt es für den Standort keine Vorhersage, zeigt das Diagramm die Messwerte der letzten Stunden allein.
 
-Kommen seit mehr als zehn Minuten keine Messwerte, steht dort nur noch die Vorhersage, mit dem Hinweis, wann die letzten Werte kamen.
+Kommen seit mehr als zehn Minuten keine Messwerte, steht unter **Jetzt** nur noch die Vorhersage, mit dem Hinweis, wann die letzten Werte kamen.
 
 ## Wenn die Vorhersage alt ist
 

@@ -18,11 +18,11 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 import org.gecko.weather.api.SiteRegistry;
+import org.gecko.weather.api.SiteStations;
 import org.gecko.weather.api.WeatherService;
 import org.gecko.weather.model.weather.Origin;
 import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.model.weather.SourceDataset;
-import org.gecko.weather.model.weather.StationBinding;
 import org.gecko.weather.sites.ShortForm;
 import org.gecko.weather.sites.SiteWeather;
 import org.osgi.service.component.annotations.Activate;
@@ -72,16 +72,13 @@ public class SiteWeatherComponent implements SiteWeather {
 
 	private Stream<SourceDataset> shown(Site site) {
 		return weather.report(site.getId()).stream().flatMap(r -> r.getDatasets().stream())
-				.filter(d -> d.getOrigin() != Origin.COMPUTED && fromChosenStation(site, d));
+				.filter(d -> d.getOrigin() != Origin.COMPUTED && fromShownStation(site, d));
 	}
 
-	/** The server binds several stations a product; only the first is the site's. */
-	private static boolean fromChosenStation(Site site, SourceDataset dataset) {
-		return dataset.getStationId() == null || site.getBindings().stream()
-				.anyMatch(b -> b.getRank() == 0 && b instanceof StationBinding s && s.getStation() != null
-						&& Objects.equals(b.getProviderId(), dataset.getProviderId())
-						&& Objects.equals(b.getProductId(), dataset.getProductId())
-						&& dataset.getStationId().equals(s.getStation().getId()));
+	/** The server binds more stations than it shows. */
+	private static boolean fromShownStation(Site site, SourceDataset dataset) {
+		return dataset.getStationId() == null || SiteStations.shown(site, dataset.getProviderId(), dataset.getProductId()).stream()
+				.anyMatch(b -> dataset.getStationId().equals(b.getStation().getId()));
 	}
 
 	private static String blankToNull(String text) {

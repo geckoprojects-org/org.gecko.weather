@@ -26,7 +26,9 @@ import java.util.stream.Stream;
 
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.fennec.services.common.CallPrincipal;
+import org.gecko.weather.api.Reports;
 import org.gecko.weather.api.SiteRegistry;
+import org.gecko.weather.api.SiteStations;
 import org.gecko.weather.api.UnknownSiteException;
 import org.gecko.weather.api.WeatherConnection.State;
 import org.gecko.weather.api.WeatherConstants;
@@ -148,12 +150,13 @@ public class CompanionOutlookComponent implements WeatherOutlook {
 		Optional<Place> place = place(view);
 		if (place.isPresent() && OwnStation.SITE.equals(siteId)) {
 			Site station = place.get().station();
-			return outlooks.outlook(station, withStation(view.nearest(station, FORECAST_HERE_METERS).flatMap(s -> forecast(view, s)), 0));
+			Optional<Site> near = view.nearest(station, FORECAST_HERE_METERS);
+			return outlooks.outlook(near.map(s -> withStationsOf(station, view, s)).orElse(station), withStation(near.flatMap(s -> forecast(view, s)), 0));
 		}
 		Site site = view.get(siteId).orElseThrow(() -> new UnknownSiteException(siteId));
 		Optional<WeatherReport> forecast = forecast(view, site);
 		boolean measured = place.flatMap(Place::site).filter(at -> at == site || view.twin(site).filter(t -> t == at).isPresent()).isPresent();
-		return outlooks.outlook(site, measured ? withStation(forecast, View.distance(place.get().station(), site)) : forecast);
+		return outlooks.outlook(withStationsOf(site, view, site), measured ? withStation(forecast, View.distance(place.get().station(), site)) : forecast);
 	}
 
 	/**
@@ -177,10 +180,31 @@ public class CompanionOutlookComponent implements WeatherOutlook {
 	private record Place(Site station, Optional<Site> site, boolean chosen) {
 	}
 
+	/** Of a place in both connections the newer forecast of each source, so also of a station added in only one. */
 	private Optional<WeatherReport> forecast(View view, Site site) {
-		Optional<WeatherReport> report = weather.report(site.getId());
-		Optional<WeatherReport> other = view.twin(site).flatMap(t -> weather.report(t.getId()));
-		return Stream.of(report, other).flatMap(Optional::stream).max(Comparator.comparing(CompanionOutlookComponent::issued));
+		List<WeatherReport> reports = Stream.concat(Stream.of(site), view.twin(site).stream()).flatMap(s -> weather.report(s.getId()).stream())
+				.sorted(Comparator.comparing(CompanionOutlookComponent::issued).reversed()).toList();
+		if (reports.size() < 2) {
+			return reports.stream().findFirst();
+		}
+		WeatherReport both = EcoreUtil.copy(reports.getFirst());
+		for (SourceDataset other : reports.getLast().getDatasets()) {
+			Optional<SourceDataset> same = both.getDatasets().stream().filter(d -> Reports.sameSource(d, other)).findFirst();
+			if (same.isEmpty() || isNewer(other, same.get())) {
+				same.ifPresent(both.getDatasets()::remove);
+				both.getDatasets().add(EcoreUtil.copy(other));
+			}
+		}
+		return Optional.of(both);
+	}
+
+	/** This place with the stations of a site, those added in its other connection too; in a copy. */
+	private static Site withStationsOf(Site place, View view, Site site) {
+		Site copy = EcoreUtil.copy(place);
+		copy.getBindings().clear();
+		copy.getBindings().addAll(EcoreUtil.copyAll(site.getBindings()));
+		view.twin(site).ifPresent(t -> t.getBindings().stream().filter(SiteStations::isAdded).forEach(b -> copy.getBindings().add(EcoreUtil.copy(b))));
+		return copy;
 	}
 
 	/**
@@ -222,6 +246,10 @@ public class CompanionOutlookComponent implements WeatherOutlook {
 	/** The connection whose state says something about the page: how the own one does is said where it is kept. */
 	private String explaining(View view) {
 		return ownConnection().filter(own -> view.shared().isEmpty()).orElse(Connections.SHARED);
+	}
+
+	private static boolean isNewer(SourceDataset a, SourceDataset b) {
+		return a.getIssuedAt() != null && b.getIssuedAt() != null && a.getIssuedAt().isAfter(b.getIssuedAt());
 	}
 
 	private static Instant issued(WeatherReport report) {

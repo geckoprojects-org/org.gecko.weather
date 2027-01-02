@@ -95,6 +95,18 @@ public class OutlookSwitch<T> extends Switch<T> {
 				if (result == null) result = defaultCase(theEObject);
 				return result;
 			}
+			case OutlookPackage.FORECAST_STATION: {
+				ForecastStation forecastStation = (ForecastStation)theEObject;
+				T result = caseForecastStation(forecastStation);
+				if (result == null) result = defaultCase(theEObject);
+				return result;
+			}
+			case OutlookPackage.FORECAST_POINT: {
+				ForecastPoint forecastPoint = (ForecastPoint)theEObject;
+				T result = caseForecastPoint(forecastPoint);
+				if (result == null) result = defaultCase(theEObject);
+				return result;
+			}
 			case OutlookPackage.MEASURED_POINT: {
 				MeasuredPoint measuredPoint = (MeasuredPoint)theEObject;
 				T result = caseMeasuredPoint(measuredPoint);
@@ -177,6 +189,36 @@ public class OutlookSwitch<T> extends Switch<T> {
 	 * @generated
 	 */
 	public T caseOutlook(Outlook object) {
+		return null;
+	}
+
+	/**
+	 * Returns the result of interpreting the object as an instance of '<em>Forecast Station</em>'.
+	 * <!-- begin-user-doc -->
+	 * This implementation returns null;
+	 * returning a non-null result will terminate the switch.
+	 * <!-- end-user-doc -->
+	 * @param object the target of the switch.
+	 * @return the result of interpreting the object as an instance of '<em>Forecast Station</em>'.
+	 * @see #doSwitch(org.eclipse.emf.ecore.EObject) doSwitch(EObject)
+	 * @generated
+	 */
+	public T caseForecastStation(ForecastStation object) {
+		return null;
+	}
+
+	/**
+	 * Returns the result of interpreting the object as an instance of '<em>Forecast Point</em>'.
+	 * <!-- begin-user-doc -->
+	 * This implementation returns null;
+	 * returning a non-null result will terminate the switch.
+	 * <!-- end-user-doc -->
+	 * @param object the target of the switch.
+	 * @return the result of interpreting the object as an instance of '<em>Forecast Point</em>'.
+	 * @see #doSwitch(org.eclipse.emf.ecore.EObject) doSwitch(EObject)
+	 * @generated
+	 */
+	public T caseForecastPoint(ForecastPoint object) {
 		return null;
 	}
 

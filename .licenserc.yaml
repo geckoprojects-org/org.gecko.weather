@@ -27,6 +27,8 @@ header:
     - '**/*.bndrun'
     - '**/*.xml'
     - '**/*.csv'
+    # the place directory: GeoNames, CC BY 4.0, see org.gecko.weather.places/README.md
+    - '**/*.tsv.gz'
     - '**/*.json'
     - '**/*.ecore'
     - '**/*.xcore'

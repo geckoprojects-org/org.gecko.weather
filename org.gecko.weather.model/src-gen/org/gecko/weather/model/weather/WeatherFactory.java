@@ -45,6 +45,15 @@ public interface WeatherFactory extends EFactory {
 	GeoPosition createGeoPosition();
 
 	/**
+	 * Returns a new object of class '<em>Place</em>'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return a new object of class '<em>Place</em>'.
+	 * @generated
+	 */
+	Place createPlace();
+
+	/**
 	 * Returns a new object of class '<em>Site</em>'.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->

@@ -30,6 +30,8 @@ public class SiteRefusedException extends RuntimeException {
 	public static final String POSITION = "POSITION";
 	/** There is no such station. */
 	public static final String STATION = "STATION";
+	/** The site has as many further stations as allowed. */
+	public static final String STATION_LIMIT = "STATION_LIMIT";
 	/** No station is near enough to say anything about the place. */
 	public static final String NOT_COVERED = "NOT_COVERED";
 	/** The owner has as many sites as allowed. */

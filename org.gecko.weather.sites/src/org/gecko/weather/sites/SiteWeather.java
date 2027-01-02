@@ -40,7 +40,7 @@ public interface SiteWeather {
 	/** The role a caller needs. */
 	String ROLE = "weather-reader";
 
-	/** The owner's active sites, each with the station chosen for it and no other. */
+	/** The owner's active sites, each with its station and those its owner has added, and no other. */
 	List<Site> sites();
 
 	/**

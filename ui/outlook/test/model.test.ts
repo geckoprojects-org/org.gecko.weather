@@ -17,6 +17,10 @@ const OUTLOOK = `<?xml version="1.0" encoding="UTF-8"?>
   <sources quantities="Bewölkung" providerId="dwd" productId="ICON-D2" location="Zelle 884,393" distanceMeters="1112.0" issuedAt="2026-10-04T00:00:00.000+0000"/>
   <measured time="2026-10-04T04:05:00.000+0000" temperature="0.45" windGust="9.0" globalRadiation="100.0"/>
   <measured time="2026-10-04T04:15:00.000+0000" temperature="1.45"/>
+  <stations providerId="dwd" productId="MOSMIX_L" stationId="10567" name="GERA" distanceMeters="14000.0" issuedAt="2026-10-04T03:00:00.000+0000" fetchedAt="2026-10-04T04:12:00.000+0000"/>
+  <stations providerId="dwd" productId="MOSMIX_L" stationId="10471" name="LEIPZIG" compared="true">
+    <points time="2026-10-04T06:00:00.000+0000" temperature="7.5"/>
+  </stations>
   <observation time="2026-10-04T06:39:00.000+0000" providerId="ecowitt" productId="WS90" stationId="75459" temperature="8.2" humidity="81.0" windSpeed="1.4" windGust="3.1" windDirection="60.0" globalRadiation="126.1" uvIndex="1.0" rainTotal="12.5" capacitorVoltage="0.7"/>
 </outlook:Outlook>`
 
@@ -65,6 +69,8 @@ describe('outlook model', () => {
     expect(o.days[0].insolation).toBe(2.5)
     expect(o.days[0].precipitation).toBeUndefined()
     expect(o.days[0].sunrise?.toISOString()).toBe('2026-10-05T05:17:00.000Z')
+    expect(o.stations.map((s) => [s.name, s.compared, s.issuedAt?.toISOString()])).toEqual([['GERA', false, '2026-10-04T03:00:00.000Z'], ['LEIPZIG', true, undefined]])
+    expect(o.stations[1].points).toEqual([{ time: new Date('2026-10-04T06:00:00Z'), temperature: 7.5, globalRadiation: undefined }])
     expect(o.sources[0].productId).toBe('ICON-D2')
     expect(o.sources[0].distanceMeters).toBe(1112)
     expect(o.observation?.time.toISOString()).toBe('2026-10-04T06:39:00.000Z')

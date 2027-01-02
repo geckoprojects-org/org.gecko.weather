@@ -22,6 +22,8 @@ import org.eclipse.emf.ecore.impl.EPackageImpl;
 
 import org.gecko.weather.outlook.model.outlook.Access;
 import org.gecko.weather.outlook.model.outlook.DayOutlook;
+import org.gecko.weather.outlook.model.outlook.ForecastPoint;
+import org.gecko.weather.outlook.model.outlook.ForecastStation;
 import org.gecko.weather.outlook.model.outlook.HourOutlook;
 import org.gecko.weather.outlook.model.outlook.MeasuredPoint;
 import org.gecko.weather.outlook.model.outlook.Observation;
@@ -59,6 +61,20 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	private EClass outlookEClass = null;
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	private EClass forecastStationEClass = null;
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	private EClass forecastPointEClass = null;
 
 	/**
 	 * <!-- begin-user-doc -->
@@ -458,8 +474,158 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	@Override
-	public EReference getOutlook_Observation() {
+	public EReference getOutlook_Stations() {
 		return (EReference)outlookEClass.getEStructuralFeatures().get(12);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EReference getOutlook_Observation() {
+		return (EReference)outlookEClass.getEStructuralFeatures().get(13);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EClass getForecastStation() {
+		return forecastStationEClass;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getForecastStation_ProviderId() {
+		return (EAttribute)forecastStationEClass.getEStructuralFeatures().get(0);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getForecastStation_ProductId() {
+		return (EAttribute)forecastStationEClass.getEStructuralFeatures().get(1);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getForecastStation_StationId() {
+		return (EAttribute)forecastStationEClass.getEStructuralFeatures().get(2);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getForecastStation_Name() {
+		return (EAttribute)forecastStationEClass.getEStructuralFeatures().get(3);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getForecastStation_DistanceMeters() {
+		return (EAttribute)forecastStationEClass.getEStructuralFeatures().get(4);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getForecastStation_IssuedAt() {
+		return (EAttribute)forecastStationEClass.getEStructuralFeatures().get(5);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getForecastStation_FetchedAt() {
+		return (EAttribute)forecastStationEClass.getEStructuralFeatures().get(6);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getForecastStation_Compared() {
+		return (EAttribute)forecastStationEClass.getEStructuralFeatures().get(7);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EReference getForecastStation_Points() {
+		return (EReference)forecastStationEClass.getEStructuralFeatures().get(8);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EClass getForecastPoint() {
+		return forecastPointEClass;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getForecastPoint_Time() {
+		return (EAttribute)forecastPointEClass.getEStructuralFeatures().get(0);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getForecastPoint_Temperature() {
+		return (EAttribute)forecastPointEClass.getEStructuralFeatures().get(1);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getForecastPoint_GlobalRadiation() {
+		return (EAttribute)forecastPointEClass.getEStructuralFeatures().get(2);
 	}
 
 	/**
@@ -1088,7 +1254,7 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	@Override
-	public EAttribute getSourceNote_DistanceMeters() {
+	public EAttribute getSourceNote_StationId() {
 		return (EAttribute)sourceNoteEClass.getEStructuralFeatures().get(4);
 	}
 
@@ -1098,8 +1264,18 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	@Override
-	public EAttribute getSourceNote_IssuedAt() {
+	public EAttribute getSourceNote_DistanceMeters() {
 		return (EAttribute)sourceNoteEClass.getEStructuralFeatures().get(5);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getSourceNote_IssuedAt() {
+		return (EAttribute)sourceNoteEClass.getEStructuralFeatures().get(6);
 	}
 
 	/**
@@ -1222,7 +1398,24 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		createEReference(outlookEClass, OUTLOOK__DAYS);
 		createEReference(outlookEClass, OUTLOOK__SOURCES);
 		createEReference(outlookEClass, OUTLOOK__MEASURED);
+		createEReference(outlookEClass, OUTLOOK__STATIONS);
 		createEReference(outlookEClass, OUTLOOK__OBSERVATION);
+
+		forecastStationEClass = createEClass(FORECAST_STATION);
+		createEAttribute(forecastStationEClass, FORECAST_STATION__PROVIDER_ID);
+		createEAttribute(forecastStationEClass, FORECAST_STATION__PRODUCT_ID);
+		createEAttribute(forecastStationEClass, FORECAST_STATION__STATION_ID);
+		createEAttribute(forecastStationEClass, FORECAST_STATION__NAME);
+		createEAttribute(forecastStationEClass, FORECAST_STATION__DISTANCE_METERS);
+		createEAttribute(forecastStationEClass, FORECAST_STATION__ISSUED_AT);
+		createEAttribute(forecastStationEClass, FORECAST_STATION__FETCHED_AT);
+		createEAttribute(forecastStationEClass, FORECAST_STATION__COMPARED);
+		createEReference(forecastStationEClass, FORECAST_STATION__POINTS);
+
+		forecastPointEClass = createEClass(FORECAST_POINT);
+		createEAttribute(forecastPointEClass, FORECAST_POINT__TIME);
+		createEAttribute(forecastPointEClass, FORECAST_POINT__TEMPERATURE);
+		createEAttribute(forecastPointEClass, FORECAST_POINT__GLOBAL_RADIATION);
 
 		measuredPointEClass = createEClass(MEASURED_POINT);
 		createEAttribute(measuredPointEClass, MEASURED_POINT__TIME);
@@ -1290,6 +1483,7 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		createEAttribute(sourceNoteEClass, SOURCE_NOTE__PROVIDER_ID);
 		createEAttribute(sourceNoteEClass, SOURCE_NOTE__PRODUCT_ID);
 		createEAttribute(sourceNoteEClass, SOURCE_NOTE__LOCATION);
+		createEAttribute(sourceNoteEClass, SOURCE_NOTE__STATION_ID);
 		createEAttribute(sourceNoteEClass, SOURCE_NOTE__DISTANCE_METERS);
 		createEAttribute(sourceNoteEClass, SOURCE_NOTE__ISSUED_AT);
 
@@ -1362,7 +1556,24 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		initEReference(getOutlook_Days(), this.getDayOutlook(), null, "days", null, 0, -1, Outlook.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_COMPOSITE, !IS_RESOLVE_PROXIES, !IS_UNSETTABLE, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEReference(getOutlook_Sources(), this.getSourceNote(), null, "sources", null, 0, -1, Outlook.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_COMPOSITE, !IS_RESOLVE_PROXIES, !IS_UNSETTABLE, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEReference(getOutlook_Measured(), this.getMeasuredPoint(), null, "measured", null, 0, -1, Outlook.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_COMPOSITE, !IS_RESOLVE_PROXIES, !IS_UNSETTABLE, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEReference(getOutlook_Stations(), this.getForecastStation(), null, "stations", null, 0, -1, Outlook.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_COMPOSITE, !IS_RESOLVE_PROXIES, !IS_UNSETTABLE, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEReference(getOutlook_Observation(), this.getObservation(), null, "observation", null, 0, 1, Outlook.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_COMPOSITE, !IS_RESOLVE_PROXIES, !IS_UNSETTABLE, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+
+		initEClass(forecastStationEClass, ForecastStation.class, "ForecastStation", !IS_ABSTRACT, !IS_INTERFACE, IS_GENERATED_INSTANCE_CLASS);
+		initEAttribute(getForecastStation_ProviderId(), ecorePackage.getEString(), "providerId", null, 0, 1, ForecastStation.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getForecastStation_ProductId(), ecorePackage.getEString(), "productId", null, 0, 1, ForecastStation.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getForecastStation_StationId(), ecorePackage.getEString(), "stationId", null, 0, 1, ForecastStation.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getForecastStation_Name(), ecorePackage.getEString(), "name", null, 0, 1, ForecastStation.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getForecastStation_DistanceMeters(), ecorePackage.getEDouble(), "distanceMeters", null, 0, 1, ForecastStation.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getForecastStation_IssuedAt(), ecorePackage.getEDate(), "issuedAt", null, 0, 1, ForecastStation.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getForecastStation_FetchedAt(), ecorePackage.getEDate(), "fetchedAt", null, 0, 1, ForecastStation.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getForecastStation_Compared(), ecorePackage.getEBoolean(), "compared", null, 0, 1, ForecastStation.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEReference(getForecastStation_Points(), this.getForecastPoint(), null, "points", null, 0, -1, ForecastStation.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_COMPOSITE, !IS_RESOLVE_PROXIES, !IS_UNSETTABLE, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+
+		initEClass(forecastPointEClass, ForecastPoint.class, "ForecastPoint", !IS_ABSTRACT, !IS_INTERFACE, IS_GENERATED_INSTANCE_CLASS);
+		initEAttribute(getForecastPoint_Time(), ecorePackage.getEDate(), "time", null, 0, 1, ForecastPoint.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getForecastPoint_Temperature(), ecorePackage.getEDouble(), "temperature", null, 0, 1, ForecastPoint.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getForecastPoint_GlobalRadiation(), ecorePackage.getEDouble(), "globalRadiation", null, 0, 1, ForecastPoint.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 
 		initEClass(measuredPointEClass, MeasuredPoint.class, "MeasuredPoint", !IS_ABSTRACT, !IS_INTERFACE, IS_GENERATED_INSTANCE_CLASS);
 		initEAttribute(getMeasuredPoint_Time(), ecorePackage.getEDate(), "time", null, 0, 1, MeasuredPoint.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
@@ -1430,6 +1641,7 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		initEAttribute(getSourceNote_ProviderId(), ecorePackage.getEString(), "providerId", null, 0, 1, SourceNote.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEAttribute(getSourceNote_ProductId(), ecorePackage.getEString(), "productId", null, 0, 1, SourceNote.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEAttribute(getSourceNote_Location(), ecorePackage.getEString(), "location", null, 0, 1, SourceNote.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getSourceNote_StationId(), ecorePackage.getEString(), "stationId", null, 0, 1, SourceNote.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEAttribute(getSourceNote_DistanceMeters(), ecorePackage.getEDouble(), "distanceMeters", null, 0, 1, SourceNote.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEAttribute(getSourceNote_IssuedAt(), ecorePackage.getEDate(), "issuedAt", null, 0, 1, SourceNote.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 

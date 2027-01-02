@@ -1,0 +1,14 @@
+Bundle-Name: Gecko Weather Places
+Bundle-Description: Finds places by name and says where they are, from a directory the bundle carries. \
+	Nothing is asked outside. The places are GeoNames' (CC BY 4.0), see README.md.
+
+-library: enableEMF
+
+-buildpath: \
+	org.gecko.weather.model;version=snapshot,\
+	org.osgi.service.component.annotations;version=latest
+
+-includeresource.places: places.tsv.gz=data/places.tsv.gz
+
+-testpath: \
+	assertj-core;version=latest

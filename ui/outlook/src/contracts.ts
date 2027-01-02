@@ -114,12 +114,36 @@ export interface MeasuredPoint {
   globalRadiation?: number
 }
 
+/** What a further station forecasts for one hour; units and times as in HourValue */
+export interface ForecastPoint {
+  time: Date
+  temperature?: number
+  globalRadiation?: number
+}
+
+/** A station the DWD issues a forecast for, at the site shown */
+export interface ForecastStation {
+  providerId: string
+  productId: string
+  stationId: string
+  name?: string
+  distanceMeters?: number
+  /** undefined while there is no forecast of it */
+  issuedAt?: Date
+  fetchedAt?: Date
+  /** stands beside the one the hours rest on */
+  compared: boolean
+  /** of a compared one; the values of the other are the hours */
+  points: ForecastPoint[]
+}
+
 /** Where a group of quantities came from */
 export interface SourceInfo {
   quantities: string
   providerId: string
   productId: string
   location: string
+  stationId?: string
   distanceMeters?: number
   issuedAt?: Date
 }
@@ -138,6 +162,8 @@ export interface OutlookSnapshot {
   today?: DayValue
   days: DayValue[]
   sources: SourceInfo[]
+  /** the one the hours rest on, then those added to compare */
+  stations: ForecastStation[]
   /** the own station's newest values, when one is bound to the site */
   observation?: ObservationValue
   /** the own station over the look-back — the hours before `generatedAt` that `hours` starts with */
@@ -197,6 +223,15 @@ export interface StationInfo {
   distanceMeters?: number
 }
 
+/** A place found by its name */
+export interface PlaceInfo {
+  name: string
+  /** tells it from others of the name */
+  region: string
+  latitude: number
+  longitude: number
+}
+
 /** A site of the person signed in */
 export interface OwnSite {
   id: string
@@ -206,10 +241,12 @@ export interface OwnSite {
   station?: StationInfo
   /** true when the person chose the station, false when it is simply the nearest */
   stationFixed: boolean
+  /** shown beside it */
+  added: StationInfo[]
 }
 
 /** Why the server refuses something; UNKNOWN_SITE also stands for a site of somebody else */
-export type RefusalReason = 'ACCESS' | 'IN_USE' | 'FULL' | 'NAME' | 'POSITION' | 'STATION' | 'NOT_COVERED' | 'LIMIT' | 'NOT_READY' | 'UNKNOWN_SITE' | 'SIGNED_OUT' | 'NOT_ALLOWED'
+export type RefusalReason = 'ACCESS' | 'IN_USE' | 'FULL' | 'NAME' | 'POSITION' | 'STATION' | 'STATION_LIMIT' | 'NOT_COVERED' | 'LIMIT' | 'NOT_READY' | 'UNKNOWN_SITE' | 'SIGNED_OUT' | 'NOT_ALLOWED'
 
 export class Refusal extends Error {
   constructor(readonly reason: RefusalReason) {
@@ -220,6 +257,9 @@ export class Refusal extends Error {
 /** How many sites a person may have — SiteAdministration.MAX_SITES */
 export const MAX_SITES = 10
 
+/** How many stations may stand beside a site's own — SiteAdministration.MAX_ADDED_STATIONS */
+export const MAX_ADDED_STATIONS = 2
+
 /** The person's own sites on the weather server. Whose they are the server reads from the login. */
 export interface SiteAdministration {
   origin(): string
@@ -227,11 +267,15 @@ export interface SiteAdministration {
   /** False when the registry has no such service: a companion shows sites, it keeps none */
   available(): Promise<boolean>
   sites(): Promise<OwnSite[]>
+  /** Places with a name like this, best first */
+  findPlaces(name: string, max: number): Promise<PlaceInfo[]>
   propose(latitude: number, longitude: number, max: number): Promise<StationInfo[]>
   /** An empty stationId means the nearest */
   create(name: string, latitude: number, longitude: number, stationId: string): Promise<OwnSite>
   rename(siteId: string, name: string): Promise<OwnSite>
   assignStation(siteId: string, stationId: string): Promise<OwnSite>
+  addStation(siteId: string, stationId: string): Promise<OwnSite>
+  dropStation(siteId: string, stationId: string): Promise<OwnSite>
   remove(siteId: string): Promise<void>
 }
 

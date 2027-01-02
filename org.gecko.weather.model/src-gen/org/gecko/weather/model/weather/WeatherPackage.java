@@ -45,7 +45,7 @@ import org.osgi.annotation.versioning.ProviderType;
  * @generated
  */
 @ProviderType
-@EPackage(uri = WeatherPackage.eNS_URI, fingerprint = "fp1:6d5680855598ba247bbb178be10c47d73c565b93fe835b11bcdb71addd32c144", genModel = "/model/weather.genmodel", genModelSourceLocations = {"model/weather.genmodel","org.gecko.weather.model/model/weather.genmodel"}, ecore = "/model/weather.ecore", ecoreSourceLocations = "/model/weather.ecore")
+@EPackage(uri = WeatherPackage.eNS_URI, fingerprint = "fp1:0319ec90cbbed65ce2166aeb4e4d360f22f8cf32e7e85c20bea41142fdb9826f", genModel = "/model/weather.genmodel", genModelSourceLocations = {"model/weather.genmodel","org.gecko.weather.model/model/weather.genmodel"}, ecore = "/model/weather.ecore", ecoreSourceLocations = "/model/weather.ecore")
 public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	/**
 	 * The package name.
@@ -135,6 +135,61 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	int GEO_POSITION_OPERATION_COUNT = 0;
 
 	/**
+	 * The meta object id for the '{@link org.gecko.weather.model.weather.impl.PlaceImpl <em>Place</em>}' class.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see org.gecko.weather.model.weather.impl.PlaceImpl
+	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getPlace()
+	 * @generated
+	 */
+	int PLACE = 1;
+
+	/**
+	 * The feature id for the '<em><b>Name</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int PLACE__NAME = 0;
+
+	/**
+	 * The feature id for the '<em><b>Region</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int PLACE__REGION = 1;
+
+	/**
+	 * The feature id for the '<em><b>Position</b></em>' containment reference.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int PLACE__POSITION = 2;
+
+	/**
+	 * The number of structural features of the '<em>Place</em>' class.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int PLACE_FEATURE_COUNT = 3;
+
+	/**
+	 * The number of operations of the '<em>Place</em>' class.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int PLACE_OPERATION_COUNT = 0;
+
+	/**
 	 * The meta object id for the '{@link org.gecko.weather.model.weather.impl.SiteImpl <em>Site</em>}' class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
@@ -142,7 +197,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getSite()
 	 * @generated
 	 */
-	int SITE = 1;
+	int SITE = 2;
 
 	/**
 	 * The feature id for the '<em><b>Id</b></em>' attribute.
@@ -251,7 +306,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getSiteAttribute()
 	 * @generated
 	 */
-	int SITE_ATTRIBUTE = 2;
+	int SITE_ATTRIBUTE = 3;
 
 	/**
 	 * The feature id for the '<em><b>Key</b></em>' attribute.
@@ -297,7 +352,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getSourceBinding()
 	 * @generated
 	 */
-	int SOURCE_BINDING = 3;
+	int SOURCE_BINDING = 4;
 
 	/**
 	 * The feature id for the '<em><b>Provider Id</b></em>' attribute.
@@ -388,7 +443,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getStationBinding()
 	 * @generated
 	 */
-	int STATION_BINDING = 4;
+	int STATION_BINDING = 5;
 
 	/**
 	 * The feature id for the '<em><b>Provider Id</b></em>' attribute.
@@ -488,7 +543,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getGridBinding()
 	 * @generated
 	 */
-	int GRID_BINDING = 5;
+	int GRID_BINDING = 6;
 
 	/**
 	 * The feature id for the '<em><b>Provider Id</b></em>' attribute.
@@ -588,7 +643,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getStation()
 	 * @generated
 	 */
-	int STATION = 6;
+	int STATION = 7;
 
 	/**
 	 * The feature id for the '<em><b>Id</b></em>' attribute.
@@ -661,7 +716,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getStationCatalog()
 	 * @generated
 	 */
-	int STATION_CATALOG = 7;
+	int STATION_CATALOG = 8;
 
 	/**
 	 * The feature id for the '<em><b>Provider Id</b></em>' attribute.
@@ -725,7 +780,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getGridCell()
 	 * @generated
 	 */
-	int GRID_CELL = 8;
+	int GRID_CELL = 9;
 
 	/**
 	 * The feature id for the '<em><b>Grid Id</b></em>' attribute.
@@ -798,7 +853,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getMeasuredValue()
 	 * @generated
 	 */
-	int MEASURED_VALUE = 9;
+	int MEASURED_VALUE = 10;
 
 	/**
 	 * The feature id for the '<em><b>Kind</b></em>' attribute.
@@ -934,7 +989,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getProvenance()
 	 * @generated
 	 */
-	int PROVENANCE = 10;
+	int PROVENANCE = 11;
 
 	/**
 	 * The feature id for the '<em><b>Provider Id</b></em>' attribute.
@@ -1079,7 +1134,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getDerivation()
 	 * @generated
 	 */
-	int DERIVATION = 11;
+	int DERIVATION = 12;
 
 	/**
 	 * The feature id for the '<em><b>Function Id</b></em>' attribute.
@@ -1125,7 +1180,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getUncertainty()
 	 * @generated
 	 */
-	int UNCERTAINTY = 12;
+	int UNCERTAINTY = 13;
 
 	/**
 	 * The feature id for the '<em><b>Quality</b></em>' attribute.
@@ -1207,7 +1262,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getWeatherReport()
 	 * @generated
 	 */
-	int WEATHER_REPORT = 13;
+	int WEATHER_REPORT = 14;
 
 	/**
 	 * The feature id for the '<em><b>Site Id</b></em>' attribute.
@@ -1271,7 +1326,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getSourceDataset()
 	 * @generated
 	 */
-	int SOURCE_DATASET = 14;
+	int SOURCE_DATASET = 15;
 
 	/**
 	 * The feature id for the '<em><b>Provider Id</b></em>' attribute.
@@ -1434,7 +1489,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getDayInfo()
 	 * @generated
 	 */
-	int DAY_INFO = 15;
+	int DAY_INFO = 16;
 
 	/**
 	 * The feature id for the '<em><b>Date</b></em>' attribute.
@@ -1561,7 +1616,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getSourceStateRecord()
 	 * @generated
 	 */
-	int SOURCE_STATE_RECORD = 16;
+	int SOURCE_STATE_RECORD = 17;
 
 	/**
 	 * The feature id for the '<em><b>Provider Id</b></em>' attribute.
@@ -1625,7 +1680,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getSourceEntity()
 	 * @generated
 	 */
-	int SOURCE_ENTITY = 17;
+	int SOURCE_ENTITY = 18;
 
 	/**
 	 * The feature id for the '<em><b>Uri</b></em>' attribute.
@@ -1680,7 +1735,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getBindingOrigin()
 	 * @generated
 	 */
-	int BINDING_ORIGIN = 18;
+	int BINDING_ORIGIN = 19;
 
 	/**
 	 * The meta object id for the '{@link org.gecko.weather.model.weather.MeasurementKind <em>Measurement Kind</em>}' enum.
@@ -1690,7 +1745,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getMeasurementKind()
 	 * @generated
 	 */
-	int MEASUREMENT_KIND = 19;
+	int MEASUREMENT_KIND = 20;
 
 	/**
 	 * The meta object id for the '{@link org.gecko.weather.model.weather.Level <em>Level</em>}' enum.
@@ -1700,7 +1755,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getLevel()
 	 * @generated
 	 */
-	int LEVEL = 20;
+	int LEVEL = 21;
 
 	/**
 	 * The meta object id for the '{@link org.gecko.weather.model.weather.Statistic <em>Statistic</em>}' enum.
@@ -1710,7 +1765,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getStatistic()
 	 * @generated
 	 */
-	int STATISTIC = 21;
+	int STATISTIC = 22;
 
 	/**
 	 * The meta object id for the '{@link org.gecko.weather.model.weather.Origin <em>Origin</em>}' enum.
@@ -1720,7 +1775,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getOrigin()
 	 * @generated
 	 */
-	int ORIGIN = 22;
+	int ORIGIN = 23;
 
 	/**
 	 * The meta object id for the '{@link org.gecko.weather.model.weather.Quality <em>Quality</em>}' enum.
@@ -1730,7 +1785,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getQuality()
 	 * @generated
 	 */
-	int QUALITY = 23;
+	int QUALITY = 24;
 
 	/**
 	 * The meta object id for the '<em>Instant</em>' data type.
@@ -1740,7 +1795,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getInstant()
 	 * @generated
 	 */
-	int INSTANT = 24;
+	int INSTANT = 25;
 
 	/**
 	 * The meta object id for the '<em>Duration</em>' data type.
@@ -1750,7 +1805,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getDuration()
 	 * @generated
 	 */
-	int DURATION = 25;
+	int DURATION = 26;
 
 	/**
 	 * The meta object id for the '<em>Local Date</em>' data type.
@@ -1760,7 +1815,7 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getLocalDate()
 	 * @generated
 	 */
-	int LOCAL_DATE = 26;
+	int LOCAL_DATE = 27;
 
 
 	/**
@@ -1805,6 +1860,49 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 */
 	EAttribute getGeoPosition_Elevation();
+
+	/**
+	 * Returns the meta object for class '{@link org.gecko.weather.model.weather.Place <em>Place</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for class '<em>Place</em>'.
+	 * @see org.gecko.weather.model.weather.Place
+	 * @generated
+	 */
+	EClass getPlace();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.model.weather.Place#getName <em>Name</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Name</em>'.
+	 * @see org.gecko.weather.model.weather.Place#getName()
+	 * @see #getPlace()
+	 * @generated
+	 */
+	EAttribute getPlace_Name();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.model.weather.Place#getRegion <em>Region</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Region</em>'.
+	 * @see org.gecko.weather.model.weather.Place#getRegion()
+	 * @see #getPlace()
+	 * @generated
+	 */
+	EAttribute getPlace_Region();
+
+	/**
+	 * Returns the meta object for the containment reference '{@link org.gecko.weather.model.weather.Place#getPosition <em>Position</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the containment reference '<em>Position</em>'.
+	 * @see org.gecko.weather.model.weather.Place#getPosition()
+	 * @see #getPlace()
+	 * @generated
+	 */
+	EReference getPlace_Position();
 
 	/**
 	 * Returns the meta object for class '{@link org.gecko.weather.model.weather.Site <em>Site</em>}'.
@@ -3283,6 +3381,40 @@ public interface WeatherPackage extends org.eclipse.emf.ecore.EPackage {
 		 * @generated
 		 */
 		EAttribute GEO_POSITION__ELEVATION = eINSTANCE.getGeoPosition_Elevation();
+
+		/**
+		 * The meta object literal for the '{@link org.gecko.weather.model.weather.impl.PlaceImpl <em>Place</em>}' class.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @see org.gecko.weather.model.weather.impl.PlaceImpl
+		 * @see org.gecko.weather.model.weather.impl.WeatherPackageImpl#getPlace()
+		 * @generated
+		 */
+		EClass PLACE = eINSTANCE.getPlace();
+
+		/**
+		 * The meta object literal for the '<em><b>Name</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute PLACE__NAME = eINSTANCE.getPlace_Name();
+
+		/**
+		 * The meta object literal for the '<em><b>Region</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute PLACE__REGION = eINSTANCE.getPlace_Region();
+
+		/**
+		 * The meta object literal for the '<em><b>Position</b></em>' containment reference feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EReference PLACE__POSITION = eINSTANCE.getPlace_Position();
 
 		/**
 		 * The meta object literal for the '{@link org.gecko.weather.model.weather.impl.SiteImpl <em>Site</em>}' class.

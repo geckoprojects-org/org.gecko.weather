@@ -9,7 +9,7 @@
  * imported raw and registered once in the global EPackage registry (see ../emf.ts).
  */
 import type { EClass, EObject, EPackage } from '@emfts/core'
-import type { ConnectionInfo, ConnectionState, DayValue, HourValue, MeasuredPoint, ObservationValue, OutlookSnapshot, OwnAccess, SiteInfo, SourceInfo, StationPlace } from '../contracts.js'
+import type { ConnectionInfo, ConnectionState, DayValue, ForecastStation, HourValue, MeasuredPoint, ObservationValue, OutlookSnapshot, OwnAccess, SiteInfo, SourceInfo, StationPlace } from '../contracts.js'
 import { date, expect, flag, many, num, one, registerPackage, text } from '../emf.js'
 
 import ecoreXml from '../../../../org.gecko.weather.outlook/model/outlook.ecore?raw'
@@ -69,8 +69,27 @@ function toSource(o: EObject): SourceInfo {
     providerId: text(o, 'providerId') ?? '',
     productId: text(o, 'productId') ?? '',
     location: text(o, 'location') ?? '',
+    stationId: text(o, 'stationId'),
     distanceMeters: num(o, 'distanceMeters'),
     issuedAt: date(o, 'issuedAt'),
+  }
+}
+
+function toStation(o: EObject): ForecastStation {
+  return {
+    providerId: text(o, 'providerId') ?? '',
+    productId: text(o, 'productId') ?? '',
+    stationId: text(o, 'stationId') ?? '',
+    name: text(o, 'name'),
+    distanceMeters: num(o, 'distanceMeters'),
+    issuedAt: date(o, 'issuedAt'),
+    fetchedAt: date(o, 'fetchedAt'),
+    compared: flag(o, 'compared'),
+    points: many(o, 'points').map((p) => ({
+      time: date(p, 'time') ?? new Date(NaN),
+      temperature: num(p, 'temperature'),
+      globalRadiation: num(p, 'globalRadiation'),
+    })),
   }
 }
 
@@ -123,6 +142,7 @@ export function toSnapshot(outlook: EObject): OutlookSnapshot {
     today: today ? toDay(today) : undefined,
     days: many(outlook, 'days').map(toDay),
     sources: many(outlook, 'sources').map(toSource),
+    stations: many(outlook, 'stations').map(toStation),
     observation: observation ? toObservation(observation) : undefined,
     measured: many(outlook, 'measured').map(toMeasured),
   }

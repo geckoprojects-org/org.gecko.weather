@@ -70,6 +70,8 @@ public class OutlookFactoryImpl extends EFactoryImpl implements OutlookFactory {
 			case OutlookPackage.SITE_DIRECTORY: return createSiteDirectory();
 			case OutlookPackage.SITE_ENTRY: return createSiteEntry();
 			case OutlookPackage.OUTLOOK: return createOutlook();
+			case OutlookPackage.FORECAST_STATION: return createForecastStation();
+			case OutlookPackage.FORECAST_POINT: return createForecastPoint();
 			case OutlookPackage.MEASURED_POINT: return createMeasuredPoint();
 			case OutlookPackage.OBSERVATION: return createObservation();
 			case OutlookPackage.HOUR_OUTLOOK: return createHourOutlook();
@@ -112,6 +114,28 @@ public class OutlookFactoryImpl extends EFactoryImpl implements OutlookFactory {
 	public Outlook createOutlook() {
 		OutlookImpl outlook = new OutlookImpl();
 		return outlook;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public ForecastStation createForecastStation() {
+		ForecastStationImpl forecastStation = new ForecastStationImpl();
+		return forecastStation;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public ForecastPoint createForecastPoint() {
+		ForecastPointImpl forecastPoint = new ForecastPointImpl();
+		return forecastPoint;
 	}
 
 	/**

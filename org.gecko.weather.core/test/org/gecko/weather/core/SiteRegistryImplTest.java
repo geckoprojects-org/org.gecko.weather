@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.gecko.weather.api.SiteRegistration;
+import org.gecko.weather.api.SiteStations;
 import org.gecko.weather.api.UnknownSiteException;
 import org.gecko.weather.api.spi.SiteBindingResolver;
 import org.gecko.weather.model.weather.BindingOrigin;
@@ -132,6 +133,32 @@ class SiteRegistryImplTest {
 		assertThat(after.get(0).getOrigin()).isEqualTo(BindingOrigin.MANUAL);
 		assertThat(after.get(0).getStation().getId()).isEqualTo("10487");
 		assertThat(after).extracting(SourceBinding::getRank).containsExactly(0, 1, 2, 3);
+	}
+
+	@Test
+	void addedStationsFollowTheFirstWhicheverThatIs() {
+		registry.register(SiteRegistration.of("Home roof", 51.05, 13.74).withId("home"));
+		registry.add("home", "dwd", "MOSMIX_L", "10385");
+		assertThat(registry.add("home", "dwd", "MOSMIX_L", "10385").getBindings()).as("once").hasSize(5);
+		assertThat(shown()).containsExactly("10488", "10385");
+
+		registry.assign("home", "dwd", "MOSMIX_L", "10487");
+		assertThat(shown()).containsExactly("10487", "10385");
+		registry.rebind("home");
+		assertThat(shown()).containsExactly("10487", "10385");
+		registry.unassign("home", "dwd", "MOSMIX_L");
+		assertThat(shown()).as("taking back the assignment takes no added one").containsExactly("10488", "10385");
+
+		registry.drop("home", "dwd", "MOSMIX_L", "10487");
+		assertThat(shown()).as("an automatic one is not dropped").hasSize(2);
+		registry.drop("home", "dwd", "MOSMIX_L", "10385");
+		assertThat(shown()).containsExactly("10488");
+		assertThat(repo.loadSite("home").orElseThrow().getBindings()).hasSize(4);
+		assertThatThrownBy(() -> registry.add("home", "dwd", "MOSMIX_L", "none")).isInstanceOf(IllegalArgumentException.class);
+	}
+
+	private List<String> shown() {
+		return SiteStations.shown(repo.loadSite("home").orElseThrow(), "dwd", "MOSMIX_L").stream().map(b -> b.getStation().getId()).toList();
 	}
 
 	@Test

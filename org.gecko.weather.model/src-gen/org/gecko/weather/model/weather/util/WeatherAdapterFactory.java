@@ -85,6 +85,10 @@ public class WeatherAdapterFactory extends AdapterFactoryImpl {
 				return createGeoPositionAdapter();
 			}
 			@Override
+			public Adapter casePlace(Place object) {
+				return createPlaceAdapter();
+			}
+			@Override
 			public Adapter caseSite(Site object) {
 				return createSiteAdapter();
 			}
@@ -183,6 +187,20 @@ public class WeatherAdapterFactory extends AdapterFactoryImpl {
 	 * @generated
 	 */
 	public Adapter createGeoPositionAdapter() {
+		return null;
+	}
+
+	/**
+	 * Creates a new adapter for an object of class '{@link org.gecko.weather.model.weather.Place <em>Place</em>}'.
+	 * <!-- begin-user-doc -->
+	 * This default implementation returns null so that we can easily ignore cases;
+	 * it's useful to ignore a case when inheritance will catch all the cases anyway.
+	 * <!-- end-user-doc -->
+	 * @return the new adapter.
+	 * @see org.gecko.weather.model.weather.Place
+	 * @generated
+	 */
+	public Adapter createPlaceAdapter() {
 		return null;
 	}
 

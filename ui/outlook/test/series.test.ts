@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 import { describe, expect, it } from 'vitest'
-import { loadHidden, measuredHours, saveHidden } from '../src/view.weather/weather.js'
+import type { ForecastStation, OutlookSnapshot } from '../src/contracts.js'
+import { loadHidden, measuredHours, saveHidden, stationLines } from '../src/view.weather/weather.js'
 
 const at = (iso: string) => new Date(`2026-12-${iso}:00Z`)
 
@@ -26,14 +27,51 @@ describe('the picture without a forecast', () => {
   })
 })
 
+describe('the stations in the picture', () => {
+  const now = at('30T12:00')
+  const dwd = (stationId: string, name: string, more: Partial<ForecastStation> = {}): ForecastStation => ({
+    providerId: 'dwd', productId: 'MOSMIX_L', stationId, name, compared: false, issuedAt: at('30T09:00'), fetchedAt: at('30T10:00'), points: [], ...more,
+  })
+  const snapshot = (more: Partial<OutlookSnapshot>): OutlookSnapshot => ({
+    siteId: 'home', siteName: 'Löbichau', latitude: 50.9, longitude: 12.3, timeZone: 'Europe/Berlin', generatedAt: now,
+    hours: [], measured: [], days: [], sources: [], stations: [], ...more,
+  })
+
+  it('are the DWD stations and the own one, each in its slot', () => {
+    const lines = stationLines(snapshot({
+      stations: [dwd('10567', 'GERA'), dwd('10471', 'LEIPZIG', { compared: true })],
+      observation: { time: at('30T11:59'), providerId: 'ecowitt', productId: 'WS90', stationId: '75459' },
+    }), { name: 'WS90', siteId: 'home', chosen: true })
+    expect(lines.map((l) => [l.slot, l.label, l.state])).toEqual([
+      ['main', 'Löbichau (DWD Gera)', 'ok'], ['compared1', 'DWD Leipzig', 'ok'], ['own', 'WS90', 'ok'],
+    ])
+    expect(new Set(lines.map((l) => l.key)).size).toBe(3)
+  })
+
+  it('say when nothing newer arrives, and when nothing ever did', () => {
+    const lines = stationLines(snapshot({
+      stations: [dwd('10567', 'GERA', { fetchedAt: at('30T02:00') }), dwd('10471', 'LEIPZIG', { compared: true, issuedAt: undefined, fetchedAt: undefined })],
+      observation: { time: at('30T11:40'), providerId: 'ecowitt', productId: 'WS90' },
+    }))
+    expect(lines.map((l) => l.state)).toEqual(['old', 'none', 'old'])
+    expect(lines[0].problem).toContain('30.12., 03:00')
+    expect(lines[1].problem).toBe('liefert keine Daten')
+    expect(stationLines(snapshot({}), { name: 'WS90', siteId: 'home', chosen: true }).map((l) => l.state)).toEqual(['none'])
+  })
+
+  it('leave out an own station that stands elsewhere', () => {
+    const lines = stationLines(snapshot({ stations: [dwd('10471', 'LEIPZIG')] }), { name: 'WS90', siteId: 'other', chosen: true })
+    expect(lines.map((l) => l.slot)).toEqual(['main'])
+  })
+})
+
 describe('what is hidden', () => {
   it('is kept, and nonsense or no storage hides nothing', () => {
     let kept = ''
     const storage = { getItem: () => kept, setItem: (_: string, v: string) => void (kept = v) }
-    saveHidden(storage, ['temp', 'rain'])
-    expect(loadHidden(storage)).toEqual(['temp', 'rain'])
-    kept = 'x,,temp'
-    expect(loadHidden(storage)).toEqual(['temp'])
+    saveHidden(storage, ['temp', 'home|10567'])
+    expect(loadHidden(storage)).toEqual(['temp', 'home|10567'])
+    for (kept of ['x,,temp', '{}', 'null', '[1, null]']) expect(loadHidden(storage), kept).toEqual([])
     expect(loadHidden(undefined)).toEqual([])
     expect(loadHidden({ getItem: () => { throw new Error('blocked') } })).toEqual([])
   })

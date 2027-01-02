@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 /** The page's two sources inside a portal, over {@link Calls}. */
-import type { ConnectionState, OutlookSnapshot, OwnAccess, OwnConnection, OwnSite, SiteAdministration, SiteInfo, StationInfo, StationPlace, WeatherOutlook } from '../contracts.js'
-import { fromPlace, fromWanted, registerWeatherPackage, rootsOf, toOwnSite, toStation } from '../sites.ddsr/model.js'
+import type { ConnectionState, OutlookSnapshot, OwnAccess, OwnConnection, OwnSite, PlaceInfo, SiteAdministration, SiteInfo, StationInfo, StationPlace, WeatherOutlook } from '../contracts.js'
+import { fromPlace, fromPlaceName, fromWanted, registerWeatherPackage, rootsOf, toOwnSite, toPlace, toStation } from '../sites.ddsr/model.js'
 import { problemText } from '../view.sites/sites.js'
 import { fromAccess, registerOutlookPackage, rootOf, toConnection, toOwnAccess, toSites, toSnapshot, toStationPlace } from '../weather.ddsr/model.js'
 import type { Calls } from './calls.js'
@@ -81,6 +81,10 @@ export class PortalSites implements SiteAdministration {
     return rootsOf(await this.calls.call('sites'), 'Site').map(toOwnSite)
   }
 
+  async findPlaces(name: string, max: number): Promise<PlaceInfo[]> {
+    return rootsOf(await this.calls.call('findPlaces', { max }, fromPlaceName(name)), 'Place').map(toPlace)
+  }
+
   async propose(latitude: number, longitude: number, max: number): Promise<StationInfo[]> {
     return rootsOf(await this.calls.call('propose', { max }, fromPlace(latitude, longitude)), 'StationBinding').map(toStation)
   }
@@ -95,6 +99,14 @@ export class PortalSites implements SiteAdministration {
 
   async assignStation(siteId: string, stationId: string): Promise<OwnSite> {
     return this.one('assignStation', { siteId, stationId })
+  }
+
+  async addStation(siteId: string, stationId: string): Promise<OwnSite> {
+    return this.one('addStation', { siteId, stationId })
+  }
+
+  async dropStation(siteId: string, stationId: string): Promise<OwnSite> {
+    return this.one('dropStation', { siteId, stationId })
   }
 
   async remove(siteId: string): Promise<void> {

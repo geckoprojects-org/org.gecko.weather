@@ -24,9 +24,12 @@ import java.util.logging.Logger;
 import org.gecko.weather.api.IngestControl;
 import org.gecko.weather.api.SiteRegistration;
 import org.gecko.weather.api.SiteRegistry;
+import org.gecko.weather.api.SiteStations;
 import org.gecko.weather.model.weather.GeoPosition;
+import org.gecko.weather.model.weather.Place;
 import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.model.weather.StationBinding;
+import org.gecko.weather.places.PlaceDirectory;
 import org.gecko.weather.sites.SiteAdministration;
 import org.gecko.weather.sites.SiteRefusedException;
 import org.osgi.service.component.annotations.Activate;
@@ -51,12 +54,14 @@ public class SiteAdministrationComponent implements SiteAdministration {
 	static final String PRODUCT = "MOSMIX_L";
 	static final int MAX_NAME = 100;
 	static final int MAX_PROPOSALS = 10;
+	static final int MAX_PLACES = 20;
 
 	private static final Logger LOG = Logger.getLogger(SiteAdministrationComponent.class.getName());
 
 	private final OwnSites sites;
 	private final SiteRegistry registry;
 	private final IngestControl ingest;
+	private final PlaceDirectory places;
 	/** A run downloads; the caller does not wait for it. */
 	private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
 		Thread t = new Thread(r, "weather-new-site");
@@ -66,10 +71,12 @@ public class SiteAdministrationComponent implements SiteAdministration {
 	private final AtomicBoolean waiting = new AtomicBoolean();
 
 	@Activate
-	public SiteAdministrationComponent(@Reference Caller caller, @Reference SiteRegistry registry, @Reference IngestControl ingest) {
+	public SiteAdministrationComponent(@Reference Caller caller, @Reference SiteRegistry registry, @Reference IngestControl ingest,
+			@Reference PlaceDirectory places) {
 		this.sites = new OwnSites(caller, registry);
 		this.registry = registry;
 		this.ingest = ingest;
+		this.places = places;
 	}
 
 	@Deactivate
@@ -80,6 +87,12 @@ public class SiteAdministrationComponent implements SiteAdministration {
 	@Override
 	public List<Site> sites() {
 		return sites.list().stream().map(OwnSites::handedOut).toList();
+	}
+
+	@Override
+	public List<Place> findPlaces(Place wanted, int max) {
+		sites.owner();
+		return places.find(wanted == null ? null : wanted.getName(), Math.clamp(max, 1, MAX_PLACES));
 	}
 
 	@Override
@@ -126,8 +139,38 @@ public class SiteAdministrationComponent implements SiteAdministration {
 		} else {
 			assign(id, stationId);
 		}
+		// what the site rests on does not stand beside itself
+		sites.get(id).getBindings().stream().filter(b -> b.getRank() == 0 && b instanceof StationBinding)
+				.forEach(b -> registry.drop(id, b.getProviderId(), b.getProductId(), ((StationBinding) b).getStation().getId()));
 		fetchSoon();
 		return OwnSites.handedOut(sites.get(id));
+	}
+
+	/** One at a time, as with {@link #create}. */
+	@Override
+	public synchronized Site addStation(String siteId, String stationId) {
+		Site site = sites.get(siteId);
+		String wanted = stationId == null ? "" : stationId.strip();
+		List<StationBinding> shown = SiteStations.shown(site, PROVIDER, PRODUCT);
+		if (shown.stream().anyMatch(b -> b.getStation().getId().equals(wanted))) {
+			return OwnSites.handedOut(site);
+		}
+		if (site.getBindings().stream().filter(SiteStations::isAdded).count() >= MAX_ADDED_STATIONS) {
+			throw SiteRefusedException.of(SiteRefusedException.STATION_LIMIT, "no more than " + MAX_ADDED_STATIONS + " further stations");
+		}
+		requireStations();
+		try {
+			registry.add(site.getId(), PROVIDER, PRODUCT, wanted);
+		} catch (IllegalArgumentException e) {
+			throw SiteRefusedException.of(SiteRefusedException.STATION, "no such station");
+		}
+		fetchSoon();
+		return OwnSites.handedOut(sites.get(siteId));
+	}
+
+	@Override
+	public Site dropStation(String siteId, String stationId) {
+		return OwnSites.handedOut(registry.drop(sites.get(siteId).getId(), PROVIDER, PRODUCT, stationId));
 	}
 
 	@Override

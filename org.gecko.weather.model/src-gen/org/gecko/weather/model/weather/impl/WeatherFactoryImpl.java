@@ -75,6 +75,7 @@ public class WeatherFactoryImpl extends EFactoryImpl implements WeatherFactory {
 	public EObject create(EClass eClass) {
 		switch (eClass.getClassifierID()) {
 			case WeatherPackage.GEO_POSITION: return createGeoPosition();
+			case WeatherPackage.PLACE: return createPlace();
 			case WeatherPackage.SITE: return createSite();
 			case WeatherPackage.SITE_ATTRIBUTE: return (EObject)createSiteAttribute();
 			case WeatherPackage.STATION_BINDING: return createStationBinding();
@@ -167,6 +168,17 @@ public class WeatherFactoryImpl extends EFactoryImpl implements WeatherFactory {
 	public GeoPosition createGeoPosition() {
 		GeoPositionImpl geoPosition = new GeoPositionImpl();
 		return geoPosition;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public Place createPlace() {
+		PlaceImpl place = new PlaceImpl();
+		return place;
 	}
 
 	/**

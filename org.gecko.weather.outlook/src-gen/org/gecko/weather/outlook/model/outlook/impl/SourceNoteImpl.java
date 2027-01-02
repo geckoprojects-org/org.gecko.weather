@@ -37,6 +37,7 @@ import org.gecko.weather.outlook.model.outlook.SourceNote;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SourceNoteImpl#getProviderId <em>Provider Id</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SourceNoteImpl#getProductId <em>Product Id</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SourceNoteImpl#getLocation <em>Location</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SourceNoteImpl#getStationId <em>Station Id</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SourceNoteImpl#getDistanceMeters <em>Distance Meters</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SourceNoteImpl#getIssuedAt <em>Issued At</em>}</li>
  * </ul>
@@ -123,6 +124,26 @@ public class SourceNoteImpl extends MinimalEObjectImpl.Container implements Sour
 	 * @ordered
 	 */
 	protected String location = LOCATION_EDEFAULT;
+
+	/**
+	 * The default value of the '{@link #getStationId() <em>Station Id</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getStationId()
+	 * @generated
+	 * @ordered
+	 */
+	protected static final String STATION_ID_EDEFAULT = null;
+
+	/**
+	 * The cached value of the '{@link #getStationId() <em>Station Id</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getStationId()
+	 * @generated
+	 * @ordered
+	 */
+	protected String stationId = STATION_ID_EDEFAULT;
 
 	/**
 	 * The default value of the '{@link #getDistanceMeters() <em>Distance Meters</em>}' attribute.
@@ -290,6 +311,29 @@ public class SourceNoteImpl extends MinimalEObjectImpl.Container implements Sour
 	 * @generated
 	 */
 	@Override
+	public String getStationId() {
+		return stationId;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public void setStationId(String newStationId) {
+		String oldStationId = stationId;
+		stationId = newStationId;
+		if (eNotificationRequired())
+			eNotify(new ENotificationImpl(this, Notification.SET, OutlookPackage.SOURCE_NOTE__STATION_ID, oldStationId, stationId));
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public double getDistanceMeters() {
 		return distanceMeters;
 	}
@@ -373,6 +417,8 @@ public class SourceNoteImpl extends MinimalEObjectImpl.Container implements Sour
 				return getProductId();
 			case OutlookPackage.SOURCE_NOTE__LOCATION:
 				return getLocation();
+			case OutlookPackage.SOURCE_NOTE__STATION_ID:
+				return getStationId();
 			case OutlookPackage.SOURCE_NOTE__DISTANCE_METERS:
 				return getDistanceMeters();
 			case OutlookPackage.SOURCE_NOTE__ISSUED_AT:
@@ -400,6 +446,9 @@ public class SourceNoteImpl extends MinimalEObjectImpl.Container implements Sour
 				return;
 			case OutlookPackage.SOURCE_NOTE__LOCATION:
 				setLocation((String)newValue);
+				return;
+			case OutlookPackage.SOURCE_NOTE__STATION_ID:
+				setStationId((String)newValue);
 				return;
 			case OutlookPackage.SOURCE_NOTE__DISTANCE_METERS:
 				setDistanceMeters((Double)newValue);
@@ -431,6 +480,9 @@ public class SourceNoteImpl extends MinimalEObjectImpl.Container implements Sour
 			case OutlookPackage.SOURCE_NOTE__LOCATION:
 				setLocation(LOCATION_EDEFAULT);
 				return;
+			case OutlookPackage.SOURCE_NOTE__STATION_ID:
+				setStationId(STATION_ID_EDEFAULT);
+				return;
 			case OutlookPackage.SOURCE_NOTE__DISTANCE_METERS:
 				unsetDistanceMeters();
 				return;
@@ -457,6 +509,8 @@ public class SourceNoteImpl extends MinimalEObjectImpl.Container implements Sour
 				return PRODUCT_ID_EDEFAULT == null ? productId != null : !PRODUCT_ID_EDEFAULT.equals(productId);
 			case OutlookPackage.SOURCE_NOTE__LOCATION:
 				return LOCATION_EDEFAULT == null ? location != null : !LOCATION_EDEFAULT.equals(location);
+			case OutlookPackage.SOURCE_NOTE__STATION_ID:
+				return STATION_ID_EDEFAULT == null ? stationId != null : !STATION_ID_EDEFAULT.equals(stationId);
 			case OutlookPackage.SOURCE_NOTE__DISTANCE_METERS:
 				return isSetDistanceMeters();
 			case OutlookPackage.SOURCE_NOTE__ISSUED_AT:
@@ -483,6 +537,8 @@ public class SourceNoteImpl extends MinimalEObjectImpl.Container implements Sour
 		result.append(productId);
 		result.append(", location: ");
 		result.append(location);
+		result.append(", stationId: ");
+		result.append(stationId);
 		result.append(", distanceMeters: ");
 		if (distanceMetersESet) result.append(distanceMeters); else result.append("<unset>");
 		result.append(", issuedAt: ");

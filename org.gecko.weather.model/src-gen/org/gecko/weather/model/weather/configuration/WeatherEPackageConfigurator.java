@@ -41,7 +41,7 @@ public class WeatherEPackageConfigurator implements EPackageConfigurator {
 	 * service property.
 	 * @generated
 	 */
-	public static final String FINGERPRINT = "fp1:6d5680855598ba247bbb178be10c47d73c565b93fe835b11bcdb71addd32c144";
+	public static final String FINGERPRINT = "fp1:0319ec90cbbed65ce2166aeb4e4d360f22f8cf32e7e85c20bea41142fdb9826f";
 
 	private WeatherPackage ePackage;
 

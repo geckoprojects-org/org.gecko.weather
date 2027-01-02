@@ -46,6 +46,7 @@ import org.osgi.annotation.versioning.ProviderType;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Outlook#getDays <em>Days</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Outlook#getSources <em>Sources</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Outlook#getMeasured <em>Measured</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.Outlook#getStations <em>Stations</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Outlook#getObservation <em>Observation</em>}</li>
  * </ul>
  *
@@ -287,6 +288,21 @@ public interface Outlook extends EObject {
 	 * @generated
 	 */
 	EList<MeasuredPoint> getMeasured();
+
+	/**
+	 * Returns the value of the '<em><b>Stations</b></em>' containment reference list.
+	 * The list contents are of type {@link org.gecko.weather.outlook.model.outlook.ForecastStation}.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * <!-- begin-model-doc -->
+	 * The forecast stations of the site: first the one the hours rest on, then those a person has chosen to compare it with. One whose forecast is missing is here too, with its name and no time of issue.
+	 * <!-- end-model-doc -->
+	 * @return the value of the '<em>Stations</em>' containment reference list.
+	 * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getOutlook_Stations()
+	 * @model containment="true"
+	 * @generated
+	 */
+	EList<ForecastStation> getStations();
 
 	/**
 	 * Returns the value of the '<em><b>Observation</b></em>' containment reference.

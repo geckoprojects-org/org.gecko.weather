@@ -36,6 +36,7 @@ import org.osgi.annotation.versioning.ProviderType;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.SourceNote#getProviderId <em>Provider Id</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.SourceNote#getProductId <em>Product Id</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.SourceNote#getLocation <em>Location</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.SourceNote#getStationId <em>Station Id</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.SourceNote#getDistanceMeters <em>Distance Meters</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.SourceNote#getIssuedAt <em>Issued At</em>}</li>
  * </ul>
@@ -133,6 +134,31 @@ public interface SourceNote extends EObject {
 	 * @generated
 	 */
 	void setLocation(String value);
+
+	/**
+	 * Returns the value of the '<em><b>Station Id</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * <!-- begin-model-doc -->
+	 * The station, where the dataset is that of one.
+	 * <!-- end-model-doc -->
+	 * @return the value of the '<em>Station Id</em>' attribute.
+	 * @see #setStationId(String)
+	 * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getSourceNote_StationId()
+	 * @model
+	 * @generated
+	 */
+	String getStationId();
+
+	/**
+	 * Sets the value of the '{@link org.gecko.weather.outlook.model.outlook.SourceNote#getStationId <em>Station Id</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @param value the new value of the '<em>Station Id</em>' attribute.
+	 * @see #getStationId()
+	 * @generated
+	 */
+	void setStationId(String value);
 
 	/**
 	 * Returns the value of the '<em><b>Distance Meters</b></em>' attribute.

@@ -2,7 +2,8 @@
  * Copyright (c) 2026 Data In Motion and others.
  * SPDX-License-Identifier: EPL-2.0
  */
-import type { ConnectionInfo, ConnectionState, DayValue, HourValue, MeasuredPoint } from '../contracts.js'
+import type { ConnectionInfo, ConnectionState, DayValue, ForecastPoint, HourValue, MeasuredPoint, OutlookSnapshot, StationPlace } from '../contracts.js'
+import { stationName } from '../view.sites/sites.js'
 
 /**
  * What the view derives from the values: an icon per hour or day, and the formatting. No Vue in
@@ -210,24 +211,75 @@ export function noSites(connection: ConnectionState | undefined): string {
   }
 }
 
-/** The lines and bars of the meteogram that can be taken out of the picture */
-export type Series = 'temp' | 'stationTemp' | 'rad' | 'stationRad' | 'rain'
-const SERIES: Series[] = ['temp', 'stationTemp', 'rad', 'stationRad', 'rain']
-const HIDDEN_KEY = 'gecko-weather.hidden'
+/** The bands of the meteogram; each can be taken out of the picture */
+export type Quantity = 'temp' | 'rad' | 'rain'
+
+/** One station in the picture. Every line of it has the colour of its slot, whatever else is shown */
+export interface StationLine {
+  /** What it is hidden by; the same station at another site is another line */
+  key: string
+  slot: 'main' | 'compared1' | 'compared2' | 'own'
+  label: string
+  /** old: nothing newer arrives, and what is there is drawn pale; none: there is nothing */
+  state: 'ok' | 'old' | 'none'
+  /** What is wrong, for the legend and the sources */
+  problem?: string
+  stationId?: string
+  points: ForecastPoint[]
+}
+
+/** The own station reports every minute; silent for this long, something is wrong */
+const SILENT_MS = 10 * 60_000
+
+/** The stations of a site: the DWD's that the forecast rests on, those added, and the own one where it stands here */
+export function stationLines(s: OutlookSnapshot, own?: StationPlace): StationLine[] {
+  const now = s.generatedAt ?? new Date()
+  const lines: StationLine[] = s.stations.slice(0, 3).map((f, i) => {
+    const name = `DWD ${f.name ? stationName(f.name) : f.stationId}`
+    const state = !f.issuedAt ? 'none' : forecastOverdue(f.fetchedAt, now) ? 'old' : 'ok'
+    return {
+      key: `${s.siteId}|${f.stationId}`,
+      slot: (['main', 'compared1', 'compared2'] as const)[i],
+      label: f.compared ? name : `${s.siteName} (${name})`,
+      state,
+      problem: state === 'none' ? 'liefert keine Daten' : state === 'old' ? `seit ${dayAndTime(f.fetchedAt, s.timeZone)} keine neueren Daten` : undefined,
+      stationId: f.stationId,
+      points: f.points,
+    }
+  })
+  if (!lines.length && s.hours.length) lines.push({ key: `${s.siteId}|`, slot: 'main', label: 'Vorhersage', state: 'ok', points: [] })
+  const last = s.observation?.time
+  if (last || s.measured.length || own?.siteId === s.siteId) {
+    const state = !last ? 'none' : now.getTime() - last.getTime() > SILENT_MS ? 'old' : 'ok'
+    lines.push({
+      key: `${s.siteId}|own`,
+      slot: 'own',
+      label: own?.name ?? 'Eigene Wetterstation',
+      state,
+      problem: state === 'none' ? 'liefert keine Daten' : state === 'old' ? `seit ${dayAndTime(last, s.timeZone)} keine Daten` : undefined,
+      stationId: s.observation?.stationId,
+      points: [],
+    })
+  }
+  return lines
+}
+
+/** What is taken out of the picture: quantities by their name, stations by their key */
+const HIDDEN_KEY = 'gecko-weather.hidden.2'
 
 /** What was hidden last on this device; without a storage, or with nonsense in it, nothing */
-export function loadHidden(storage: Pick<Storage, 'getItem'> | undefined): Series[] {
+export function loadHidden(storage: Pick<Storage, 'getItem'> | undefined): string[] {
   try {
-    const kept = (storage?.getItem(HIDDEN_KEY) ?? '').split(',')
-    return SERIES.filter((s) => kept.includes(s))
+    const kept: unknown = JSON.parse(storage?.getItem(HIDDEN_KEY) ?? '[]')
+    return Array.isArray(kept) ? kept.filter((k): k is string => typeof k === 'string') : []
   } catch {
     return []
   }
 }
 
-export function saveHidden(storage: Pick<Storage, 'setItem'> | undefined, hidden: Series[]): void {
+export function saveHidden(storage: Pick<Storage, 'setItem'> | undefined, hidden: string[]): void {
   try {
-    storage?.setItem(HIDDEN_KEY, hidden.join(','))
+    storage?.setItem(HIDDEN_KEY, JSON.stringify(hidden))
   } catch {
     // a private window keeps nothing; the choice then lasts as long as the page
   }

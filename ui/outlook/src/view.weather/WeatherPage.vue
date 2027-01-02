@@ -6,11 +6,11 @@
  * shows examples and says so — as view.persistence does.
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { STATION_ALONE, type ConnectionInfo, type ConnectionState, type OutlookSnapshot, type SiteInfo, type StationPlace, type WeatherOutlook } from '../contracts.js'
+import { STATION_ALONE, type ConnectionInfo, type ConnectionState, type OutlookSnapshot, type SiteInfo, type SourceInfo, type StationPlace, type WeatherOutlook } from '../contracts.js'
 import DayOverview from './DayOverview.vue'
 import HourlyForecast from './HourlyForecast.vue'
 import SourceChip from './SourceChip.vue'
-import { ago, clock, clockSeconds, compass, connectionProblem, dayAndTime, degrees, fixed1, forecastOverdue, hourLabel, kmh, measuredHours, noSites, whole } from './weather.js'
+import { ago, clock, clockSeconds, compass, connectionProblem, dayAndTime, degrees, fixed1, forecastOverdue, hourLabel, kmh, measuredHours, noSites, stationLines, whole } from './weather.js'
 
 /** The page reads itself anew this often while it is visible — the station reports every minute */
 const REFRESH_MS = 60_000
@@ -146,7 +146,9 @@ function distance(m: number | undefined): string {
 const currentHour = computed(() => {
   const hours = snapshot.value?.hours ?? []
   const t = (snapshot.value?.generatedAt ?? new Date()).getTime()
-  return hours.find((h) => h.time.getTime() <= t && t < h.time.getTime() + 3_600_000) ?? hours[0]
+  const hour = hours.find((h) => h.time.getTime() <= t && t < h.time.getTime() + 3_600_000) ?? hours[0]
+  // with only a compared station there are hours, but nothing in them
+  return hour?.temperature === undefined ? undefined : hour
 })
 
 /** Without a forecast there is still the picture of what the own station has measured */
@@ -160,6 +162,11 @@ const chartTitle = computed(() => {
   if (!s?.hours.length) return 'Eigene Station, letzte Stunden'
   return s.measured.length ? 'Rückblick und nächste 24 Stunden' : 'Nächste 24 Stunden'
 })
+
+/** Every station in the picture; what is wrong with one stands at its source too */
+const lines = computed(() => (snapshot.value ? stationLines(snapshot.value, station.value) : []))
+const problemOf = (s: SourceInfo) => (s.stationId ? lines.value.find((l) => l.stationId === s.stationId)?.problem : undefined)
+const withoutSource = computed(() => lines.value.filter((l) => l.problem && !snapshot.value?.sources.some((s) => s.stationId && s.stationId === l.stationId)))
 
 /** The station is silent when its newest value is older than ten minutes */
 const observationStale = computed(() => {
@@ -295,6 +302,7 @@ const disturbed = computed(() => connectionProblem(siteConnection.value))
           :measured="snapshot.measured"
           :now="snapshot.generatedAt"
           :time-zone="timeZone"
+          :lines="lines"
         />
         <p v-if="!snapshot.hours.length && snapshot.observation" class="dim">
           Eine Vorhersage gibt es hier noch nicht.{{ siteId === STATION_ALONE ? ' Sie kommt vom nächsten Standort, der vom Wetterserver geholt wird, bis 20 km entfernt.' : '' }}
@@ -304,12 +312,17 @@ const disturbed = computed(() => connectionProblem(siteConnection.value))
         <h2 v-if="snapshot.days.length" class="section-title">{{ daysTitle(snapshot.days.length) }}</h2>
         <DayOverview v-if="snapshot.days.length" :days="snapshot.days" :sources="snapshot.sources" :time-zone="timeZone" />
 
-        <h2 v-if="snapshot.sources.length" class="section-title">Quellen</h2>
-        <ul v-if="snapshot.sources.length" class="list sources">
-          <li v-for="s in snapshot.sources" :key="s.productId + s.location">
+        <h2 v-if="snapshot.sources.length || withoutSource.length" class="section-title">Quellen</h2>
+        <ul v-if="snapshot.sources.length || withoutSource.length" class="list sources">
+          <li v-for="s in snapshot.sources" :key="s.productId + s.location" :class="{ silent: problemOf(s) }">
             <span class="product"><SourceChip :provider-id="s.providerId" :product-id="s.productId" /> {{ s.providerId }}/{{ s.productId }}</span>
-            <span>{{ s.quantities }}</span>
+            <span>{{ s.quantities }}<template v-if="problemOf(s)"> — {{ problemOf(s) }}</template></span>
             <span class="dim">{{ s.location }}{{ s.distanceMeters !== undefined ? ` · ${distance(s.distanceMeters)}` : '' }}{{ s.issuedAt ? ` · ausgegeben ${issued(s.issuedAt)}` : '' }}</span>
+          </li>
+          <li v-for="l in withoutSource" :key="l.key" class="silent">
+            <span class="product">{{ l.slot === 'own' ? 'eigene Station' : 'dwd/MOSMIX_L' }}</span>
+            <span>{{ l.label }} — {{ l.problem }}</span>
+            <span class="dim">{{ l.stationId ? `Station ${l.stationId}` : '' }}</span>
           </li>
         </ul>
       </template>
@@ -341,6 +354,7 @@ const disturbed = computed(() => connectionProblem(siteConnection.value))
 .refreshing { opacity: .55; transition: opacity .2s; }
 .sources { list-style: none; margin: 0; padding: 8px 18px; }
 .sources li { padding: 5px 0; font-size: 13px; display: grid; grid-template-columns: 250px 1fr auto; gap: 16px; align-items: baseline; }
+.sources .silent { color: var(--muted); }
 .now {
   background: var(--surface);
   border: 1px solid var(--line);

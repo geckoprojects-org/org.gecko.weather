@@ -63,6 +63,24 @@ public interface OutlookFactory extends EFactory {
 	Outlook createOutlook();
 
 	/**
+	 * Returns a new object of class '<em>Forecast Station</em>'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return a new object of class '<em>Forecast Station</em>'.
+	 * @generated
+	 */
+	ForecastStation createForecastStation();
+
+	/**
+	 * Returns a new object of class '<em>Forecast Point</em>'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return a new object of class '<em>Forecast Point</em>'.
+	 * @generated
+	 */
+	ForecastPoint createForecastPoint();
+
+	/**
 	 * Returns a new object of class '<em>Measured Point</em>'.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->

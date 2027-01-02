@@ -25,6 +25,7 @@ import java.util.Date;
 import java.util.Optional;
 
 import org.gecko.weather.api.WeatherConstants;
+import org.gecko.weather.model.weather.BindingOrigin;
 import org.gecko.weather.model.weather.DayInfo;
 import org.gecko.weather.model.weather.GridCell;
 import org.gecko.weather.model.weather.Level;
@@ -39,10 +40,12 @@ import org.gecko.weather.model.weather.Statistic;
 import org.gecko.weather.model.weather.WeatherFactory;
 import org.gecko.weather.model.weather.WeatherReport;
 import org.gecko.weather.outlook.model.outlook.DayOutlook;
+import org.gecko.weather.outlook.model.outlook.ForecastStation;
 import org.gecko.weather.outlook.model.outlook.HourOutlook;
 import org.gecko.weather.outlook.model.outlook.MeasuredPoint;
 import org.gecko.weather.outlook.model.outlook.Observation;
 import org.gecko.weather.outlook.model.outlook.Outlook;
+import org.gecko.weather.outlook.model.outlook.SourceNote;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -96,6 +99,50 @@ class OutlookBuilderTest {
 		assertThat(o.getHours()).isEmpty();
 		assertThat(o.getDays()).isEmpty();
 		assertThat(o.getToday().getSunrise()).isNotNull();
+	}
+
+	@Test
+	void withoutAddedStationsOnlyTheSitesOwnIsNamed() {
+		Outlook o = new OutlookBuilder(24, 2).build(site, Optional.of(report), BERLIN, NOW);
+		assertThat(o.getStations()).singleElement().satisfies(s -> {
+			assertThat(s.getStationId()).isEqualTo("10487");
+			assertThat(s.isCompared()).isFalse();
+			assertThat(s.getPoints()).isEmpty();
+		});
+	}
+
+	@Test
+	void anAddedStationStandsBesideWithItsOwnValues() {
+		site.getBindings().getFirst().setOrigin(BindingOrigin.MANUAL);
+		Outlook o = new OutlookBuilder(24, 2).build(site, Optional.of(report), BERLIN, NOW);
+
+		assertThat(o.getHours().getFirst().getTemperature()).as("the hours stay those of 10487").isEqualTo(6.0);
+		ForecastStation added = o.getStations().get(1);
+		assertThat(added.getStationId()).isEqualTo("O457");
+		assertThat(added.isCompared()).isTrue();
+		assertThat(added.getPoints()).hasSize(24);
+		assertThat(added.getPoints().getFirst().getTime()).isEqualTo(Date.from(T0));
+		assertThat(added.getPoints().getFirst().getTemperature()).isEqualTo(106.0);
+		assertThat(added.getPoints().get(6).isSetGlobalRadiation()).isTrue();
+		assertThat(o.getSources()).extracting(SourceNote::getStationId).contains("10487", "O457");
+	}
+
+	@Test
+	void aStationWithoutAForecastIsStillNamedAndNoOtherSpeaksForIt() {
+		site.getBindings().getFirst().setOrigin(BindingOrigin.MANUAL);
+		report.getDatasets().removeIf(d -> "O457".equals(d.getStationId()));
+		Outlook o = new OutlookBuilder(24, 2).build(site, Optional.of(report), BERLIN, NOW);
+		assertThat(o.getStations()).extracting(ForecastStation::getStationId).containsExactly("10487", "O457");
+		assertThat(o.getStations().get(1).getIssuedAt()).isNull();
+		assertThat(o.getStations().get(1).getPoints()).isEmpty();
+
+		report.getDatasets().removeIf(d -> !"solar".equals(d.getProductId()) && !"gecko".equals(d.getProviderId()));
+		report.getDatasets().add(mosmix("O457", 100));
+		o = new OutlookBuilder(24, 2).build(site, Optional.of(report), BERLIN, NOW);
+		assertThat(o.getStations()).extracting(ForecastStation::getStationId).containsExactly("10487", "O457");
+		assertThat(o.getHours()).hasSize(24).noneMatch(HourOutlook::isSetTemperature);
+		assertThat(o.getStations().get(1).getPoints()).hasSize(24);
+		assertThat(o.getDays()).isEmpty();
 	}
 
 	@Test

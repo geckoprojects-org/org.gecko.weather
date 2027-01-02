@@ -9,15 +9,16 @@
  * The rows above the charts carry every value as text, so the charts add shape, not information
  * one could only get by hovering. Hover or focus on a column shows all of its values at once.
  *
- * The legend takes single lines out of the picture and back. Without a forecast the columns hold what the
+ * The legend has a checkbox for every station and every quantity; a line is there while both are
+ * ticked. A station that delivers nothing new is pale there as in the picture. Without a forecast the columns hold what the
  * own station has measured, and the rows that would only say "unknown" are not there.
  */
 import { computed, ref, watch } from 'vue'
-import type { DayValue, HourValue, MeasuredPoint, SourceInfo } from '../contracts.js'
+import type { DayValue, ForecastPoint, HourValue, MeasuredPoint, SourceInfo } from '../contracts.js'
 import Meteogram from './Meteogram.vue'
 import SourceChip from './SourceChip.vue'
 import WeatherIcon from './WeatherIcon.vue'
-import { compass, degrees, fixed1, hourLabel, isMidnight, kmh, loadHidden, saveHidden, shortDay, skyOf, skyText, whole, type Series } from './weather.js'
+import { compass, degrees, fixed1, hourLabel, isMidnight, kmh, loadHidden, saveHidden, shortDay, skyOf, skyText, whole, type Quantity, type StationLine } from './weather.js'
 
 const props = defineProps<{
   hours: HourValue[]
@@ -29,11 +30,14 @@ const props = defineProps<{
   /** where the look-back ends */
   now?: Date
   timeZone: string
+  lines: StationLine[]
 }>()
 
 const HOUR_MS = 3_600_000
 
+/** Of the site's own station; one only compared has neither sky nor rain */
 const forecast = computed(() => props.hours.some((h) => h.temperature !== undefined))
+const ahead = computed(() => forecast.value || props.lines.some((l) => l.points.length > 0))
 
 const storage = typeof window === 'undefined' ? undefined : (() => {
   try {
@@ -42,23 +46,26 @@ const storage = typeof window === 'undefined' ? undefined : (() => {
     return undefined
   }
 })()
-const hidden = ref<Series[]>(loadHidden(storage))
+const hidden = ref<string[]>(loadHidden(storage))
 watch(hidden, (now) => saveHidden(storage, now))
 
-function toggle(s: Series): void {
+function toggle(s: string): void {
   hidden.value = hidden.value.includes(s) ? hidden.value.filter((h) => h !== s) : [...hidden.value, s]
 }
 
-/** One switch per line or area that there is something of */
-const switches = computed(() => {
-  const own = (pick: (m: MeasuredPoint) => number | undefined) => (props.measured ?? []).some((m) => pick(m) !== undefined)
+const isShown = (key: string) => !hidden.value.includes(key)
+const own = computed(() => props.lines.find((l) => l.slot === 'own'))
+const compared = computed(() => props.lines.filter((l) => l.slot === 'compared1' || l.slot === 'compared2'))
+
+/** What there is something of, from whichever station */
+const quantities = computed(() => {
+  const any = (pick: (v: ForecastPoint) => number | undefined) =>
+    forecast.value || [...(props.measured ?? []), ...props.lines.flatMap((l) => l.points)].some((v) => pick(v) !== undefined)
   return [
-    ...(forecast.value ? [{ series: 'temp', key: 'line temp', label: 'Temperatur, Vorhersage' }] : []),
-    ...(own((m) => m.temperature) ? [{ series: 'stationTemp', key: 'line station', label: 'Temperatur, eigene Station' }] : []),
-    ...(forecast.value ? [{ series: 'rad', key: 'box direct', label: 'Strahlung, Vorhersage' }] : []),
-    ...(own((m) => m.globalRadiation) ? [{ series: 'stationRad', key: 'line station', label: 'Strahlung, eigene Station' }] : []),
-    ...(forecast.value ? [{ series: 'rain', key: 'box rain', label: 'Niederschlag' }] : []),
-  ] as { series: Series; key: string; label: string }[]
+    ...(any((v) => v.temperature) ? [{ key: 'temp', label: 'Temperatur' }] : []),
+    ...(any((v) => v.globalRadiation) ? [{ key: 'rad', label: 'Strahlung' }] : []),
+    ...(forecast.value ? [{ key: 'rain', label: 'Niederschlag' }] : []),
+  ] as { key: Quantity; label: string }[]
 })
 
 /** Hours before now are the look-back */
@@ -114,6 +121,24 @@ function pick(event: PointerEvent): void {
   active.value = i >= 0 && i < props.hours.length ? i : null
 }
 
+interface TooltipRow {
+  label: string
+  value: string
+  key?: string
+  sub?: boolean
+}
+
+/** Without a forecast: the rest of what the own station has measured */
+function measuredRows(m: NonNullable<ReturnType<typeof measuredIn>>, radiations: TooltipRow[]): TooltipRow[] {
+  return [
+    { label: 'Luftfeuchte', value: `${whole(m.humidity)} %` },
+    { label: 'Strahlung global', value: `${whole(m.globalRadiation)} W/m²`, key: 'line station' },
+    ...radiations,
+    { label: 'Wind', value: `${kmh(m.windSpeed)} km/h` },
+    { label: 'Böen', value: `${kmh(m.windGust)} km/h`, sub: true },
+  ]
+}
+
 const hovered = computed(() => (active.value === null ? null : props.hours[active.value]))
 
 /**
@@ -121,22 +146,30 @@ const hovered = computed(() => (active.value === null ? null : props.hours[activ
  * the digits moves when the pointer goes from hour to hour. Rows drawn in the meteogram carry the
  * key of their mark; secondary rows are indented under their quantity.
  */
-const tooltipRows = computed(() => {
+const tooltipRows = computed((): TooltipRow[] => {
   const h = hovered.value
   if (!h) return []
   const split = h.directRadiation !== undefined && h.diffuseRadiation !== undefined
-  const m = measuredIn(h)
+  const m = own.value && isShown(own.value.key) ? measuredIn(h) : undefined
+  const others = (pick: (p: ForecastPoint) => number | undefined, text: (v: number) => string) =>
+    compared.value.filter((l) => isShown(l.key)).flatMap((l) => {
+      const point = l.points.find((p) => p.time.getTime() === h.time.getTime())
+      const v = point && pick(point)
+      return v === undefined ? [] : [{ label: l.label.replace(/^DWD /, ''), value: text(v), key: `line ${l.slot}`, sub: true }]
+    })
+  const temperatures = others((p) => p.temperature, (v) => `${degrees(v)}C`)
+  const radiations = others((p) => p.globalRadiation, (v) => `${whole(v)} W/m²`)
   if (!forecast.value) {
     return [
-      { label: 'Temperatur', value: `${degrees(m?.temperature)}C`, key: 'line station' },
-      { label: 'Luftfeuchte', value: `${whole(m?.humidity)} %` },
-      { label: 'Strahlung global', value: `${whole(m?.globalRadiation)} W/m²`, key: 'line station' },
-      { label: 'Wind', value: `${kmh(m?.windSpeed)} km/h` },
-      { label: 'Böen', value: `${kmh(m?.windGust)} km/h`, sub: true },
+      { label: 'Temperatur', value: m || !temperatures.length ? `${degrees(m?.temperature)}C` : '', key: m ? 'line station' : '' },
+      ...temperatures,
+      ...(m ? [] : radiations.length ? [{ label: 'Strahlung global', value: '' }, ...radiations] : []),
+      ...(m ? measuredRows(m, radiations) : []),
     ]
   }
   return [
     { label: 'Temperatur', value: `${degrees(h.temperature)}C`, key: 'line temp' },
+    ...temperatures,
     ...(m?.temperature !== undefined ? [{ label: 'gemessen', value: `${degrees(m.temperature)}C`, key: 'line station', sub: true }] : []),
     { label: 'Taupunkt', value: `${degrees(h.dewPoint)}C`, sub: true },
     { label: 'Strahlung global', value: `${whole(h.globalRadiation)} W/m²`, key: split ? '' : 'dash' },
@@ -146,6 +179,7 @@ const tooltipRows = computed(() => {
           { label: 'diffus', value: `${whole(h.diffuseRadiation)} W/m²`, key: 'box diffuse', sub: true },
         ]
       : []),
+    ...radiations,
     ...(m?.globalRadiation !== undefined ? [{ label: 'gemessen', value: `${whole(m.globalRadiation)} W/m²`, key: 'line station', sub: true }] : []),
     { label: 'Niederschlag', value: `${fixed1(h.precipitation)} mm`, key: 'box rain' },
     { label: 'Wahrscheinlichkeit', value: `${whole(h.precipitationProbability)} %`, sub: true },
@@ -153,16 +187,16 @@ const tooltipRows = computed(() => {
     { label: 'Wind', value: `${kmh(h.windSpeed)} km/h ${compass(h.windDirection)}`.trim() },
     { label: 'Böen', value: `${kmh(h.windGust)} km/h`, sub: true },
     ...(m?.windSpeed !== undefined
-      ? [{ label: 'gemessen', value: `${kmh(m.windSpeed)} km/h, Böen ${kmh(m.windGust)} km/h`, key: 'line station', sub: true }]
+      ? [{ label: 'gemessen', value: `${kmh(m.windSpeed)}, Böen ${kmh(m.windGust)} km/h`, key: 'line station', sub: true }]
       : []),
     { label: 'Sonnenhöhe', value: `${whole(h.sunElevation)}°` },
     { label: 'Azimut', value: `${whole(h.sunAzimuth)}°`, sub: true },
-  ] as { label: string; value: string; key?: string; sub?: boolean }[]
+  ]
 })
 const tooltipLeft = computed(() => {
   if (active.value === null) return 0
   const x = xCenter(active.value)
-  return Math.min(Math.max(x - 134, 0), width.value - 268)
+  return Math.min(Math.max(x - 150, 0), width.value - 300)
 })
 </script>
 
@@ -211,18 +245,18 @@ const tooltipLeft = computed(() => {
 
       <figure class="chart">
         <figcaption class="legend">
-          <span class="switches" role="group" aria-label="Ein- und ausblenden">
-            <button
-              v-for="s in switches"
-              :key="s.series"
-              type="button"
-              class="line-toggle"
-              :aria-pressed="!hidden.includes(s.series)"
-              :title="hidden.includes(s.series) ? 'Einblenden' : 'Ausblenden'"
-              @click="toggle(s.series)"
-            ><i class="key" :class="s.key" />{{ s.label }}</button>
+          <span class="choices" role="group" aria-label="Stationen ein- und ausblenden">
+            <label v-for="l in lines" :key="l.key" class="choice" :class="{ faint: l.state !== 'ok', off: !isShown(l.key) }">
+              <input type="checkbox" :checked="isShown(l.key)" @change="toggle(l.key)" />
+              <i class="key line" :class="l.slot" />{{ l.label }}<small v-if="l.problem">{{ l.problem }}</small>
+            </label>
           </span>
-          <span v-if="forecast && !hidden.includes('rad')" class="group">
+          <span class="choices" role="group" aria-label="Größen ein- und ausblenden">
+            <label v-for="q in quantities" :key="q.key" class="choice" :class="{ off: !isShown(q.key) }">
+              <input type="checkbox" :checked="isShown(q.key)" @change="toggle(q.key)" />{{ q.label }}
+            </label>
+          </span>
+          <span v-if="forecast && isShown('rad') && lines.some((l) => l.slot === 'main' && isShown(l.key))" class="group">
             <span><i class="key box direct" />direkt</span>
             <span><i class="key box diffuse" />diffus</span>
             <span><i class="key dash" />global, wo nicht aufgeteilt</span>
@@ -230,7 +264,7 @@ const tooltipLeft = computed(() => {
           <span><i class="key night" />Nacht</span>
           <span v-if="sunDays.some((d) => d.uvIndexMax !== undefined)"><i class="key uv" />UV-Index, Tagesmaximum</span>
         </figcaption>
-        <Meteogram :hours="hours" :days="sunDays" :measured="measured" :now="forecast ? now : undefined" :time-zone="timeZone" :col="COL" :active="active" :hidden="hidden" />
+        <Meteogram :hours="hours" :days="sunDays" :measured="measured" :now="ahead ? now : undefined" :time-zone="timeZone" :col="COL" :active="active" :lines="lines" :hidden="hidden" />
       </figure>
 
       <div v-if="forecast" class="row prob" aria-hidden="true">
@@ -254,10 +288,10 @@ const tooltipLeft = computed(() => {
       </div>
 
       <div v-if="hovered && active !== null" class="tooltip" :style="{ left: `${tooltipLeft}px` }" role="status">
-        <div class="tt-head">{{ shortDay(hovered.time, timeZone) }}, {{ hourLabel(hovered.time, timeZone) }} · {{ forecast ? skyText(skyOf(hovered.weatherCode, hovered.cloudCover)) : 'gemessen' }}</div>
+        <div class="tt-head">{{ shortDay(hovered.time, timeZone) }}, {{ hourLabel(hovered.time, timeZone) }} · {{ forecast ? skyText(skyOf(hovered.weatherCode, hovered.cloudCover)) : ahead && !isPast(hovered) ? 'Vorhersage zum Vergleich' : 'gemessen' }}</div>
         <dl>
-          <template v-for="row in tooltipRows" :key="row.label">
-            <dt :class="{ sub: row.sub }"><span class="slot"><i v-if="row.key" class="key" :class="row.key" /></span>{{ row.label }}</dt>
+          <template v-for="(row, k) in tooltipRows" :key="k">
+            <dt :class="{ sub: row.sub }"><span class="slot"><i v-if="row.key" class="key" :class="row.key" /></span><span class="what">{{ row.label }}</span></dt>
             <dd :class="{ sub: row.sub }">{{ row.value }}</dd>
           </template>
         </dl>
@@ -322,27 +356,22 @@ const tooltipLeft = computed(() => {
   box-sizing: border-box;
 }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend .switches { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.line-toggle {
-  font: inherit;
-  color: var(--ink-2);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: none;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  padding: 4px 10px;
-  cursor: pointer;
-}
-.line-toggle[aria-pressed='false'] { color: var(--muted); border-style: dashed; text-decoration: line-through; }
-.line-toggle[aria-pressed='false'] .key { opacity: .35; }
+.legend .choices { flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
+.choice { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; padding: 2px 0; }
+.choice input { margin: 0; width: auto; accent-color: var(--accent); cursor: pointer; }
+.choice.off { color: var(--muted); }
+.choice.off .key, .choice.faint .key { opacity: .4; }
+.choice.faint { color: var(--muted); }
+.choice small { font-size: 11.5px; }
 .legend .group { gap: 12px; margin: 0; font-size: inherit; }
 .key { display: inline-block; }
 .key.line { width: 14px; height: 2px; border-radius: 1px; }
 .key.box { width: 10px; height: 10px; border-radius: 2px; }
 .key.temp { background: var(--w-temp); }
-.key.station { background: var(--w-station); }
+.key.station, .key.own { background: var(--w-station); }
+.key.main { background: var(--w-temp); }
+.key.compared1 { background: repeating-linear-gradient(90deg, var(--w-compared-1) 0 6px, transparent 6px 8px); }
+.key.compared2 { background: repeating-linear-gradient(90deg, var(--w-compared-2) 0 2px, transparent 2px 4px); }
 .key.direct { background: var(--s2); }
 .key.diffuse { background: color-mix(in srgb, var(--s2) 42%, var(--surface)); }
 .key.dash { width: 14px; height: 0; border-top: 2px dashed var(--s2); }
@@ -365,7 +394,7 @@ const tooltipLeft = computed(() => {
 .tooltip {
   position: absolute;
   top: 56px;
-  width: 268px;
+  width: 300px;
   background: var(--sunken);
   border: 1px solid var(--line-2);
   border-radius: 8px;
@@ -376,9 +405,11 @@ const tooltipLeft = computed(() => {
   z-index: 2;
 }
 .tt-head { color: var(--muted); margin-bottom: 6px; }
-dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0; }
+dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; margin: 0; }
 dt { color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 /* every row has the same key slot, empty or not, so the labels line up */
+dt .what { overflow: hidden; text-overflow: ellipsis; }
+dt { min-width: 0; }
 dt .slot { flex: none; width: 14px; display: inline-flex; align-items: center; justify-content: center; }
 dt .slot .key { width: 12px; }
 dd { margin: 0; text-align: right; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }

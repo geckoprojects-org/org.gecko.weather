@@ -25,6 +25,7 @@ import org.eclipse.fennec.services.common.CallPrincipal;
 import org.gecko.weather.api.SiteRegistry;
 import org.gecko.weather.api.UnknownSiteException;
 import org.gecko.weather.api.WeatherService;
+import org.gecko.weather.model.weather.BindingOrigin;
 import org.gecko.weather.model.weather.Origin;
 import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.model.weather.SourceDataset;
@@ -101,6 +102,14 @@ class SiteWeatherComponentTest {
 		assertThat(service.dataset("home", "dwd", "MOSMIX_L", "near").getValues()).hasSize(1);
 		assertThat(service.dataset("home", "dwd", "MOSMIX_L", "far")).isNull();
 		assertThat(service.dataset("home", "dwd", "OTHER", "near")).isNull();
+	}
+
+	@Test
+	void anAddedStationIsHandedOutToo() {
+		registry.get("home").orElseThrow().getBindings().getLast().setOrigin(BindingOrigin.MANUAL);
+		assertThat(service.datasets("home")).extracting(SourceDataset::getStationId).containsExactly("near", "far");
+		assertThat(service.dataset("home", "dwd", "MOSMIX_L", "far")).isNotNull();
+		assertThat(service.sites().getFirst().getBindings()).hasSize(2);
 	}
 
 	@Test

@@ -151,6 +151,16 @@ public class WeatherCoreComponent implements SiteRegistry, WeatherService, Weath
 	}
 
 	@Override
+	public Site add(String siteId, String providerId, String productId, String locationId) {
+		return registry.add(siteId, providerId, productId, locationId);
+	}
+
+	@Override
+	public Site drop(String siteId, String providerId, String productId, String locationId) {
+		return registry.drop(siteId, providerId, productId, locationId);
+	}
+
+	@Override
 	public Site rename(String siteId, String name) {
 		return registry.rename(siteId, name);
 	}

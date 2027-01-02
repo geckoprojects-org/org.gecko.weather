@@ -32,6 +32,7 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.function.Predicate;
 
+import org.gecko.weather.api.SiteStations;
 import org.gecko.weather.api.WeatherConstants;
 import org.gecko.weather.model.weather.DayInfo;
 import org.gecko.weather.model.weather.Level;
@@ -39,12 +40,13 @@ import org.gecko.weather.model.weather.MeasuredValue;
 import org.gecko.weather.model.weather.MeasurementKind;
 import org.gecko.weather.model.weather.Origin;
 import org.gecko.weather.model.weather.Site;
-import org.gecko.weather.model.weather.SourceBinding;
 import org.gecko.weather.model.weather.SourceDataset;
 import org.gecko.weather.model.weather.Statistic;
 import org.gecko.weather.model.weather.StationBinding;
 import org.gecko.weather.model.weather.WeatherReport;
 import org.gecko.weather.outlook.model.outlook.DayOutlook;
+import org.gecko.weather.outlook.model.outlook.ForecastPoint;
+import org.gecko.weather.outlook.model.outlook.ForecastStation;
 import org.gecko.weather.outlook.model.outlook.HourOutlook;
 import org.gecko.weather.outlook.model.outlook.MeasuredPoint;
 import org.gecko.weather.outlook.model.outlook.Observation;
@@ -66,6 +68,8 @@ import org.gecko.weather.outlook.model.outlook.SourceNote;
  * </ul>
  * Instant quantities are read at the hour's start, period quantities from the value that ends one
  * hour later — the hour from 14:00 shows the rain that falls until 15:00.
+ * <p>
+ * Further stations the site's owner has added stand beside that in {@code stations}, each on its own.
  * <p>
  * With {@code pastHours} the hours start before the current one: a look-back in which the own
  * station's measurements ({@code measured}, ten-minute slots) stand beside what the sources had
@@ -137,7 +141,7 @@ public final class OutlookBuilder {
 		Instant start = current.minus(HOUR.multipliedBy(past));
 		// the sun alone is computed for any place; hours and days made of it would look like a dry and mild forecast
 		boolean forecast = s.hasForecast();
-		for (int h = 0; forecast && h < past + hours; h++) {
+		for (int h = 0; (forecast || s.hasCompared()) && h < past + hours; h++) {
 			outlook.getHours().add(hour(s, start.plus(HOUR.multipliedBy(h)), report.get()));
 		}
 		LocalDate today = LocalDate.ofInstant(now, zone);
@@ -145,6 +149,7 @@ public final class OutlookBuilder {
 		for (int d = 1; forecast && d <= days; d++) {
 			outlook.getDays().add(day(s, today.plusDays(d), zone, report.get()));
 		}
+		outlook.getStations().addAll(s.stations(outlook.getHours()));
 		s.observation().ifPresent(outlook::setObservation);
 		s.notes(outlook);
 		return outlook;
@@ -280,6 +285,9 @@ public final class OutlookBuilder {
 		private final SourceDataset uv;
 		private final SourceDataset solar;
 		private final SourceDataset station;
+		/** The DWD stations shown: first the site's own, then the added ones. */
+		private final List<StationBinding> bound;
+		private final List<SourceDataset> mosmixes;
 		private final Map<String, MeasuredValue> mosmixIndex = new HashMap<>();
 		private final Map<String, MeasuredValue> iconIndex = new HashMap<>();
 		private final Map<String, MeasuredValue> solarIndex = new HashMap<>();
@@ -287,7 +295,9 @@ public final class OutlookBuilder {
 		private boolean mosmixCloudUsed;
 
 		Sources(Site site, WeatherReport report) {
-			this.mosmix = primaryStation(site, report).orElse(null);
+			this.bound = SiteStations.shown(site, DWD, MOSMIX);
+			this.mosmixes = report.getDatasets().stream().filter(d -> DWD.equals(d.getProviderId()) && MOSMIX.equals(d.getProductId())).toList();
+			this.mosmix = primaryStation().orElse(null);
 			this.icon = first(report, DWD, ICON).orElse(null);
 			this.uv = first(report, DWD, UV).orElse(null);
 			this.solar = first(report, WeatherConstants.COMPUTED_PROVIDER_ID, WeatherConstants.SOLAR_PRODUCT_ID).orElse(null);
@@ -306,16 +316,72 @@ public final class OutlookBuilder {
 			return Optional.ofNullable(mosmix != null ? mosmix : icon).map(SourceDataset::getRetrievedAt);
 		}
 
-		/** MOSMIX of the station bound at rank 0, else the first MOSMIX dataset. */
-		static Optional<SourceDataset> primaryStation(Site site, WeatherReport report) {
-			Optional<String> station = site.getBindings().stream()
-					.filter(b -> DWD.equals(b.getProviderId()) && MOSMIX.equals(b.getProductId()) && b instanceof StationBinding)
-					.min(Comparator.comparingInt(SourceBinding::getRank))
-					.map(b -> ((StationBinding) b).getStation().getId());
-			List<SourceDataset> all = report.getDatasets().stream()
-					.filter(d -> DWD.equals(d.getProviderId()) && MOSMIX.equals(d.getProductId())).toList();
-			return station.flatMap(id -> all.stream().filter(d -> id.equals(d.getStationId())).findFirst())
-					.or(() -> all.stream().findFirst());
+		/** MOSMIX of the site's station; while there is none, any other that no added station says. */
+		private Optional<SourceDataset> primaryStation() {
+			return bound.stream().findFirst().flatMap(this::of).or(() -> mosmixes.stream()
+					.filter(d -> bound.stream().skip(1).noneMatch(b -> b.getStation().getId().equals(d.getStationId()))).findFirst());
+		}
+
+		private Optional<SourceDataset> of(StationBinding binding) {
+			return mosmixes.stream().filter(d -> binding.getStation().getId().equals(d.getStationId())).findFirst();
+		}
+
+		boolean hasCompared() {
+			return bound.stream().skip(1).anyMatch(b -> of(b).isPresent());
+		}
+
+		/** The stations as they are bound, also one without a forecast; the added ones with their values. */
+		List<ForecastStation> stations(List<HourOutlook> hours) {
+			List<ForecastStation> all = new ArrayList<>();
+			if (mosmix != null && bound.stream().limit(1).noneMatch(b -> of(b).isPresent())) {
+				all.add(describe(mosmix, null));
+			} else if (!bound.isEmpty()) {
+				all.add(describe(mosmix, bound.getFirst()));
+			}
+			bound.stream().skip(1).forEach(b -> {
+				SourceDataset dataset = of(b).orElse(null);
+				ForecastStation station = describe(dataset, b);
+				station.setCompared(true);
+				if (dataset != null) {
+					Map<String, MeasuredValue> index = new HashMap<>();
+					index(dataset, index);
+					hours.forEach(h -> point(index, h.getTime().toInstant()).ifPresent(station.getPoints()::add));
+				}
+				all.add(station);
+			});
+			return all;
+		}
+
+		private static Optional<ForecastPoint> point(Map<String, MeasuredValue> index, Instant t) {
+			ForecastPoint p = OutlookFactory.eINSTANCE.createForecastPoint();
+			p.setTime(Date.from(t));
+			number(index.get(key(MeasurementKind.AIR_TEMPERATURE, Level.GROUND_2M, Statistic.INSTANT, null, t))).ifPresent(p::setTemperature);
+			number(index.get(key(MeasurementKind.GLOBAL_RADIATION, Level.SURFACE, Statistic.MEAN, HOUR, t.plus(HOUR)))).ifPresent(p::setGlobalRadiation);
+			return p.isSetTemperature() || p.isSetGlobalRadiation() ? Optional.of(p) : Optional.empty();
+		}
+
+		/** One of the two may be {@code null}. */
+		private static ForecastStation describe(SourceDataset dataset, StationBinding binding) {
+			ForecastStation s = OutlookFactory.eINSTANCE.createForecastStation();
+			s.setProviderId(DWD);
+			s.setProductId(MOSMIX);
+			if (binding != null) {
+				s.setStationId(binding.getStation().getId());
+				s.setName(binding.getStation().getName());
+				s.setDistanceMeters(binding.getDistanceMeters());
+			} else {
+				s.setStationId(dataset.getStationId());
+				if (dataset.isSetDistanceMeters()) {
+					s.setDistanceMeters(dataset.getDistanceMeters());
+				}
+			}
+			if (dataset != null && dataset.getIssuedAt() != null) {
+				s.setIssuedAt(Date.from(dataset.getIssuedAt()));
+			}
+			if (dataset != null && dataset.getRetrievedAt() != null) {
+				s.setFetchedAt(Date.from(dataset.getRetrievedAt()));
+			}
+			return s;
 		}
 
 		/** The own station's dataset: the newest one with {@code Origin.LOCAL_STATION}, if several are bound. */
@@ -526,6 +592,7 @@ public final class OutlookBuilder {
 			if (icon != null && iconUsed) {
 				used.put(icon, "Bewölkung, Strahlung direkt und diffus");
 			}
+			bound.stream().skip(1).flatMap(b -> of(b).stream()).forEach(d -> used.put(d, "zum Vergleich: Temperatur, Strahlung"));
 			if (uv != null && !outlook.getDays().stream().noneMatch(DayOutlook::isSetUvIndexMax)) {
 				used.put(uv, "UV-Index (Tagesmaximum)");
 			}
@@ -544,6 +611,7 @@ public final class OutlookBuilder {
 				n.setLocation(d.getStationId() != null ? "Station " + d.getStationId()
 						: d.getCell() != null ? "Zelle " + d.getCell().getI() + "," + d.getCell().getJ() + " (" + d.getCell().getGridId() + ")"
 						: "berechnet");
+				n.setStationId(d.getStationId());
 				if (d.isSetDistanceMeters()) {
 					n.setDistanceMeters(d.getDistanceMeters());
 				}

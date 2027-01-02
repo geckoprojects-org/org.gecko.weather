@@ -6,8 +6,8 @@ import { BasicResourceSet, URI, XMIResource, XMIResourceFactory, type EObject } 
 import { describe, expect, it } from 'vitest'
 import { MAX_SITES, Refusal } from '../src/contracts.js'
 import { SampleSiteAdministration } from '../src/sites.ddsr/SampleSiteAdministration.js'
-import { fromPlace, fromWanted, refusalOf, registerWeatherPackage, rootsOf, toOwnSite } from '../src/sites.ddsr/model.js'
-import { distanceText, parsePlace, problemText } from '../src/view.sites/sites.js'
+import { fromPlace, fromPlaceName, fromWanted, refusalOf, registerWeatherPackage, rootsOf, toOwnSite, toPlace } from '../src/sites.ddsr/model.js'
+import { distanceText, parsePlace, placeLabel, problemText, stationName } from '../src/view.sites/sites.js'
 
 /** As the Java server writes it */
 const SITE = `<?xml version="1.0" encoding="UTF-8"?>
@@ -38,9 +38,19 @@ function xml(o: EObject): string {
 describe('sites model', () => {
   it('reads a site with the station chosen for it', () => {
     expect(rootsOf(load(SITE), 'Site').map(toOwnSite)).toEqual([
-      { id: '679f', name: 'Hafen Süd', latitude: 53.55, longitude: 9.99, stationFixed: true, station: { id: '10147', name: 'HAMBURG-FU.', distanceMeters: 9289.5 } },
+      { id: '679f', name: 'Hafen Süd', latitude: 53.55, longitude: 9.99, stationFixed: true, station: { id: '10147', name: 'HAMBURG-FU.', distanceMeters: 9289.5 }, added: [] },
     ])
+    const two = SITE.replace('</weather:Site>', '<bindings xsi:type="weather:StationBinding" providerId="dwd" productId="MOSMIX_L" origin="MANUAL" rank="1" distanceMeters="15000"><station id="10471" name="LEIPZIG"/></bindings></weather:Site>')
+    expect(toOwnSite(load(two)[0])).toMatchObject({ station: { id: '10147' }, added: [{ id: '10471', name: 'LEIPZIG', distanceMeters: 15000 }] })
     expect(toOwnSite(load(SITE.replace(' origin="MANUAL"', ''))[0]).stationFixed).toBe(false)
+  })
+
+  it('reads places and asks for them by name', () => {
+    const place = '<weather:Place xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:weather="https://geckoprojects.org/weather/1.0" name="Löbichau" region="Altenburger Land, Thüringen"><position latitude="50.8938" longitude="12.2637"/></weather:Place>'
+    const [found] = rootsOf(load(place), 'Place').map(toPlace)
+    expect(found).toEqual({ name: 'Löbichau', region: 'Altenburger Land, Thüringen', latitude: 50.8938, longitude: 12.2637 })
+    expect(placeLabel(found)).toBe('Löbichau (Altenburger Land, Thüringen)')
+    expect(xml(fromPlaceName('Löbichau'))).toMatch(/Place[^>]*name="Löbichau"/)
   })
 
   it('takes no answer as an empty list and refuses another class', () => {
@@ -81,6 +91,8 @@ describe('sites view helpers', () => {
   })
 
   it('says distances and refusals in words', () => {
+    expect(stationName('BAD KÖSTRITZ/GERA')).toBe('Bad Köstritz/Gera')
+    expect(stationName('Gera-Leumnitz')).toBe('Gera-Leumnitz')
     expect(distanceText(440.4)).toBe('440 m')
     expect(distanceText(9289)).toBe('9,3 km')
     expect(problemText(new Refusal('LIMIT'))).toContain(String(MAX_SITES))
@@ -95,6 +107,8 @@ describe('example sites', () => {
     const [first] = await s.sites()
     expect((await s.assignStation(first.id, 'B002')).stationFixed).toBe(true)
     expect((await s.assignStation(first.id, '')).stationFixed).toBe(false)
+    await s.addStation(first.id, 'B002')
+    expect((await s.assignStation(first.id, 'B002')).added).toEqual([])
     await s.remove(first.id)
     await expect(s.rename(first.id, 'x')).rejects.toMatchObject({ reason: 'UNKNOWN_SITE' })
   })

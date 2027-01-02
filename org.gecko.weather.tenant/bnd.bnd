@@ -7,6 +7,7 @@ Bundle-Description: Whose site is whose on the weather server. Serves SiteWeathe
 	org.gecko.weather.model;version=snapshot,\
 	org.gecko.weather.api;version=snapshot,\
 	org.gecko.weather.outlook;version=snapshot,\
+	org.gecko.weather.places;version=snapshot,\
 	org.eclipse.emf.common;version=latest,\
 	org.eclipse.emf.ecore;version=latest,\
 	org.eclipse.fennec.services.api;version=latest,\

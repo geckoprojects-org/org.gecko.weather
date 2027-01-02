@@ -9,8 +9,8 @@
  */
 import { DdsrClientImpl, type ServiceLocator } from '@ddsr/client'
 import { RestFlavorPlugin } from '@ddsr/flavor-rest'
-import type { OwnSite, SiteAdministration, StationInfo } from '../contracts.js'
-import { fromPlace, fromWanted, refusalOf, registerWeatherPackage, rootsOf, toOwnSite, toStation } from './model.js'
+import type { OwnSite, PlaceInfo, SiteAdministration, StationInfo } from '../contracts.js'
+import { fromPlace, fromPlaceName, fromWanted, refusalOf, registerWeatherPackage, rootsOf, toOwnSite, toPlace, toStation } from './model.js'
 
 /** The contract's name in the broker's catalog — the Java interface's simple name */
 export const CONTRACT = 'SiteAdministration'
@@ -34,6 +34,10 @@ export class DdsrSiteAdministration implements SiteAdministration {
     return rootsOf(await this.call('sites'), 'Site').map(toOwnSite)
   }
 
+  async findPlaces(name: string, max: number): Promise<PlaceInfo[]> {
+    return rootsOf(await this.call('findPlaces', { wanted: fromPlaceName(name), max }), 'Place').map(toPlace)
+  }
+
   async propose(latitude: number, longitude: number, max: number): Promise<StationInfo[]> {
     return rootsOf(await this.call('propose', { place: fromPlace(latitude, longitude), max }), 'StationBinding').map(toStation)
   }
@@ -48,6 +52,14 @@ export class DdsrSiteAdministration implements SiteAdministration {
 
   async assignStation(siteId: string, stationId: string): Promise<OwnSite> {
     return this.site('assignStation', { siteId, stationId })
+  }
+
+  async addStation(siteId: string, stationId: string): Promise<OwnSite> {
+    return this.site('addStation', { siteId, stationId })
+  }
+
+  async dropStation(siteId: string, stationId: string): Promise<OwnSite> {
+    return this.site('dropStation', { siteId, stationId })
   }
 
   async remove(siteId: string): Promise<void> {
