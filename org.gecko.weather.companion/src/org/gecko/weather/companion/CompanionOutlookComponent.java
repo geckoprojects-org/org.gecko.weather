@@ -14,9 +14,12 @@
 package org.gecko.weather.companion;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -25,6 +28,7 @@ import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.fennec.services.common.CallPrincipal;
 import org.gecko.weather.api.SiteRegistry;
 import org.gecko.weather.api.UnknownSiteException;
+import org.gecko.weather.api.WeatherConnection.State;
 import org.gecko.weather.api.WeatherConstants;
 import org.gecko.weather.api.WeatherService;
 import org.gecko.weather.model.weather.Origin;
@@ -36,6 +40,7 @@ import org.gecko.weather.outlook.WeatherOutlook;
 import org.gecko.weather.outlook.model.outlook.Outlook;
 import org.gecko.weather.outlook.model.outlook.OutlookFactory;
 import org.gecko.weather.outlook.model.outlook.SiteDirectory;
+import org.gecko.weather.outlook.model.outlook.SiteEntry;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
@@ -70,6 +75,9 @@ public class CompanionOutlookComponent implements WeatherOutlook {
 	static final double MEASURED_HERE_METERS = 1_000;
 	/** So near a site's forecast says something about the station's place. */
 	static final double FORECAST_HERE_METERS = 20_000;
+
+	/** An ended access is said at once if the answer is quick; else with the next look, a minute later. */
+	private static final Duration PATIENCE = Duration.ofSeconds(1);
 
 	@ObjectClassDefinition(name = "Gecko Weather companion outlook", description = "What a person sees on a companion")
 	public @interface Config {
@@ -116,10 +124,16 @@ public class CompanionOutlookComponent implements WeatherOutlook {
 	@Override
 	public SiteDirectory sites() {
 		View view = View.of(registry, caller.get());
+		List<String> mine = Stream.concat(Stream.of(Connections.SHARED), ownConnection().stream()).toList();
+		// both on their way before waiting for either
+		mine.forEach(c -> connections.check(c, Duration.ZERO));
+		mine.forEach(c -> connections.check(c, PATIENCE));
 		Optional<Place> place = place(view);
 		Stream<Site> alone = place.filter(p -> p.site().isEmpty()).map(Place::station).stream();
 		SiteDirectory directory = outlooks.directory(Stream.concat(view.shown(), alone).toList());
 		directory.setConnection(connections.state(explaining(view)).name());
+		directory.getSites().forEach(entry -> view.get(entry.getId())
+				.or(() -> place.flatMap(p -> view.nearest(p.station(), FORECAST_HERE_METERS))).ifPresent(site -> sayConnection(view, site, entry)));
 		place.ifPresent(p -> {
 			directory.setStationName(p.station().getName());
 			directory.setStationSiteId(p.site().map(Site::getId).orElse(OwnStation.SITE));
@@ -190,11 +204,23 @@ public class CompanionOutlookComponent implements WeatherOutlook {
 		return Optional.of(both);
 	}
 
+	/** How it is with what brings this site's forecast: of a place in both connections, the better of the two. */
+	private void sayConnection(View view, Site site, SiteEntry entry) {
+		String connection = Stream.concat(Stream.of(site), view.twin(site).stream()).map(s -> s.getId().substring(0, s.getId().indexOf('/')))
+				.min(Comparator.comparing(c -> connections.state(c) != State.CONNECTED)).orElseThrow();
+		entry.setConnection(connections.state(connection).name());
+		entry.setOwnConnection(!Connections.SHARED.equals(connection));
+		connections.lastContact(connection).map(Date::from).ifPresent(entry::setLastContact);
+	}
+
+	private Optional<String> ownConnection() {
+		String owner = caller.get();
+		return owner == null || owner.isBlank() || connections.clientId(owner).isEmpty() ? Optional.empty() : Optional.of(Connections.nameOf(owner));
+	}
+
 	/** The connection whose state says something about the page: how the own one does is said where it is kept. */
 	private String explaining(View view) {
-		String owner = caller.get();
-		boolean ownOnly = view.shared().isEmpty() && owner != null && !owner.isBlank() && connections.clientId(owner).isPresent();
-		return ownOnly ? Connections.nameOf(owner) : Connections.SHARED;
+		return ownConnection().filter(own -> view.shared().isEmpty()).orElse(Connections.SHARED);
 	}
 
 	private static Instant issued(WeatherReport report) {

@@ -13,6 +13,8 @@
  */
 package org.gecko.weather.companion;
 
+import java.time.Duration;
+import java.util.Date;
 import java.util.function.Supplier;
 
 import org.eclipse.fennec.services.common.CallPrincipal;
@@ -36,6 +38,9 @@ import org.osgi.service.component.annotations.Reference;
 		"ddsr.provider.name=gecko-weather" })
 public class OwnConnectionComponent implements OwnConnection {
 
+	/** So long a person waits for an answer that holds now instead of the last one. */
+	private static final Duration PATIENCE = Duration.ofSeconds(3);
+
 	private final Supplier<String> caller;
 	private final Connections connections;
 
@@ -56,7 +61,9 @@ public class OwnConnectionComponent implements OwnConnection {
 		Access shown = OutlookFactory.eINSTANCE.createAccess();
 		connections.clientId(owner).ifPresent(id -> {
 			shown.setClientId(id);
-			shown.setConnection(connections.state(Connections.nameOf(owner)).name());
+			String name = Connections.nameOf(owner);
+			shown.setConnection(connections.check(name, PATIENCE).name());
+			connections.lastContact(name).map(Date::from).ifPresent(shown::setLastContact);
 		});
 		return shown;
 	}

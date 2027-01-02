@@ -49,7 +49,10 @@
 		"connection": "default",
 		"client.target": "(fennec.node=default)",
 		"proxies.target": "(fennec.node=default)",
-		"intervalSeconds": "$[env:WEATHER_DEFAULT_INTERVAL;type=Integer;default=300]"
+		"intervalSeconds": "$[env:WEATHER_DEFAULT_INTERVAL;type=Integer;default=300]",
+		"token.uri": "$[env:WEATHER_DEFAULT_TOKEN_URI;default=]",
+		"client.id": "$[env:WEATHER_DEFAULT_CLIENT_ID;default=]",
+		".client.secret": "$[secret:weather_default_client_secret;default=]"
 	},
 
 	"org.eclipse.fennec.services.rsa.consumer~default": {

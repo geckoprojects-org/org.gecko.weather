@@ -144,6 +144,24 @@ class CompanionOutlookComponentTest {
 	}
 
 	@Test
+	void aSiteSaysHowTheConnectionItComesThroughIs() {
+		when(connections.clientId("anna")).thenReturn(Optional.of("access-anna"));
+		when(connections.state(ANNA)).thenReturn(State.REFUSED);
+		when(connections.lastContact(ANNA)).thenReturn(Optional.of(NINE));
+		SiteEntry cabin = entry(ANNA + "/cabin");
+		assertThat(cabin.getConnection()).isEqualTo("REFUSED");
+		assertThat(cabin.isOwnConnection()).isTrue();
+		assertThat(cabin.getLastContact()).isEqualTo(Date.from(NINE));
+		assertThat(entry("default/dresden").getConnection()).as("the other one is fine").isEqualTo("CONNECTED");
+		assertThat(entry("default/dresden").isOwnConnection()).isFalse();
+
+		sites.add(site(ANNA + "/home", 51.0505, "10487"));
+		assertThat(entry(ANNA + "/home").getConnection()).as("the same place still comes through the shared one").isEqualTo("CONNECTED");
+		when(connections.state("default")).thenReturn(State.FAILED);
+		assertThat(entry(ANNA + "/home").getConnection()).isEqualTo("REFUSED");
+	}
+
+	@Test
 	void theStationStandsBesideTheForecastOfASiteAroundItForEverybody() {
 		station(51.055);
 		report("default/dresden", NINE);
@@ -279,6 +297,10 @@ class CompanionOutlookComponentTest {
 		WeatherReport report = WeatherFactory.eINSTANCE.createWeatherReport();
 		report.getDatasets().add(d);
 		when(weather.report(OwnStation.SITE)).thenReturn(Optional.of(report));
+	}
+
+	private SiteEntry entry(String id) {
+		return service.sites().getSites().stream().filter(s -> s.getId().equals(id)).findFirst().orElseThrow();
 	}
 
 	private List<String> ids() {

@@ -42,7 +42,7 @@ import org.osgi.annotation.versioning.ProviderType;
  * @generated
  */
 @ProviderType
-@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:4d31549e54ac0f01cf928678ca7ca58d0c2ebd7f8fe49c3a138159952e3c044b", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
+@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:dc5bbc26e7d8d861903c13b17f641eb3d9911c007547b63efb39a233789b4423", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
 public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	/**
 	 * The package name.
@@ -205,13 +205,40 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	int SITE_ENTRY__TIME_ZONE = 4;
 
 	/**
+	 * The feature id for the '<em><b>Connection</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int SITE_ENTRY__CONNECTION = 5;
+
+	/**
+	 * The feature id for the '<em><b>Own Connection</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int SITE_ENTRY__OWN_CONNECTION = 6;
+
+	/**
+	 * The feature id for the '<em><b>Last Contact</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int SITE_ENTRY__LAST_CONTACT = 7;
+
+	/**
 	 * The number of structural features of the '<em>Site Entry</em>' class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
 	 * @generated
 	 * @ordered
 	 */
-	int SITE_ENTRY_FEATURE_COUNT = 5;
+	int SITE_ENTRY_FEATURE_COUNT = 8;
 
 	/**
 	 * The number of operations of the '<em>Site Entry</em>' class.
@@ -1076,13 +1103,22 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	int ACCESS__CONNECTION = 2;
 
 	/**
+	 * The feature id for the '<em><b>Last Contact</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int ACCESS__LAST_CONTACT = 3;
+
+	/**
 	 * The number of structural features of the '<em>Access</em>' class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
 	 * @generated
 	 * @ordered
 	 */
-	int ACCESS_FEATURE_COUNT = 3;
+	int ACCESS_FEATURE_COUNT = 4;
 
 	/**
 	 * The number of operations of the '<em>Access</em>' class.
@@ -1223,6 +1259,39 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 */
 	EAttribute getSiteEntry_TimeZone();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.SiteEntry#getConnection <em>Connection</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Connection</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.SiteEntry#getConnection()
+	 * @see #getSiteEntry()
+	 * @generated
+	 */
+	EAttribute getSiteEntry_Connection();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.SiteEntry#isOwnConnection <em>Own Connection</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Own Connection</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.SiteEntry#isOwnConnection()
+	 * @see #getSiteEntry()
+	 * @generated
+	 */
+	EAttribute getSiteEntry_OwnConnection();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.SiteEntry#getLastContact <em>Last Contact</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Last Contact</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.SiteEntry#getLastContact()
+	 * @see #getSiteEntry()
+	 * @generated
+	 */
+	EAttribute getSiteEntry_LastContact();
 
 	/**
 	 * Returns the meta object for class '{@link org.gecko.weather.outlook.model.outlook.Outlook <em>Outlook</em>}'.
@@ -2120,6 +2189,17 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	EAttribute getAccess_Connection();
 
 	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.Access#getLastContact <em>Last Contact</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Last Contact</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.Access#getLastContact()
+	 * @see #getAccess()
+	 * @generated
+	 */
+	EAttribute getAccess_LastContact();
+
+	/**
 	 * Returns the factory that creates the instances of the model.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
@@ -2241,6 +2321,30 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 		 * @generated
 		 */
 		EAttribute SITE_ENTRY__TIME_ZONE = eINSTANCE.getSiteEntry_TimeZone();
+
+		/**
+		 * The meta object literal for the '<em><b>Connection</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute SITE_ENTRY__CONNECTION = eINSTANCE.getSiteEntry_Connection();
+
+		/**
+		 * The meta object literal for the '<em><b>Own Connection</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute SITE_ENTRY__OWN_CONNECTION = eINSTANCE.getSiteEntry_OwnConnection();
+
+		/**
+		 * The meta object literal for the '<em><b>Last Contact</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute SITE_ENTRY__LAST_CONTACT = eINSTANCE.getSiteEntry_LastContact();
 
 		/**
 		 * The meta object literal for the '{@link org.gecko.weather.outlook.model.outlook.impl.OutlookImpl <em>Outlook</em>}' class.
@@ -2911,6 +3015,14 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 		 * @generated
 		 */
 		EAttribute ACCESS__CONNECTION = eINSTANCE.getAccess_Connection();
+
+		/**
+		 * The meta object literal for the '<em><b>Last Contact</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute ACCESS__LAST_CONTACT = eINSTANCE.getAccess_LastContact();
 
 	}
 

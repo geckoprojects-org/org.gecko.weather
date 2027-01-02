@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { Calls } from '../src/portal/calls.js'
-import { noSites } from '../src/view.weather/weather.js'
+import { connectionProblem, noSites } from '../src/view.weather/weather.js'
 import { PortalConnection, PortalOutlook, PortalSites } from '../src/portal/services.js'
 
 interface Asked { url: string; init: RequestInit }
@@ -61,7 +61,17 @@ describe('calls inside the portal', () => {
       expect(await outlook.sites()).toEqual([])
       expect(outlook.connection()).toBe(state)
     }
-    expect(new Set([noSites('FAILED'), noSites('CONNECTED'), noSites('PENDING'), noSites(undefined)]).size).toBe(4)
+    expect(new Set([noSites('FAILED'), noSites('CONNECTED'), noSites('PENDING'), noSites('REFUSED'), noSites(undefined)]).size).toBe(5)
+  })
+
+  it('tell a refused access from a server that is away, for each site', async () => {
+    const xml = '<?xml version="1.0" encoding="UTF-8"?><outlook:SiteDirectory xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:outlook="https://geckoprojects.org/weather/outlook/1.0" connection="CONNECTED"><sites id="default/a" connection="FAILED"/><sites id="u-1/b" connection="REFUSED" ownConnection="true" lastContact="2027-01-02T13:09:16.000+0000"/><sites id="c" connection="CONNECTED"/><sites id="d"/></outlook:SiteDirectory>'
+    const [a, b, c, d] = await new PortalOutlook(server(200, xml).calls).sites()
+    expect(b.connection).toEqual({ state: 'REFUSED', own: true, lastContact: new Date('2027-01-02T13:09:16Z') })
+    expect(connectionProblem(a.connection)).toContain('nicht erreichbar')
+    expect(connectionProblem(b.connection)).toContain('lehnt Ihren Zugang ab')
+    expect(connectionProblem({ state: 'REFUSED', own: false })).toContain('Betreiber')
+    expect([connectionProblem(c.connection), d.connection, connectionProblem(undefined)]).toEqual([undefined, undefined, undefined])
   })
 
   it('say where the own station stands, and put it elsewhere', async () => {

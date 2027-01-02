@@ -26,6 +26,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.time.Instant;
+import java.util.Date;
+import java.util.Optional;
 import java.util.Dictionary;
 import java.util.Hashtable;
 import java.util.Map;
@@ -163,6 +166,25 @@ class ConnectionsTest {
 		connections.removeConnection(before);
 		connections.addConnection(live(ANNA, State.CONNECTED));
 		assertThat(service().access().getConnection()).isEqualTo("CONNECTED");
+	}
+
+	@Test
+	void lookingAtTheAccessChecksIt() {
+		service().connect(access("access-anna", "a"));
+		WeatherConnection live = live(ANNA, State.CONNECTED);
+		Instant contact = Instant.parse("2027-01-02T13:09:16Z");
+		when(live.lastContact()).thenReturn(Optional.of(contact));
+		when(live.check(any())).then(c -> {
+			when(live.state()).thenReturn(State.REFUSED);
+			return State.REFUSED;
+		});
+		connections.addConnection(live);
+		Access shown = service().access();
+		assertThat(shown.getConnection()).isEqualTo("REFUSED");
+		assertThat(shown.getLastContact()).isEqualTo(Date.from(contact));
+		Dictionary<String, Object> client = configured.get(Connections.CLIENT + "~" + ANNA);
+		assertThat(client.get("client.id")).isEqualTo("access-anna");
+		assertThat(client.get(".client.secret")).isEqualTo("a");
 	}
 
 	@Test

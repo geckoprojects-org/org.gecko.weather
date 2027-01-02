@@ -13,6 +13,8 @@
  */
 package org.gecko.weather.outlook.model.outlook;
 
+import java.util.Date;
+
 import org.eclipse.emf.ecore.EObject;
 
 import org.osgi.annotation.versioning.ProviderType;
@@ -33,6 +35,7 @@ import org.osgi.annotation.versioning.ProviderType;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Access#getClientId <em>Client Id</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Access#getSecret <em>Secret</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Access#getConnection <em>Connection</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.Access#getLastContact <em>Last Contact</em>}</li>
  * </ul>
  *
  * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getAccess()
@@ -96,7 +99,7 @@ public interface Access extends EObject {
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
 	 * <!-- begin-model-doc -->
-	 * How the weather server was last found with it: PENDING, CONNECTED or FAILED, as in SiteDirectory.
+	 * How the weather server was last found with it: PENDING, CONNECTED, FAILED or REFUSED, as in SiteDirectory.
 	 * <!-- end-model-doc -->
 	 * @return the value of the '<em>Connection</em>' attribute.
 	 * @see #setConnection(String)
@@ -115,5 +118,30 @@ public interface Access extends EObject {
 	 * @generated
 	 */
 	void setConnection(String value);
+
+	/**
+	 * Returns the value of the '<em><b>Last Contact</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * <!-- begin-model-doc -->
+	 * When the weather server last answered with this access.
+	 * <!-- end-model-doc -->
+	 * @return the value of the '<em>Last Contact</em>' attribute.
+	 * @see #setLastContact(Date)
+	 * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getAccess_LastContact()
+	 * @model
+	 * @generated
+	 */
+	Date getLastContact();
+
+	/**
+	 * Sets the value of the '{@link org.gecko.weather.outlook.model.outlook.Access#getLastContact <em>Last Contact</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @param value the new value of the '<em>Last Contact</em>' attribute.
+	 * @see #getLastContact()
+	 * @generated
+	 */
+	void setLastContact(Date value);
 
 } // Access

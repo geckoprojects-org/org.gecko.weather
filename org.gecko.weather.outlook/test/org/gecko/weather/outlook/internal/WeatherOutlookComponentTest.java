@@ -15,7 +15,10 @@ package org.gecko.weather.outlook.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.gecko.weather.api.WeatherConnection;
 import org.gecko.weather.api.WeatherConnection.State;
@@ -36,6 +39,16 @@ class WeatherOutlookComponentTest {
 	}
 
 	private record Known(State state) implements WeatherConnection {
+
+		@Override
+		public State check(Duration patience) {
+			return state;
+		}
+
+		@Override
+		public Optional<Instant> lastContact() {
+			return Optional.empty();
+		}
 
 		@Override
 		public String name() {

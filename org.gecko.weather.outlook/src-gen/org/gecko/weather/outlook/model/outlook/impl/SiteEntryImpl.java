@@ -13,6 +13,8 @@
  */
 package org.gecko.weather.outlook.model.outlook.impl;
 
+import java.util.Date;
+
 import org.eclipse.emf.common.notify.Notification;
 
 import org.eclipse.emf.ecore.EClass;
@@ -36,6 +38,9 @@ import org.gecko.weather.outlook.model.outlook.SiteEntry;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteEntryImpl#getLatitude <em>Latitude</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteEntryImpl#getLongitude <em>Longitude</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteEntryImpl#getTimeZone <em>Time Zone</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteEntryImpl#getConnection <em>Connection</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteEntryImpl#isOwnConnection <em>Own Connection</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteEntryImpl#getLastContact <em>Last Contact</em>}</li>
  * </ul>
  *
  * @generated
@@ -140,6 +145,66 @@ public class SiteEntryImpl extends MinimalEObjectImpl.Container implements SiteE
 	 * @ordered
 	 */
 	protected String timeZone = TIME_ZONE_EDEFAULT;
+
+	/**
+	 * The default value of the '{@link #getConnection() <em>Connection</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getConnection()
+	 * @generated
+	 * @ordered
+	 */
+	protected static final String CONNECTION_EDEFAULT = null;
+
+	/**
+	 * The cached value of the '{@link #getConnection() <em>Connection</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getConnection()
+	 * @generated
+	 * @ordered
+	 */
+	protected String connection = CONNECTION_EDEFAULT;
+
+	/**
+	 * The default value of the '{@link #isOwnConnection() <em>Own Connection</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #isOwnConnection()
+	 * @generated
+	 * @ordered
+	 */
+	protected static final boolean OWN_CONNECTION_EDEFAULT = false;
+
+	/**
+	 * The cached value of the '{@link #isOwnConnection() <em>Own Connection</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #isOwnConnection()
+	 * @generated
+	 * @ordered
+	 */
+	protected boolean ownConnection = OWN_CONNECTION_EDEFAULT;
+
+	/**
+	 * The default value of the '{@link #getLastContact() <em>Last Contact</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getLastContact()
+	 * @generated
+	 * @ordered
+	 */
+	protected static final Date LAST_CONTACT_EDEFAULT = null;
+
+	/**
+	 * The cached value of the '{@link #getLastContact() <em>Last Contact</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getLastContact()
+	 * @generated
+	 * @ordered
+	 */
+	protected Date lastContact = LAST_CONTACT_EDEFAULT;
 
 	/**
 	 * <!-- begin-user-doc -->
@@ -281,6 +346,75 @@ public class SiteEntryImpl extends MinimalEObjectImpl.Container implements SiteE
 	 * @generated
 	 */
 	@Override
+	public String getConnection() {
+		return connection;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public void setConnection(String newConnection) {
+		String oldConnection = connection;
+		connection = newConnection;
+		if (eNotificationRequired())
+			eNotify(new ENotificationImpl(this, Notification.SET, OutlookPackage.SITE_ENTRY__CONNECTION, oldConnection, connection));
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public boolean isOwnConnection() {
+		return ownConnection;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public void setOwnConnection(boolean newOwnConnection) {
+		boolean oldOwnConnection = ownConnection;
+		ownConnection = newOwnConnection;
+		if (eNotificationRequired())
+			eNotify(new ENotificationImpl(this, Notification.SET, OutlookPackage.SITE_ENTRY__OWN_CONNECTION, oldOwnConnection, ownConnection));
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public Date getLastContact() {
+		return lastContact;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public void setLastContact(Date newLastContact) {
+		Date oldLastContact = lastContact;
+		lastContact = newLastContact;
+		if (eNotificationRequired())
+			eNotify(new ENotificationImpl(this, Notification.SET, OutlookPackage.SITE_ENTRY__LAST_CONTACT, oldLastContact, lastContact));
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public Object eGet(int featureID, boolean resolve, boolean coreType) {
 		switch (featureID) {
 			case OutlookPackage.SITE_ENTRY__ID:
@@ -293,6 +427,12 @@ public class SiteEntryImpl extends MinimalEObjectImpl.Container implements SiteE
 				return getLongitude();
 			case OutlookPackage.SITE_ENTRY__TIME_ZONE:
 				return getTimeZone();
+			case OutlookPackage.SITE_ENTRY__CONNECTION:
+				return getConnection();
+			case OutlookPackage.SITE_ENTRY__OWN_CONNECTION:
+				return isOwnConnection();
+			case OutlookPackage.SITE_ENTRY__LAST_CONTACT:
+				return getLastContact();
 		}
 		return super.eGet(featureID, resolve, coreType);
 	}
@@ -319,6 +459,15 @@ public class SiteEntryImpl extends MinimalEObjectImpl.Container implements SiteE
 				return;
 			case OutlookPackage.SITE_ENTRY__TIME_ZONE:
 				setTimeZone((String)newValue);
+				return;
+			case OutlookPackage.SITE_ENTRY__CONNECTION:
+				setConnection((String)newValue);
+				return;
+			case OutlookPackage.SITE_ENTRY__OWN_CONNECTION:
+				setOwnConnection((Boolean)newValue);
+				return;
+			case OutlookPackage.SITE_ENTRY__LAST_CONTACT:
+				setLastContact((Date)newValue);
 				return;
 		}
 		super.eSet(featureID, newValue);
@@ -347,6 +496,15 @@ public class SiteEntryImpl extends MinimalEObjectImpl.Container implements SiteE
 			case OutlookPackage.SITE_ENTRY__TIME_ZONE:
 				setTimeZone(TIME_ZONE_EDEFAULT);
 				return;
+			case OutlookPackage.SITE_ENTRY__CONNECTION:
+				setConnection(CONNECTION_EDEFAULT);
+				return;
+			case OutlookPackage.SITE_ENTRY__OWN_CONNECTION:
+				setOwnConnection(OWN_CONNECTION_EDEFAULT);
+				return;
+			case OutlookPackage.SITE_ENTRY__LAST_CONTACT:
+				setLastContact(LAST_CONTACT_EDEFAULT);
+				return;
 		}
 		super.eUnset(featureID);
 	}
@@ -369,6 +527,12 @@ public class SiteEntryImpl extends MinimalEObjectImpl.Container implements SiteE
 				return longitude != LONGITUDE_EDEFAULT;
 			case OutlookPackage.SITE_ENTRY__TIME_ZONE:
 				return TIME_ZONE_EDEFAULT == null ? timeZone != null : !TIME_ZONE_EDEFAULT.equals(timeZone);
+			case OutlookPackage.SITE_ENTRY__CONNECTION:
+				return CONNECTION_EDEFAULT == null ? connection != null : !CONNECTION_EDEFAULT.equals(connection);
+			case OutlookPackage.SITE_ENTRY__OWN_CONNECTION:
+				return ownConnection != OWN_CONNECTION_EDEFAULT;
+			case OutlookPackage.SITE_ENTRY__LAST_CONTACT:
+				return LAST_CONTACT_EDEFAULT == null ? lastContact != null : !LAST_CONTACT_EDEFAULT.equals(lastContact);
 		}
 		return super.eIsSet(featureID);
 	}
@@ -393,6 +557,12 @@ public class SiteEntryImpl extends MinimalEObjectImpl.Container implements SiteE
 		result.append(longitude);
 		result.append(", timeZone: ");
 		result.append(timeZone);
+		result.append(", connection: ");
+		result.append(connection);
+		result.append(", ownConnection: ");
+		result.append(ownConnection);
+		result.append(", lastContact: ");
+		result.append(lastContact);
 		result.append(')');
 		return result.toString();
 	}

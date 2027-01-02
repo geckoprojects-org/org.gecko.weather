@@ -13,6 +13,8 @@
  */
 package org.gecko.weather.outlook.model.outlook.impl;
 
+import java.util.Date;
+
 import org.eclipse.emf.common.notify.Notification;
 
 import org.eclipse.emf.ecore.EClass;
@@ -34,6 +36,7 @@ import org.gecko.weather.outlook.model.outlook.OutlookPackage;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.AccessImpl#getClientId <em>Client Id</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.AccessImpl#getSecret <em>Secret</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.AccessImpl#getConnection <em>Connection</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.AccessImpl#getLastContact <em>Last Contact</em>}</li>
  * </ul>
  *
  * @generated
@@ -98,6 +101,26 @@ public class AccessImpl extends MinimalEObjectImpl.Container implements Access {
 	 * @ordered
 	 */
 	protected String connection = CONNECTION_EDEFAULT;
+
+	/**
+	 * The default value of the '{@link #getLastContact() <em>Last Contact</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getLastContact()
+	 * @generated
+	 * @ordered
+	 */
+	protected static final Date LAST_CONTACT_EDEFAULT = null;
+
+	/**
+	 * The cached value of the '{@link #getLastContact() <em>Last Contact</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getLastContact()
+	 * @generated
+	 * @ordered
+	 */
+	protected Date lastContact = LAST_CONTACT_EDEFAULT;
 
 	/**
 	 * <!-- begin-user-doc -->
@@ -193,6 +216,29 @@ public class AccessImpl extends MinimalEObjectImpl.Container implements Access {
 	 * @generated
 	 */
 	@Override
+	public Date getLastContact() {
+		return lastContact;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public void setLastContact(Date newLastContact) {
+		Date oldLastContact = lastContact;
+		lastContact = newLastContact;
+		if (eNotificationRequired())
+			eNotify(new ENotificationImpl(this, Notification.SET, OutlookPackage.ACCESS__LAST_CONTACT, oldLastContact, lastContact));
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public Object eGet(int featureID, boolean resolve, boolean coreType) {
 		switch (featureID) {
 			case OutlookPackage.ACCESS__CLIENT_ID:
@@ -201,6 +247,8 @@ public class AccessImpl extends MinimalEObjectImpl.Container implements Access {
 				return getSecret();
 			case OutlookPackage.ACCESS__CONNECTION:
 				return getConnection();
+			case OutlookPackage.ACCESS__LAST_CONTACT:
+				return getLastContact();
 		}
 		return super.eGet(featureID, resolve, coreType);
 	}
@@ -221,6 +269,9 @@ public class AccessImpl extends MinimalEObjectImpl.Container implements Access {
 				return;
 			case OutlookPackage.ACCESS__CONNECTION:
 				setConnection((String)newValue);
+				return;
+			case OutlookPackage.ACCESS__LAST_CONTACT:
+				setLastContact((Date)newValue);
 				return;
 		}
 		super.eSet(featureID, newValue);
@@ -243,6 +294,9 @@ public class AccessImpl extends MinimalEObjectImpl.Container implements Access {
 			case OutlookPackage.ACCESS__CONNECTION:
 				setConnection(CONNECTION_EDEFAULT);
 				return;
+			case OutlookPackage.ACCESS__LAST_CONTACT:
+				setLastContact(LAST_CONTACT_EDEFAULT);
+				return;
 		}
 		super.eUnset(featureID);
 	}
@@ -261,6 +315,8 @@ public class AccessImpl extends MinimalEObjectImpl.Container implements Access {
 				return SECRET_EDEFAULT == null ? secret != null : !SECRET_EDEFAULT.equals(secret);
 			case OutlookPackage.ACCESS__CONNECTION:
 				return CONNECTION_EDEFAULT == null ? connection != null : !CONNECTION_EDEFAULT.equals(connection);
+			case OutlookPackage.ACCESS__LAST_CONTACT:
+				return LAST_CONTACT_EDEFAULT == null ? lastContact != null : !LAST_CONTACT_EDEFAULT.equals(lastContact);
 		}
 		return super.eIsSet(featureID);
 	}
@@ -281,6 +337,8 @@ public class AccessImpl extends MinimalEObjectImpl.Container implements Access {
 		result.append(secret);
 		result.append(", connection: ");
 		result.append(connection);
+		result.append(", lastContact: ");
+		result.append(lastContact);
 		result.append(')');
 		return result.toString();
 	}

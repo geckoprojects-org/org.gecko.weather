@@ -14,9 +14,19 @@
 package org.gecko.weather.portal.client;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -27,6 +37,7 @@ import org.gecko.weather.api.WeatherConnection;
 import org.gecko.weather.api.repository.WeatherRepository;
 import org.gecko.weather.api.spi.WeatherDataSink;
 import org.gecko.weather.model.weather.Site;
+import org.gecko.weather.portal.client.AccessCheck.Answer;
 import org.gecko.weather.sites.SiteWeather;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
@@ -34,6 +45,7 @@ import org.osgi.service.component.annotations.ConfigurationPolicy;
 import org.osgi.service.component.annotations.Deactivate;
 import org.osgi.service.component.annotations.Reference;
 import org.osgi.service.metatype.annotations.AttributeDefinition;
+import org.osgi.service.metatype.annotations.AttributeType;
 import org.osgi.service.metatype.annotations.Designate;
 import org.osgi.service.metatype.annotations.ObjectClassDefinition;
 
@@ -62,13 +74,35 @@ public class PortalConnection implements WeatherConnection {
 
 		@AttributeDefinition(description = "Seconds between two rounds.")
 		int intervalSeconds() default 300;
+
+		@AttributeDefinition(description = "Token endpoint of the identity provider, where the access is checked. Empty: it is not.")
+		String token_uri() default "";
+
+		@AttributeDefinition(description = "The client id of the access, as the node has it.")
+		String client_id() default "";
+
+		@AttributeDefinition(description = "The secret of the access, as the node has it.", type = AttributeType.PASSWORD)
+		String _client_secret() default "";
 	}
+
+	/** So often at most the access is checked because somebody looks; many may look at once. */
+	static final Duration CHECK_PAUSE = Duration.ofSeconds(30);
+	/** An identity provider counts refusals. */
+	static final Duration REFUSED_PAUSE = Duration.ofMinutes(2);
 
 	private final DdsrClient client;
 	private final ServiceProxyFactory proxies;
 	private final String name;
 	private final Fetch fetch;
+	private final AccessCheck access;
+	private final Clock clock;
 	private final ScheduledExecutorService executor;
+	/** Beside the rounds: one under way must not keep a person waiting. */
+	private final ExecutorService checker;
+	/** Guarded by {@code checker}, like the time after which the next is due. */
+	private Future<?> check;
+	private Instant nextCheck = Instant.MIN;
+	private volatile Instant contact;
 	/** Only touched by the executor's thread. */
 	private SiteWeather server;
 	private volatile State state = State.PENDING;
@@ -78,30 +112,99 @@ public class PortalConnection implements WeatherConnection {
 	@Activate
 	public PortalConnection(@Reference(name = "client") DdsrClient client, @Reference(name = "proxies") ServiceProxyFactory proxies,
 			@Reference WeatherRepository repository, @Reference WeatherDataSink sink, Config config) {
+		this(client, proxies, repository, sink, config, Clock.systemUTC());
+	}
+
+	PortalConnection(DdsrClient client, ServiceProxyFactory proxies, WeatherRepository repository, WeatherDataSink sink, Config config,
+			Clock clock) {
+		this.clock = clock;
 		this.client = client;
 		this.proxies = proxies;
 		this.name = config.connection();
 		if (name == null || name.isBlank() || name.contains("/")) {
 			throw new IllegalArgumentException("A connection needs a name without '/': " + name);
 		}
-		fetch = new Fetch(name, repository, sink, Clock.systemUTC());
+		fetch = new Fetch(name, repository, sink, clock);
+		access = new AccessCheck(config.token_uri(), config.client_id(), config._client_secret());
 		// a thread of its own: a remote call waits, and DS's activating thread is shared
-		executor = Executors.newSingleThreadScheduledExecutor(r -> {
-			Thread t = new Thread(r, "weather-connection-" + name);
-			t.setDaemon(true);
-			return t;
-		});
+		executor = Executors.newSingleThreadScheduledExecutor(r -> daemon(r, "weather-connection-" + name));
+		checker = Executors.newSingleThreadExecutor(r -> daemon(r, "weather-access-" + name));
 		executor.scheduleWithFixedDelay(this::round, 0, Math.max(1, config.intervalSeconds()), TimeUnit.SECONDS);
 	}
 
 	@Deactivate
 	void deactivate() {
 		executor.shutdownNow();
+		checker.shutdownNow();
+		access.close();
+	}
+
+	private static Thread daemon(Runnable r, String name) {
+		Thread t = new Thread(r, name);
+		t.setDaemon(true);
+		return t;
 	}
 
 	@Override
 	public State state() {
 		return state;
+	}
+
+	@Override
+	public State check(Duration patience) {
+		Future<?> running;
+		synchronized (checker) {
+			// the first round is on its way and begins with a check
+			if (state != State.PENDING && !clock.instant().isBefore(nextCheck)) {
+				nextCheck = clock.instant().plus(CHECK_PAUSE);
+				try {
+					check = checker.submit(this::look);
+				} catch (RejectedExecutionException e) {
+					// being replaced or removed
+				}
+			}
+			running = check;
+		}
+		if (running != null && !patience.isZero()) {
+			try {
+				running.get(patience.toMillis(), TimeUnit.MILLISECONDS);
+			} catch (TimeoutException | ExecutionException e) {
+				// what was known before is the answer then
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+		}
+		return state;
+	}
+
+	private void look() {
+		switch (access.ask()) {
+		case REFUSED -> refused();
+		case UNKNOWN -> state = State.FAILED;
+		case ACCEPTED -> {
+			if (state == State.REFUSED) {
+				state = State.PENDING;
+			}
+			if (state != State.CONNECTED) {
+				executor.execute(this::round);
+			}
+		}
+		}
+	}
+
+	private void refused() {
+		state = State.REFUSED;
+		synchronized (checker) {
+			nextCheck = clock.instant().plus(REFUSED_PAUSE);
+		}
+		say(Level.WARNING, "the access is refused, the stored state stays", null);
+	}
+
+	/** After a restart the last time something new came; the server may have answered since. */
+	@Override
+	public Optional<Instant> lastContact() {
+		return Optional.ofNullable(contact).or(() -> fetch.stored().stream().map(s -> s.getAttributes().get(Fetch.FETCHED_AT))
+				.filter(Objects::nonNull).map(Instant::parse).max(Comparator.naturalOrder()));
 	}
 
 	@Override
@@ -117,6 +220,12 @@ public class PortalConnection implements WeatherConnection {
 
 	private void round() {
 		try {
+			// a token still held would work for a while after the access has ended
+			if (access.ask() == Answer.REFUSED) {
+				server = null;
+				refused();
+				return;
+			}
 			if (server == null) {
 				server = client.consumer().findFirst(SiteWeather.class.getSimpleName(), null)
 						.map(found -> proxies.newProxy(SiteWeather.class, found)).orElse(null);
@@ -127,6 +236,7 @@ public class PortalConnection implements WeatherConnection {
 				return;
 			}
 			int fetched = fetch.run(server);
+			contact = clock.instant();
 			state = State.CONNECTED;
 			if (fetched > 0) {
 				said = null;
@@ -140,7 +250,8 @@ public class PortalConnection implements WeatherConnection {
 		}
 	}
 
-	private void say(Level level, String what, RuntimeException cause) {
+	/** From both threads. */
+	private synchronized void say(Level level, String what, RuntimeException cause) {
 		if (what.equals(said)) {
 			return;
 		}

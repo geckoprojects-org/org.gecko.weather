@@ -62,7 +62,7 @@ public interface SiteDirectory extends EObject {
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
 	 * <!-- begin-model-doc -->
-	 * How the weather server these sites are fetched from was last found: PENDING, not asked yet; CONNECTED; FAILED, not reached or refused, and the sites are the stored ones. Absent where nothing is fetched from another server.
+	 * How the weather server these sites are fetched from was last found: PENDING, not asked yet; CONNECTED; FAILED, not reached; REFUSED, the access is not accepted. In both cases the sites are the stored ones. Absent where nothing is fetched from another server.
 	 * <!-- end-model-doc -->
 	 * @return the value of the '<em>Connection</em>' attribute.
 	 * @see #setConnection(String)

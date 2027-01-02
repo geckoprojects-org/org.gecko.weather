@@ -3,12 +3,18 @@
  * The person's own connection of a companion: an access created at the weather server's portal, given
  * here once. The secret is never shown again, so what is there can only be replaced or removed.
  */
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { OwnAccess, OwnConnection } from '../contracts.js'
 import { problemText } from '../view.sites/sites.js'
+import { connectionProblem, dayAndTime } from '../view.weather/weather.js'
 
-const POLL_MS = 3_000
-const POLLS = 20
+/** While it is being connected, and this many times */
+const FIRST_MS = 3_000
+const FIRST_TRIES = 20
+/** As long as the page is open; the companion itself asks the weather server no more often than this */
+const REFRESH_MS = 30_000
+
+const NOT_ALLOWED = 'Mit diesem Konto lässt sich hier keine eigene Verbindung einrichten.'
 
 const props = defineProps<{ source: OwnConnection }>()
 
@@ -20,13 +26,11 @@ const asking = ref(false)
 const busy = ref(false)
 const problem = ref('')
 let timer: number | undefined
-let polls = 0
+let tries = 0
+let gone = false
 
-const STATES = {
-  PENDING: 'wird verbunden …',
-  CONNECTED: 'verbunden',
-  FAILED: 'keine Verbindung: Der Wetterserver ist nicht erreichbar oder lehnt den Zugang ab',
-} as const
+const disturbed = computed(() => connectionProblem({ state: access.value?.connection ?? 'PENDING', own: true }))
+const fine = computed(() => (access.value?.connection === 'CONNECTED' ? 'verbunden' : 'wird verbunden …'))
 
 async function run(action: () => Promise<OwnAccess>): Promise<void> {
   window.clearTimeout(timer)
@@ -34,20 +38,44 @@ async function run(action: () => Promise<OwnAccess>): Promise<void> {
   problem.value = ''
   try {
     access.value = await action()
-    // the first round takes a moment
-    if (access.value.connection === 'PENDING' && polls++ < POLLS) timer = window.setTimeout(() => void load(), POLL_MS)
-    else polls = 0
   } catch (e) {
-    problem.value = problemText(e, 'Mit diesem Konto lässt sich hier keine eigene Verbindung einrichten.')
+    problem.value = problemText(e, NOT_ALLOWED)
   } finally {
     busy.value = false
+    again()
   }
+}
+
+/** The access can end at the server at any time, and who has the page open should see it */
+function again(): void {
+  window.clearTimeout(timer)
+  if (gone) return
+  const first = access.value?.connection === 'PENDING' && tries++ < FIRST_TRIES
+  if (!first && access.value?.connection !== 'PENDING') tries = 0
+  timer = window.setTimeout(() => void refresh(), first ? FIRST_MS : REFRESH_MS)
+}
+
+/** Unnoticed: nothing is locked meanwhile, and what the person does in between counts more than the answer */
+async function refresh(): Promise<void> {
+  if (!busy.value && !editing.value && access.value?.clientId && document.visibilityState === 'visible') {
+    const before = access.value
+    try {
+      const now = await props.source.access()
+      if (!busy.value && access.value === before) {
+        access.value = now
+        problem.value = ''
+      }
+    } catch (e) {
+      if (!busy.value && access.value === before) problem.value = problemText(e, NOT_ALLOWED)
+    }
+  }
+  if (!busy.value) again()
 }
 
 const load = () => run(() => props.source.access())
 
 async function connect(): Promise<void> {
-  polls = 0
+  tries = 0
   await run(() => props.source.connect(clientId.value.trim(), secret.value.trim()))
   if (problem.value) return
   secret.value = ''
@@ -70,7 +98,10 @@ function edit(): void {
 }
 
 onMounted(() => void load())
-onBeforeUnmount(() => window.clearTimeout(timer))
+onBeforeUnmount(() => {
+  gone = true
+  window.clearTimeout(timer)
+})
 </script>
 
 <template>
@@ -81,7 +112,8 @@ onBeforeUnmount(() => window.clearTimeout(timer))
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
     <div v-if="access?.clientId && !editing" class="box">
-      <p class="state" role="status">Zugang <b>{{ access.clientId }}</b><br /><span :class="access.connection === 'FAILED' ? 'problem' : 'dim'">{{ STATES[access.connection ?? 'PENDING'] }}</span></p>
+      <p class="state" role="status">Zugang <b>{{ access.clientId }}</b><br /><span :class="disturbed ? 'problem' : 'dim'">{{ disturbed ?? fine }}</span><template v-if="access.lastContact"><br /><span class="dim">Letzter erfolgreicher Abruf: {{ dayAndTime(access.lastContact) }}</span></template></p>
+      <p v-if="access.connection === 'REFUSED'" class="dim">Legen Sie am Portal des Wetterservers einen neuen Zugang oder ein neues Geheimnis an und geben Sie es hier mit <b>Zugang ersetzen</b> ein. Ihre gespeicherten Vorhersagen bleiben bis dahin sichtbar.</p>
       <div v-if="asking" class="actions">
         <span>Verbindung und Ihre hier gespeicherten Vorhersagen löschen?</span>
         <button type="button" class="btn small" :disabled="busy" @click="disconnect()">Ja, löschen</button>

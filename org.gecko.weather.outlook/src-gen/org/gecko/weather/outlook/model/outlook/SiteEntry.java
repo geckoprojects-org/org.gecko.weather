@@ -13,6 +13,8 @@
  */
 package org.gecko.weather.outlook.model.outlook;
 
+import java.util.Date;
+
 import org.eclipse.emf.ecore.EObject;
 
 import org.osgi.annotation.versioning.ProviderType;
@@ -31,6 +33,9 @@ import org.osgi.annotation.versioning.ProviderType;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteEntry#getLatitude <em>Latitude</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteEntry#getLongitude <em>Longitude</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteEntry#getTimeZone <em>Time Zone</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteEntry#getConnection <em>Connection</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteEntry#isOwnConnection <em>Own Connection</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteEntry#getLastContact <em>Last Contact</em>}</li>
  * </ul>
  *
  * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getSiteEntry()
@@ -148,5 +153,80 @@ public interface SiteEntry extends EObject {
 	 * @generated
 	 */
 	void setTimeZone(String value);
+
+	/**
+	 * Returns the value of the '<em><b>Connection</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * <!-- begin-model-doc -->
+	 * How the connection this site's forecast comes through was last found, as in SiteDirectory. Absent where nothing is fetched from another server.
+	 * <!-- end-model-doc -->
+	 * @return the value of the '<em>Connection</em>' attribute.
+	 * @see #setConnection(String)
+	 * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getSiteEntry_Connection()
+	 * @model
+	 * @generated
+	 */
+	String getConnection();
+
+	/**
+	 * Sets the value of the '{@link org.gecko.weather.outlook.model.outlook.SiteEntry#getConnection <em>Connection</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @param value the new value of the '<em>Connection</em>' attribute.
+	 * @see #getConnection()
+	 * @generated
+	 */
+	void setConnection(String value);
+
+	/**
+	 * Returns the value of the '<em><b>Own Connection</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * <!-- begin-model-doc -->
+	 * Whether that is the caller's own connection and not the one everybody shares.
+	 * <!-- end-model-doc -->
+	 * @return the value of the '<em>Own Connection</em>' attribute.
+	 * @see #setOwnConnection(boolean)
+	 * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getSiteEntry_OwnConnection()
+	 * @model
+	 * @generated
+	 */
+	boolean isOwnConnection();
+
+	/**
+	 * Sets the value of the '{@link org.gecko.weather.outlook.model.outlook.SiteEntry#isOwnConnection <em>Own Connection</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @param value the new value of the '<em>Own Connection</em>' attribute.
+	 * @see #isOwnConnection()
+	 * @generated
+	 */
+	void setOwnConnection(boolean value);
+
+	/**
+	 * Returns the value of the '<em><b>Last Contact</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * <!-- begin-model-doc -->
+	 * When the weather server last answered through it.
+	 * <!-- end-model-doc -->
+	 * @return the value of the '<em>Last Contact</em>' attribute.
+	 * @see #setLastContact(Date)
+	 * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getSiteEntry_LastContact()
+	 * @model
+	 * @generated
+	 */
+	Date getLastContact();
+
+	/**
+	 * Sets the value of the '{@link org.gecko.weather.outlook.model.outlook.SiteEntry#getLastContact <em>Last Contact</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @param value the new value of the '<em>Last Contact</em>' attribute.
+	 * @see #getLastContact()
+	 * @generated
+	 */
+	void setLastContact(Date value);
 
 } // SiteEntry

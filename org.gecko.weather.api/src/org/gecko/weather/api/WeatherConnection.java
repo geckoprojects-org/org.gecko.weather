@@ -13,6 +13,10 @@
  */
 package org.gecko.weather.api;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Optional;
+
 import org.osgi.annotation.versioning.ProviderType;
 
 /**
@@ -31,11 +35,25 @@ public interface WeatherConnection {
 		PENDING,
 		/** The server answered; the stored sites are what it has. */
 		CONNECTED,
-		/** The server was not reached, or it refused; the stored state stands. */
-		FAILED
+		/** The server was not reached or did not answer as it should; the stored state stands. */
+		FAILED,
+		/** The access is not accepted: ended at the server, or its secret is another one; the stored state stands. */
+		REFUSED
 	}
 
 	State state();
+
+	/**
+	 * Asks whether the access is still accepted, unless that was just done: one ended at the server is else
+	 * noticed with the next round only. An access that is accepted again is used at once.
+	 *
+	 * @param patience how long to wait for the answer; without it {@link #state()} changes a little later
+	 * @return the state as it is then
+	 */
+	State check(Duration patience);
+
+	/** When the server last answered as it should; empty if it never has. */
+	Optional<Instant> lastContact();
 
 	/** The connection's name; the ids of its sites are {@code <name>/<id at the server>}. */
 	String name();

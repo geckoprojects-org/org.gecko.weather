@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Data In Motion and others.
  * SPDX-License-Identifier: EPL-2.0
  */
-import type { ConnectionState, DayValue, HourValue, MeasuredPoint } from '../contracts.js'
+import type { ConnectionInfo, ConnectionState, DayValue, HourValue, MeasuredPoint } from '../contracts.js'
 
 /**
  * What the view derives from the values: an icon per hour or day, and the formatting. No Vue in
@@ -174,11 +174,33 @@ export function clockSeconds(d: Date | undefined, timeZone: string): string {
   return new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone }).format(d)
 }
 
+/** What is wrong with a connection, and what helps; undefined when nothing is */
+export function connectionProblem(connection: ConnectionInfo | undefined): string | undefined {
+  switch (connection?.state) {
+    case 'FAILED':
+      return 'Der Wetterserver ist zurzeit nicht erreichbar.'
+    case 'REFUSED':
+      return connection.own
+        ? 'Der Wetterserver lehnt Ihren Zugang ab. Er wurde vermutlich beendet, oder sein Geheimnis wurde erneuert.'
+        : 'Der Wetterserver lehnt den gemeinsamen Zugang dieses Portals ab. Er wurde vermutlich beendet, oder sein Geheimnis wurde erneuert. Bitte wenden Sie sich an den Betreiber.'
+    default:
+      return undefined
+  }
+}
+
+/** "2.1., 14:09" */
+export function dayAndTime(d: Date | undefined, timeZone?: string): string {
+  if (!d || Number.isNaN(d.getTime())) return ''
+  return new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', timeZone }).format(d)
+}
+
 /** Why there is no site to show */
 export function noSites(connection: ConnectionState | undefined): string {
   switch (connection) {
     case 'FAILED':
-      return 'Keine Verbindung zum Wetterserver, oder er lehnt den Zugang ab. Sobald es klappt, erscheinen die Standorte von selbst.'
+      return 'Der Wetterserver ist nicht erreichbar. Sobald es klappt, erscheinen die Standorte von selbst.'
+    case 'REFUSED':
+      return 'Der Wetterserver lehnt den Zugang ab. Er wurde vermutlich beendet, oder sein Geheimnis wurde erneuert.'
     case 'PENDING':
       return 'Die Standorte werden gerade vom Wetterserver geholt.'
     case 'CONNECTED':

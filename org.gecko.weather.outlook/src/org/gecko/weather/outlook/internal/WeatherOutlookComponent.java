@@ -102,7 +102,7 @@ public class WeatherOutlookComponent implements WeatherOutlook {
 	/** The state that needs attention most: one connection that failed explains a missing site. */
 	static Optional<State> connection(List<WeatherConnection> connections) {
 		List<State> states = connections.stream().map(WeatherConnection::state).toList();
-		return Stream.of(State.FAILED, State.PENDING, State.CONNECTED).filter(states::contains).findFirst();
+		return Stream.of(State.REFUSED, State.FAILED, State.PENDING, State.CONNECTED).filter(states::contains).findFirst();
 	}
 
 	@Override

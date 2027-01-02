@@ -6,11 +6,11 @@
  * shows examples and says so — as view.persistence does.
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { STATION_ALONE, type ConnectionState, type OutlookSnapshot, type SiteInfo, type StationPlace, type WeatherOutlook } from '../contracts.js'
+import { STATION_ALONE, type ConnectionInfo, type ConnectionState, type OutlookSnapshot, type SiteInfo, type StationPlace, type WeatherOutlook } from '../contracts.js'
 import DayOverview from './DayOverview.vue'
 import HourlyForecast from './HourlyForecast.vue'
 import SourceChip from './SourceChip.vue'
-import { ago, clock, clockSeconds, compass, degrees, fixed1, forecastOverdue, hourLabel, kmh, measuredHours, noSites, whole } from './weather.js'
+import { ago, clock, clockSeconds, compass, connectionProblem, dayAndTime, degrees, fixed1, forecastOverdue, hourLabel, kmh, measuredHours, noSites, whole } from './weather.js'
 
 /** The page reads itself anew this often while it is visible — the station reports every minute */
 const REFRESH_MS = 60_000
@@ -181,10 +181,13 @@ const forecastProviders = computed(() => {
 /** Nothing newer has arrived for longer than the DWD takes between two issues */
 const overdue = computed(() => forecastOverdue(snapshot.value?.fetchedAt, snapshot.value?.generatedAt))
 
-function issued(d: Date | undefined): string {
-  if (!d) return ''
-  return new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: timeZone.value }).format(d)
-}
+const issued = (d: Date | undefined): string => dayAndTime(d, timeZone.value)
+
+/** Of the site shown; a companion that does not say it per site says it for all */
+const siteConnection = computed<ConnectionInfo | undefined>(
+  () => sites.value.find((s) => s.id === siteId.value)?.connection ?? (connection.value && { state: connection.value, own: false }),
+)
+const disturbed = computed(() => connectionProblem(siteConnection.value))
 </script>
 
 <template>
@@ -217,7 +220,10 @@ function issued(d: Date | undefined): string {
     <p v-if="stationProblem" class="problem" role="alert">{{ stationProblem }}</p>
     <p v-if="state === 'error'" class="problem" role="alert">{{ error }}</p>
     <slot v-if="state === 'empty'" name="empty" :connection="connection"><p class="problem" role="status">{{ noSites(connection) }}</p></slot>
-    <p v-else-if="connection === 'FAILED'" class="dim" role="status">Zurzeit keine Verbindung zum Wetterserver.{{ snapshot?.fetchedAt ? ' Zu sehen ist der zuletzt geholte Stand.' : '' }}</p>
+    <p v-else-if="disturbed" class="problem" role="status">
+      {{ disturbed }}{{ siteConnection?.lastContact ? ` Letzter erfolgreicher Abruf: ${issued(siteConnection.lastContact)}.` : '' }}{{ snapshot?.fetchedAt ? ' Zu sehen ist der zuletzt geholte Stand.' : '' }}
+      <slot name="disturbed" :connection="siteConnection" />
+    </p>
     <p v-if="overdue" class="problem" role="status">
       Diese Vorhersage ist alt: Es kommt seit {{ issued(snapshot?.fetchedAt) }} keine neuere an.
     </p>

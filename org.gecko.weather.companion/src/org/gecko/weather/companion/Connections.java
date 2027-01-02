@@ -19,6 +19,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.Dictionary;
 import java.util.HexFormat;
@@ -155,6 +157,16 @@ public class Connections {
 		return live(connection).filter(c -> !replaced.contains(c)).map(WeatherConnection::state).orElse(State.PENDING);
 	}
 
+	/** As {@link #state}, but asked now if that was not just done. */
+	State check(String connection, Duration patience) {
+		live(connection).filter(c -> !replaced.contains(c)).ifPresent(c -> c.check(patience));
+		return state(connection);
+	}
+
+	Optional<Instant> lastContact(String connection) {
+		return live(connection).flatMap(WeatherConnection::lastContact);
+	}
+
 	synchronized void connect(String owner, String clientId, String secret) {
 		String name = nameOf(owner);
 		// "$[" would be read as a placeholder, for another secret of this companion say
@@ -226,6 +238,8 @@ public class Connections {
 		client.put("connection", name);
 		client.put("client.target", "(fennec.node=" + name + ")");
 		client.put("proxies.target", "(fennec.node=" + name + ")");
+		client.put("client.id", access.clientId());
+		client.put(".client.secret", access.secret());
 		try {
 			Optional<WeatherConnection> before = live(name);
 			before.ifPresent(replaced::add);

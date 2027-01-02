@@ -288,6 +288,36 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	@Override
+	public EAttribute getSiteEntry_Connection() {
+		return (EAttribute)siteEntryEClass.getEStructuralFeatures().get(5);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getSiteEntry_OwnConnection() {
+		return (EAttribute)siteEntryEClass.getEStructuralFeatures().get(6);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getSiteEntry_LastContact() {
+		return (EAttribute)siteEntryEClass.getEStructuralFeatures().get(7);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public EClass getOutlook() {
 		return outlookEClass;
 	}
@@ -1108,6 +1138,16 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	@Override
+	public EAttribute getAccess_LastContact() {
+		return (EAttribute)accessEClass.getEStructuralFeatures().get(3);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public OutlookFactory getOutlookFactory() {
 		return (OutlookFactory)getEFactoryInstance();
 	}
@@ -1144,6 +1184,9 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		createEAttribute(siteEntryEClass, SITE_ENTRY__LATITUDE);
 		createEAttribute(siteEntryEClass, SITE_ENTRY__LONGITUDE);
 		createEAttribute(siteEntryEClass, SITE_ENTRY__TIME_ZONE);
+		createEAttribute(siteEntryEClass, SITE_ENTRY__CONNECTION);
+		createEAttribute(siteEntryEClass, SITE_ENTRY__OWN_CONNECTION);
+		createEAttribute(siteEntryEClass, SITE_ENTRY__LAST_CONTACT);
 
 		outlookEClass = createEClass(OUTLOOK);
 		createEAttribute(outlookEClass, OUTLOOK__SITE_ID);
@@ -1233,6 +1276,7 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		createEAttribute(accessEClass, ACCESS__CLIENT_ID);
 		createEAttribute(accessEClass, ACCESS__SECRET);
 		createEAttribute(accessEClass, ACCESS__CONNECTION);
+		createEAttribute(accessEClass, ACCESS__LAST_CONTACT);
 	}
 
 	/**
@@ -1278,6 +1322,9 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		initEAttribute(getSiteEntry_Latitude(), ecorePackage.getEDouble(), "latitude", null, 0, 1, SiteEntry.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEAttribute(getSiteEntry_Longitude(), ecorePackage.getEDouble(), "longitude", null, 0, 1, SiteEntry.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEAttribute(getSiteEntry_TimeZone(), ecorePackage.getEString(), "timeZone", null, 0, 1, SiteEntry.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getSiteEntry_Connection(), ecorePackage.getEString(), "connection", null, 0, 1, SiteEntry.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getSiteEntry_OwnConnection(), ecorePackage.getEBoolean(), "ownConnection", null, 0, 1, SiteEntry.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getSiteEntry_LastContact(), ecorePackage.getEDate(), "lastContact", null, 0, 1, SiteEntry.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 
 		initEClass(outlookEClass, Outlook.class, "Outlook", !IS_ABSTRACT, !IS_INTERFACE, IS_GENERATED_INSTANCE_CLASS);
 		initEAttribute(getOutlook_SiteId(), ecorePackage.getEString(), "siteId", null, 0, 1, Outlook.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
@@ -1367,6 +1414,7 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		initEAttribute(getAccess_ClientId(), ecorePackage.getEString(), "clientId", null, 0, 1, Access.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEAttribute(getAccess_Secret(), ecorePackage.getEString(), "secret", null, 0, 1, Access.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEAttribute(getAccess_Connection(), ecorePackage.getEString(), "connection", null, 0, 1, Access.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getAccess_LastContact(), ecorePackage.getEDate(), "lastContact", null, 0, 1, Access.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 
 		// Create resource
 		createResource(eNS_URI);

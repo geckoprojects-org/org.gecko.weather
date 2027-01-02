@@ -18,7 +18,7 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="sites" upperBound="-1" eType="#//SiteEntry" containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="connection" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString">
       <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-        <details key="documentation" value="How the weather server these sites are fetched from was last found: PENDING, not asked yet; CONNECTED; FAILED, not reached or refused, and the sites are the stored ones. Absent where nothing is fetched from another server."/>
+        <details key="documentation" value="How the weather server these sites are fetched from was last found: PENDING, not asked yet; CONNECTED; FAILED, not reached; REFUSED, the access is not accepted. In both cases the sites are the stored ones. Absent where nothing is fetched from another server."/>
       </eAnnotations>
     </eStructuralFeatures>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="stationName" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString">
@@ -43,6 +43,21 @@
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="latitude" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDouble"/>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="longitude" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDouble"/>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="timeZone" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="connection" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="How the connection this site's forecast comes through was last found, as in SiteDirectory. Absent where nothing is fetched from another server."/>
+      </eAnnotations>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="ownConnection" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Whether that is the caller's own connection and not the one everybody shares."/>
+      </eAnnotations>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="lastContact" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDate">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="When the weather server last answered through it."/>
+      </eAnnotations>
+    </eStructuralFeatures>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="Outlook">
     <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
@@ -254,7 +269,12 @@
     </eStructuralFeatures>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="connection" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString">
       <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-        <details key="documentation" value="How the weather server was last found with it: PENDING, CONNECTED or FAILED, as in SiteDirectory."/>
+        <details key="documentation" value="How the weather server was last found with it: PENDING, CONNECTED, FAILED or REFUSED, as in SiteDirectory."/>
+      </eAnnotations>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="lastContact" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDate">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="When the weather server last answered with this access."/>
       </eAnnotations>
     </eStructuralFeatures>
   </eClassifiers>

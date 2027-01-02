@@ -9,7 +9,7 @@
  * imported raw and registered once in the global EPackage registry (see ../emf.ts).
  */
 import type { EClass, EObject, EPackage } from '@emfts/core'
-import type { ConnectionState, DayValue, HourValue, MeasuredPoint, ObservationValue, OutlookSnapshot, OwnAccess, SiteInfo, SourceInfo, StationPlace } from '../contracts.js'
+import type { ConnectionInfo, ConnectionState, DayValue, HourValue, MeasuredPoint, ObservationValue, OutlookSnapshot, OwnAccess, SiteInfo, SourceInfo, StationPlace } from '../contracts.js'
 import { date, expect, flag, many, num, one, registerPackage, text } from '../emf.js'
 
 import ecoreXml from '../../../../org.gecko.weather.outlook/model/outlook.ecore?raw'
@@ -129,10 +129,15 @@ export function toSnapshot(outlook: EObject): OutlookSnapshot {
 }
 
 /** The `SiteDirectory` EObject as a list */
-const CONNECTIONS: ConnectionState[] = ['PENDING', 'CONNECTED', 'FAILED']
+const CONNECTIONS: ConnectionState[] = ['PENDING', 'CONNECTED', 'FAILED', 'REFUSED']
 
-export function toConnection(directory: EObject): ConnectionState | undefined {
-  return CONNECTIONS.find((c) => c === text(directory, 'connection'))
+export function toConnection(from: EObject): ConnectionState | undefined {
+  return CONNECTIONS.find((c) => c === text(from, 'connection'))
+}
+
+function toConnectionInfo(site: EObject): ConnectionInfo | undefined {
+  const state = toConnection(site)
+  return state && { state, own: flag(site, 'ownConnection'), lastContact: date(site, 'lastContact') }
 }
 
 export function toStationPlace(directory: EObject): StationPlace | undefined {
@@ -149,12 +154,13 @@ export function toSites(directory: EObject): SiteInfo[] {
     latitude: num(o, 'latitude'),
     longitude: num(o, 'longitude'),
     timeZone: text(o, 'timeZone') ?? 'UTC',
+    connection: toConnectionInfo(o),
   }))
 }
 
 export function toOwnAccess(access: EObject): OwnAccess {
   expect(access, 'Access')
-  return { clientId: text(access, 'clientId'), connection: toConnection(access) }
+  return { clientId: text(access, 'clientId'), connection: toConnection(access), lastContact: date(access, 'lastContact') }
 }
 
 /** What goes to the companion; in the body, for the address of a request is what gateways log */

@@ -15,6 +15,8 @@ export interface SiteInfo {
   latitude?: number
   longitude?: number
   timeZone: string
+  /** What its forecast comes through; undefined where nothing is fetched from another server */
+  connection?: ConnectionInfo
 }
 
 /**
@@ -143,10 +145,19 @@ export interface OutlookSnapshot {
 }
 
 /**
- * How the weather server was last found that a companion fetches its sites from. FAILED: not reached or
- * refused, the sites are the stored ones.
+ * How the weather server was last found that a companion fetches its sites from. FAILED: not reached;
+ * REFUSED: the access is not accepted. In both cases the sites are the stored ones.
  */
-export type ConnectionState = 'PENDING' | 'CONNECTED' | 'FAILED'
+export type ConnectionState = 'PENDING' | 'CONNECTED' | 'FAILED' | 'REFUSED'
+
+/** How a connection was last found */
+export interface ConnectionInfo {
+  state: ConnectionState
+  /** The person's own, not the one everybody shares */
+  own: boolean
+  /** When the weather server last answered through it */
+  lastContact?: Date
+}
 
 /** What the weather view asks; one implementation reads the registry, one makes up examples. */
 /** The site id of the own station where it stands alone */
@@ -227,6 +238,8 @@ export interface OwnAccess {
   /** undefined when there is none */
   clientId?: string
   connection?: ConnectionState
+  /** When the weather server last answered with it */
+  lastContact?: Date
 }
 
 /** The person's own connection from a companion to the weather server */

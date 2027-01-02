@@ -42,6 +42,9 @@ const tab = ref<'weather' | 'own'>('weather')
           <p v-else>{{ noSites(connection) }}</p>
         </div>
       </template>
+      <template #disturbed="{ connection }">
+        <button v-if="connection?.own && connection.state === 'REFUSED'" type="button" class="btn small" @click="tab = 'own'">Eigene Verbindung öffnen</button>
+      </template>
     </WeatherPage>
   </div>
 </template>

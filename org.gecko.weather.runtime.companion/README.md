@@ -143,7 +143,8 @@ other.
 | first round | site and dataset fetched and stored (97 KB on disk with the sun) |
 | server, its registry and Keycloak gone, companion restarted | page shows the stored state |
 | all of them back | connection goes on by itself and fetches nothing twice |
-| server not reachable from the start, or the access refused | `connection="FAILED"` in the answer of `sites`, and the page says so instead of "no site" |
+| server not reachable | `connection="FAILED"` in the answer of `sites`, for all and for each site, with `lastContact`; the page says so above the stored forecast or instead of "no site" |
+| access ended at the server, or another secret | the same with `REFUSED`. Looking at the page checks the access at the token endpoint, at most every 30 s and after a refusal every 2 min; without a look the next round notices it. An access that is accepted again is used at once |
 | no token, a forged one, one for another audience | 401 |
 | no issuer configured | not offered (404) |
 | a person's own connection (2026-12-29) | their sites 2 s later; in nobody else's list, and unknown when asked for by id |
