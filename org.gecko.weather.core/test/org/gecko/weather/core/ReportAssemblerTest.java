@@ -132,11 +132,30 @@ class ReportAssemblerTest {
 		assertThat(Reports.dataset(report, "dwd", "MOSMIX_L", "10487").orElseThrow().getIssuedAt()).isEqualTo(ISSUE_1);
 		assertThat(weather.archive("home", "dwd", "MOSMIX_L", Instant.EPOCH, Instant.MAX))
 				.singleElement().satisfies(d -> assertThat(d.getStationId()).isEqualTo("O457"));
-		// three temperature curves for the same hour, one per station — before O457's new issue starts, two
+		// three temperature curves for the same hour, one per station — before O457's new issue starts, that of the former
 		assertThat(Reports.valuesAt(report, MeasurementKind.AIR_TEMPERATURE, ISSUE_1.plus(Duration.ofHours(3))))
-				.extracting(v -> v.getProvenance().getStationId()).containsExactlyInAnyOrder("10487", "O458");
+				.extracting(v -> v.getProvenance().getStationId()).containsExactlyInAnyOrder("10487", "O458", "O457");
 		assertThat(Reports.valuesAt(report, MeasurementKind.AIR_TEMPERATURE, ISSUE_2.plus(Duration.ofHours(12))))
 				.extracting(v -> v.getProvenance().getStationId()).containsExactlyInAnyOrder("10487", "O458", "O457");
+	}
+
+	@Test
+	void theHoursBeforeANewIssueStayAsTheFormerSaidThem() {
+		sink.replace("home", TestData.forecast("MOSMIX_L", ISSUE_1.minus(Duration.ofHours(12)), 48, MeasurementKind.AIR_TEMPERATURE, 8));
+		sink.replace("home", TestData.forecast("MOSMIX_L", ISSUE_1, 48, MeasurementKind.AIR_TEMPERATURE, 10));
+		sink.replace("home", TestData.forecast("MOSMIX_L", ISSUE_2, 48, MeasurementKind.AIR_TEMPERATURE, 12));
+
+		SourceDataset d = Reports.dataset(repo.loadReport("home").orElseThrow(), "dwd", "MOSMIX_L").orElseThrow();
+		assertThat(d.getIssuedAt()).isEqualTo(ISSUE_2);
+		assertThat(d.getValues().stream().map(MeasuredValue::getValidAt)).as("each hour once").doesNotHaveDuplicates().isSorted();
+		assertThat(d.getHorizonStart()).as("no further back than anybody looks").isEqualTo(Instant.parse("2026-10-02T22:00:00Z"));
+		assertThat(issueOf(d, ISSUE_2.minus(Duration.ofHours(1)))).isEqualTo(ISSUE_1);
+		assertThat(issueOf(d, ISSUE_1.minus(Duration.ofHours(1)))).as("over two issues").isEqualTo(ISSUE_1.minus(Duration.ofHours(12)));
+		assertThat(issueOf(d, ISSUE_2)).isEqualTo(ISSUE_2);
+	}
+
+	private static Instant issueOf(SourceDataset d, Instant validAt) {
+		return d.getValues().stream().filter(v -> v.getValidAt().equals(validAt)).findFirst().orElseThrow().getProvenance().getIssuedAt();
 	}
 
 	@Test
@@ -228,7 +247,7 @@ class ReportAssemblerTest {
 				Clock.fixed(NOW, ZoneOffset.UTC));
 		registry.register(SiteRegistration.of("Garden", 51.05, 13.74).withId("garden"));
 		registry.assign("garden", "dwd", "MOSMIX_L", "10385");
-		sink.replace("garden", TestData.forecast("MOSMIX_L", ISSUE_1, 48, MeasurementKind.AIR_TEMPERATURE, 10, "10385"));
+		sink.replace("garden", TestData.forecast("MOSMIX_L", ISSUE_1.minus(Duration.ofHours(6)), 48, MeasurementKind.AIR_TEMPERATURE, 10, "10385"));
 		sink.replace("garden", TestData.forecast("MOSMIX_L", ISSUE_1, 48, MeasurementKind.AIR_TEMPERATURE, 10, "10488"));
 		registry.unassign("garden", "dwd", "MOSMIX_L");
 
@@ -237,7 +256,7 @@ class ReportAssemblerTest {
 		WeatherReport report = repo.loadReport("garden").orElseThrow();
 		assertThat(report.getDatasets()).filteredOn(d -> "MOSMIX_L".equals(d.getProductId()))
 				.extracting(SourceDataset::getStationId).containsExactly("10488");
-		assertThat(Reports.dataset(report, "gecko", "solar").orElseThrow().getHorizonStart()).isEqualTo(ISSUE_2);
+		assertThat(Reports.dataset(report, "gecko", "solar").orElseThrow().getHorizonStart()).as("nothing of the former station").isEqualTo(ISSUE_1);
 	}
 
 	@Test

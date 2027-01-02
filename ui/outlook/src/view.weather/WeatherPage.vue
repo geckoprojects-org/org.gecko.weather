@@ -164,7 +164,7 @@ const chartHours = computed(() => {
 const chartTitle = computed(() => {
   const s = snapshot.value
   if (!s?.hours.length) return 'Eigene Station, letzte Stunden'
-  return s.measured.length ? 'Rückblick und nächste 24 Stunden' : 'Nächste 24 Stunden'
+  return s.hours[0].time.getTime() + 3_600_000 <= (s.generatedAt ?? new Date()).getTime() ? 'Rückblick und nächste 24 Stunden' : 'Nächste 24 Stunden'
 })
 
 /** Every station in the picture; what is wrong with one stands at its source too */

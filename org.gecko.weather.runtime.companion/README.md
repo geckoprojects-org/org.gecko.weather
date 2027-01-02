@@ -30,7 +30,7 @@ The connection to the weather server:
 | `WEATHER_DEFAULT_CLIENT_ID`, `WEATHER_DEFAULT_TOKEN_URI` | *(empty)* | the access and where it gets tokens |
 | `WEATHER_DEFAULT_BROKER_SCOPE` | `ddsr-broker` | the scope that brings the registry's audience. Not to be emptied: the token for the registry must not be good for the weather server as well, or the server is not called |
 | `WEATHER_DEFAULT_TRUSTSTORE`, `WEATHER_DEFAULT_TRUSTSTORE_PASSWORD` | *(empty)* | an own CA (PKCS12) for the registry only; see [Container](#container) for the better way |
-| `WEATHER_DEFAULT_INTERVAL` | `300` | seconds between two rounds |
+| `WEATHER_DEFAULT_INTERVAL` | `300` | seconds between two rounds. Every round checks the access and lists the sites; whether there are new forecasts is asked only around the time the next is expected, and once an hour |
 
 The companion itself:
 

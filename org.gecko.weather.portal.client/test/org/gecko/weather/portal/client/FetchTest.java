@@ -18,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -29,6 +30,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.function.IntPredicate;
 
 import org.gecko.weather.api.Reports;
 import org.gecko.weather.api.UnknownSiteException;
@@ -41,6 +43,7 @@ import org.gecko.weather.model.weather.MeasurementKind;
 import org.gecko.weather.model.weather.Origin;
 import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.model.weather.SourceDataset;
+import org.gecko.weather.model.weather.StationBinding;
 import org.gecko.weather.model.weather.WeatherFactory;
 import org.gecko.weather.repository.file.XmiFolderRepository;
 import org.gecko.weather.sites.ShortForm;
@@ -100,6 +103,59 @@ class FetchTest {
 		offer("home", dataset("10487", THREE));
 		assertThat(fetch.run(server)).isEqualTo(1);
 		assertThat(mosmix("default/home")).extracting(SourceDataset::getIssuedAt).containsExactly(THREE);
+	}
+
+	@Test
+	void headersAreAskedForWhenSomethingNewIsExpected() {
+		Instant got = NINE.plus(Duration.ofHours(2));
+		Clock clock = mock(Clock.class);
+		Fetch patient = new Fetch("default", repository,
+				new ReportAssembler(repository, new SolarDatasets(new SpaSolarService(Clock.systemUTC())), CoreSettings.DEFAULTS, clock), clock);
+		Site home = site("home");
+		list(home);
+		offer("home", promised("10487", NINE, got));
+		int[] asked = { 0 };
+		IntPredicate asks = minutes -> {
+			when(clock.instant()).thenReturn(got.plus(Duration.ofMinutes(minutes)));
+			patient.run(server);
+			int before = asked[0];
+			asked[0] = (int) mockingDetails(server).getInvocations().stream().filter(i -> "datasets".equals(i.getMethod().getName())).count();
+			return asked[0] > before;
+		};
+		assertThat(asks.test(1)).isTrue();
+		assertThat(asks.test(6)).as("the next is hours away").isFalse();
+		assertThat(asks.test(60)).isFalse();
+		assertThat(asks.test(61)).as("once an hour all the same").isTrue();
+		assertThat(asks.test(66)).isFalse();
+		home.setName("Renamed");
+		assertThat(asks.test(70)).as("the site has changed").isTrue();
+		assertThat(asks.test(340)).isTrue();
+		assertThat(asks.test(344)).isFalse();
+		assertThat(asks.test(345)).as("a quarter before it is due").isTrue();
+		assertThat(asks.test(350)).as("until it is there").isTrue();
+		offer("home", promised("10487", THREE, got.plus(Duration.ofMinutes(354))));
+		assertThat(asks.test(355)).isTrue();
+		assertThat(mosmix("default/home")).extracting(SourceDataset::getIssuedAt).containsExactly(THREE);
+		assertThat(asks.test(360)).isFalse();
+	}
+
+	@Test
+	void aStationWithoutADatasetYetIsAskedForEveryRound() {
+		Site home = site("home");
+		StationBinding binding = WeatherFactory.eINSTANCE.createStationBinding();
+		binding.setStation(WeatherFactory.eINSTANCE.createStation());
+		binding.getStation().setId("10488");
+		home.getBindings().add(binding);
+		assertThat(Fetch.nextAsked(home, List.of(promised("10487", NINE, THREE)), THREE)).isEqualTo(THREE);
+		assertThat(Fetch.nextAsked(home, List.of(promised("10488", NINE, THREE)), THREE)).isEqualTo(THREE.plus(Fetch.AT_LEAST));
+		assertThat(Fetch.nextAsked(home, List.of(), THREE)).isEqualTo(THREE);
+	}
+
+	private static SourceDataset promised(String station, Instant issued, Instant retrieved) {
+		SourceDataset d = dataset(station, issued);
+		d.setRetrievedAt(retrieved);
+		d.setExpectedRefresh(Duration.ofHours(6));
+		return d;
 	}
 
 	@Test

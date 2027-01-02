@@ -102,6 +102,20 @@ class OutlookBuilderTest {
 	}
 
 	@Test
+	void withoutMeasurementsNowStillHasTwoHoursBeforeIt() {
+		report.getDatasets().removeIf(d -> d.getOrigin() == Origin.LOCAL_STATION);
+		Instant current = T0.plus(Duration.ofHours(3));
+		Instant now = current.plusSeconds(600);
+		assertThat(new OutlookBuilder(4, 0, 6).build(site, Optional.of(report), BERLIN, now).getHours()).hasSize(6).first()
+				.satisfies(h -> assertThat(h.getTime()).isEqualTo(Date.from(current.minus(Duration.ofHours(2)))));
+		assertThat(new OutlookBuilder(4, 0, 0).build(site, Optional.of(report), BERLIN, now).getHours()).hasSize(4);
+		// a site just created: its forecast begins about now
+		Instant early = current.minus(Duration.ofHours(1));
+		report.getDatasets().forEach(d -> d.getValues().removeIf(v -> v.getValidAt().isBefore(early)));
+		assertThat(new OutlookBuilder(4, 0, 6).build(site, Optional.of(report), BERLIN, now).getHours()).hasSize(5);
+	}
+
+	@Test
 	void withoutAddedStationsOnlyTheSitesOwnIsNamed() {
 		Outlook o = new OutlookBuilder(24, 2).build(site, Optional.of(report), BERLIN, NOW);
 		assertThat(o.getStations()).singleElement().satisfies(s -> {
@@ -318,15 +332,6 @@ class OutlookBuilderTest {
 		assertThat(o.getSources().get(4).getProviderId()).isEqualTo("ecowitt");
 		assertThat(o.getSources().get(4).getLocation()).isEqualTo("Station 75459");
 		assertThat(o.getSources().get(4).getQuantities()).startsWith("gemessen jetzt");
-	}
-
-	@Test
-	void withoutMeasurementsThereIsNoLookBack() {
-		Outlook o = new OutlookBuilder(24, 2, 2).build(site, Optional.of(report), BERLIN, NOW);
-
-		assertThat(o.getMeasured()).isEmpty();
-		assertThat(o.getHours()).hasSize(24);
-		assertThat(o.getHours().get(0).getTime()).isEqualTo(Date.from(T0));
 	}
 
 	@Test

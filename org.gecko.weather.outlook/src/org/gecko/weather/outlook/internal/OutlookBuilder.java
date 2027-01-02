@@ -73,7 +73,8 @@ import org.gecko.weather.outlook.model.outlook.SourceNote;
  * <p>
  * With {@code pastHours} the hours start before the current one: a look-back in which the own
  * station's measurements ({@code measured}, ten-minute slots) stand beside what the sources had
- * forecast for those hours. The forecast is not replaced by the measurement there either.
+ * forecast for those hours. The forecast is not replaced by the measurement there either. Without
+ * measurements two hours are enough: now is then not at the very edge, where it is hard to see.
  *
  * @author Mark Hoffmann
  * @since 04.10.2026
@@ -90,6 +91,8 @@ public final class OutlookBuilder {
 
 	/** Width of one slot of the measured look-back. */
 	static final Duration SLOT = Duration.ofMinutes(10);
+	/** Hours before the current one where nothing was measured. */
+	static final int UNMEASURED_PAST_HOURS = 2;
 
 	private final int hours;
 	private final int days;
@@ -136,8 +139,7 @@ public final class OutlookBuilder {
 		s.fetchedAt().map(Date::from).ifPresent(outlook::setFetchedAt);
 		Instant current = now.truncatedTo(ChronoUnit.HOURS);
 		outlook.getMeasured().addAll(s.measured(current.minus(HOUR.multipliedBy(pastHours)), now));
-		// without measurements there is nothing to look back at: a forecast says little about hours gone
-		int past = outlook.getMeasured().isEmpty() ? 0 : pastHours;
+		int past = outlook.getMeasured().isEmpty() ? s.forecastBefore(current, Math.min(pastHours, UNMEASURED_PAST_HOURS)) : pastHours;
 		Instant start = current.minus(HOUR.multipliedBy(past));
 		// the sun alone is computed for any place; hours and days made of it would look like a dry and mild forecast
 		boolean forecast = s.hasForecast();
@@ -309,6 +311,15 @@ public final class OutlookBuilder {
 
 		boolean hasForecast() {
 			return mosmix != null || icon != null;
+		}
+
+		/** How many of the hours right before this one are forecast, at most {@code max}: a site just created has none. */
+		int forecastBefore(Instant current, int max) {
+			int n = 0;
+			while (n < max && mosmix(MeasurementKind.AIR_TEMPERATURE, Level.GROUND_2M, Statistic.INSTANT, null, current.minus(HOUR.multipliedBy(n + 1L))).isPresent()) {
+				n++;
+			}
+			return n;
 		}
 
 		/** When MOSMIX was fetched, on which every hour and day rests; ICON-D2 only without it. */

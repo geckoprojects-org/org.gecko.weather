@@ -29,7 +29,7 @@ import org.osgi.service.component.annotations.Reference;
 
 /**
  * {@link OwnOutlook} over the weather service. The server has no station of its own, so an outlook
- * starts with the current hour.
+ * looks back no further than it takes to see where now is.
  *
  * @author Mark Hoffmann
  * @since 28.12.2026
@@ -42,10 +42,11 @@ public class OwnOutlookComponent implements OwnOutlook {
 
 	private static final int HOURS = 24;
 	private static final int DAYS = 7;
+	private static final int PAST_HOURS = 2;
 
 	private final OwnSites sites;
 	private final WeatherService weather;
-	private final Outlooks outlooks = new Outlooks(HOURS, DAYS, 0, ZoneId.of("Europe/Berlin"), Clock.systemUTC());
+	private final Outlooks outlooks = new Outlooks(HOURS, DAYS, PAST_HOURS, ZoneId.of("Europe/Berlin"), Clock.systemUTC());
 
 	/** @param model holds the export until the outlook model is registered with Fennec EMF */
 	@Activate

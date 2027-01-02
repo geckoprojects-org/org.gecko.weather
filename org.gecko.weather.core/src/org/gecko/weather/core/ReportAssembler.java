@@ -16,6 +16,7 @@ package org.gecko.weather.core;
 import static java.util.Objects.requireNonNull;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -42,7 +43,9 @@ import org.gecko.weather.model.weather.WeatherReport;
  * <p>
  * A dataset is identified by provider, product <em>and</em> location: a site bound to three MOSMIX
  * stations holds three MOSMIX datasets side by side, and a refresh replaces each by its own
- * station. {@code replace} archives the dataset it replaces. {@code append} keeps a rolling window per
+ * station. {@code replace} archives the dataset it replaces, but what that had said about the last
+ * hours before the new one begins stays: an issue knows nothing of the time before itself, and a page
+ * that looks back would be empty after every refresh. {@code append} keeps a rolling window per
  * streaming product and drops what falls out of it <em>without</em> archiving — a file per minute
  * would be noise, and the forecast history {@code INT-17} asks for is in the replaced issues. Noted
  * as an open point in the plan.
@@ -51,6 +54,9 @@ import org.gecko.weather.model.weather.WeatherReport;
  * @since 03.10.2026
  */
 public class ReportAssembler implements WeatherDataSink {
+
+	/** As far as anybody looks back at a forecast. */
+	static final Duration LOOK_BACK = Duration.ofHours(12);
 
 	private final WeatherRepository repository;
 	private final SolarDatasets solar;
@@ -71,11 +77,13 @@ public class ReportAssembler implements WeatherDataSink {
 		synchronized (lock(siteId)) {
 			Site site = requireSite(siteId);
 			WeatherReport report = loadOrCreate(siteId);
+			SourceDataset fresh = EcoreUtil.copy(dataset);
 			find(report, dataset).ifPresent(old -> {
 				report.getDatasets().remove(old);
+				keepWhatWentBefore(old, fresh);
 				repository.archive(siteId, old);
 			});
-			report.getDatasets().add(EcoreUtil.copy(dataset));
+			report.getDatasets().add(fresh);
 			report.getDatasets().removeIf(d -> isOfFormerStation(site, dataset, d));
 			finish(site, report);
 		}
@@ -114,6 +122,25 @@ public class ReportAssembler implements WeatherDataSink {
 			target.getValues().stream().map(MeasuredValue::getValidAt).min(Comparator.naturalOrder())
 					.ifPresent(target::setHorizonStart);
 			finish(site, report);
+		}
+	}
+
+	/** Each value kept says itself which issue it is from. */
+	private void keepWhatWentBefore(SourceDataset old, SourceDataset fresh) {
+		Optional<Instant> begin = fresh.getValues().stream().map(MeasuredValue::getValidAt).min(Comparator.naturalOrder());
+		if (begin.isEmpty()) {
+			return;
+		}
+		Instant cutoff = clock.instant().minus(LOOK_BACK);
+		List<MeasuredValue> before = old.getValues().stream()
+				.filter(v -> v.getValidAt().isBefore(begin.get()) && !v.getValidAt().isBefore(cutoff)).toList();
+		if (before.isEmpty()) {
+			return;
+		}
+		fresh.getValues().addAll(0, EcoreUtil.copyAll(before));
+		Instant first = before.stream().map(MeasuredValue::getValidAt).min(Comparator.naturalOrder()).orElseThrow();
+		if (fresh.getHorizonStart() == null || first.isBefore(fresh.getHorizonStart())) {
+			fresh.setHorizonStart(first);
 		}
 	}
 

@@ -34,13 +34,15 @@ import org.gecko.weather.api.repository.WeatherRepository;
 import org.gecko.weather.api.spi.WeatherDataSink;
 import org.gecko.weather.model.weather.Site;
 import org.gecko.weather.model.weather.SourceDataset;
+import org.gecko.weather.model.weather.StationBinding;
 import org.gecko.weather.model.weather.WeatherReport;
 import org.gecko.weather.sites.ShortForm;
 import org.gecko.weather.sites.SiteWeather;
 
 /**
  * Brings the stored sites of one connection up to date: sites, headers, then only the datasets that
- * are newer than the stored ones. A site is stored under {@code <connection>/<its id at the server>},
+ * are newer than the stored ones. The sites are listed every round, which also shows that the server is
+ * there; headers only when something new is to be expected, see {@link #nextAsked}. A site is stored under {@code <connection>/<its id at the server>},
  * so that two connections never share one. Whatever fails leaves the stored state standing.
  * <p>
  * A site the server no longer lists is switched off at once and deleted after {@link #KEPT}: an
@@ -51,6 +53,11 @@ import org.gecko.weather.sites.SiteWeather;
  * @since 28.12.2026
  */
 class Fetch {
+
+	/** Headers are asked for at least this often: an issue may come out of turn. */
+	static final Duration AT_LEAST = Duration.ofHours(1);
+	/** So long before the next issue is expected they are asked for every round. */
+	static final Duration EARLY = Duration.ofMinutes(15);
 
 	/** How long a site that is gone, and a superseded dataset, stay on the disk. */
 	static final Duration KEPT = Duration.ofDays(7);
@@ -68,6 +75,8 @@ class Fetch {
 	private final Clock clock;
 	/** Site id → source → issue: a report has megabytes, too much to read again every round. */
 	private final Map<String, Map<String, Instant>> issues = new HashMap<>();
+	/** Site id → before this moment nothing new is expected at the server. */
+	private final Map<String, Instant> quietUntil = new HashMap<>();
 	/** Guarded by this, like everything written: what is purged stays purged. */
 	private boolean purged;
 
@@ -151,6 +160,7 @@ class Fetch {
 			if (keptUntil(site).filter(until -> !clock.instant().isBefore(until)).isPresent()) {
 				repository.deleteSite(site.getId());
 				issues.remove(site.getId());
+				quietUntil.remove(site.getId());
 				deleted++;
 			}
 		}
@@ -178,13 +188,19 @@ class Fetch {
 	}
 
 	private int update(String id, Site site, SiteWeather server) {
-		List<SourceDataset> headers = server.datasets(site.getId());
 		Optional<Site> before = repository.loadSite(id);
 		Site after = EcoreUtil.copy(site);
 		after.setId(id);
 		after.setActive(true);
 		before.map(b -> b.getAttributes().get(FETCHED_AT)).ifPresent(at -> after.getAttributes().put(FETCHED_AT, at));
-		if (before.isEmpty() || !EcoreUtil.equals(before.get(), after)) {
+		boolean changed = before.isEmpty() || !EcoreUtil.equals(before.get(), after);
+		if (!changed && clock.instant().isBefore(quietUntil.getOrDefault(id, Instant.MIN))) {
+			return 0;
+		}
+		// whatever fails from here on is tried again next round
+		quietUntil.remove(id);
+		List<SourceDataset> headers = server.datasets(site.getId());
+		if (changed) {
 			write(() -> repository.saveSite(after));
 		}
 		Map<String, Instant> known = issues.computeIfAbsent(id, this::storedIssues);
@@ -207,7 +223,23 @@ class Fetch {
 			write(() -> repository.saveSite(after));
 			repository.evictArchive(id, clock.instant().minus(KEPT));
 		}
+		quietUntil.put(id, nextAsked(after, headers, clock.instant()));
 		return fetched;
+	}
+
+	/**
+	 * When the headers are worth asking for again. The server says for each dataset when it has got it and
+	 * how often there is a new one; the next should be there as long after the last. What is late, missing
+	 * or without such a promise is asked for every round.
+	 */
+	static Instant nextAsked(Site site, List<SourceDataset> headers, Instant now) {
+		boolean complete = site.getBindings().stream().filter(StationBinding.class::isInstance).map(StationBinding.class::cast)
+				.allMatch(b -> headers.stream().anyMatch(h -> b.getStation().getId().equals(h.getStationId())));
+		if (headers.isEmpty() || !complete) {
+			return now;
+		}
+		return headers.stream().map(h -> h.getRetrievedAt() == null || h.getExpectedRefresh() == null ? now
+				: h.getRetrievedAt().plus(h.getExpectedRefresh()).minus(EARLY)).reduce(now.plus(AT_LEAST), (a, b) -> a.isBefore(b) ? a : b);
 	}
 
 	private Map<String, Instant> storedIssues(String id) {
@@ -250,6 +282,7 @@ class Fetch {
 		} else if (Instant.parse(since).plus(KEPT).isBefore(clock.instant())) {
 			repository.deleteSite(site.getId());
 			issues.remove(site.getId());
+			quietUntil.remove(site.getId());
 		}
 	}
 
