@@ -54,6 +54,9 @@
       <genFeatures createChild="false">
         <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//SiteEntry/lastContact"/>
       </genFeatures>
+      <genFeatures createChild="false">
+        <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//SiteEntry/keptUntil"/>
+      </genFeatures>
     </genClasses>
     <genClasses>
       <ecoreClass href="outlook.ecore#//Outlook"/>
@@ -302,6 +305,9 @@
       </genFeatures>
       <genFeatures createChild="false">
         <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//Access/lastContact"/>
+      </genFeatures>
+      <genFeatures createChild="false">
+        <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//Access/keptUntil"/>
       </genFeatures>
     </genClasses>
   </genPackages>

@@ -41,6 +41,7 @@ import org.gecko.weather.outlook.model.outlook.SiteEntry;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteEntryImpl#getConnection <em>Connection</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteEntryImpl#isOwnConnection <em>Own Connection</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteEntryImpl#getLastContact <em>Last Contact</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteEntryImpl#getKeptUntil <em>Kept Until</em>}</li>
  * </ul>
  *
  * @generated
@@ -205,6 +206,26 @@ public class SiteEntryImpl extends MinimalEObjectImpl.Container implements SiteE
 	 * @ordered
 	 */
 	protected Date lastContact = LAST_CONTACT_EDEFAULT;
+
+	/**
+	 * The default value of the '{@link #getKeptUntil() <em>Kept Until</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getKeptUntil()
+	 * @generated
+	 * @ordered
+	 */
+	protected static final Date KEPT_UNTIL_EDEFAULT = null;
+
+	/**
+	 * The cached value of the '{@link #getKeptUntil() <em>Kept Until</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getKeptUntil()
+	 * @generated
+	 * @ordered
+	 */
+	protected Date keptUntil = KEPT_UNTIL_EDEFAULT;
 
 	/**
 	 * <!-- begin-user-doc -->
@@ -415,6 +436,29 @@ public class SiteEntryImpl extends MinimalEObjectImpl.Container implements SiteE
 	 * @generated
 	 */
 	@Override
+	public Date getKeptUntil() {
+		return keptUntil;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public void setKeptUntil(Date newKeptUntil) {
+		Date oldKeptUntil = keptUntil;
+		keptUntil = newKeptUntil;
+		if (eNotificationRequired())
+			eNotify(new ENotificationImpl(this, Notification.SET, OutlookPackage.SITE_ENTRY__KEPT_UNTIL, oldKeptUntil, keptUntil));
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public Object eGet(int featureID, boolean resolve, boolean coreType) {
 		switch (featureID) {
 			case OutlookPackage.SITE_ENTRY__ID:
@@ -433,6 +477,8 @@ public class SiteEntryImpl extends MinimalEObjectImpl.Container implements SiteE
 				return isOwnConnection();
 			case OutlookPackage.SITE_ENTRY__LAST_CONTACT:
 				return getLastContact();
+			case OutlookPackage.SITE_ENTRY__KEPT_UNTIL:
+				return getKeptUntil();
 		}
 		return super.eGet(featureID, resolve, coreType);
 	}
@@ -468,6 +514,9 @@ public class SiteEntryImpl extends MinimalEObjectImpl.Container implements SiteE
 				return;
 			case OutlookPackage.SITE_ENTRY__LAST_CONTACT:
 				setLastContact((Date)newValue);
+				return;
+			case OutlookPackage.SITE_ENTRY__KEPT_UNTIL:
+				setKeptUntil((Date)newValue);
 				return;
 		}
 		super.eSet(featureID, newValue);
@@ -505,6 +554,9 @@ public class SiteEntryImpl extends MinimalEObjectImpl.Container implements SiteE
 			case OutlookPackage.SITE_ENTRY__LAST_CONTACT:
 				setLastContact(LAST_CONTACT_EDEFAULT);
 				return;
+			case OutlookPackage.SITE_ENTRY__KEPT_UNTIL:
+				setKeptUntil(KEPT_UNTIL_EDEFAULT);
+				return;
 		}
 		super.eUnset(featureID);
 	}
@@ -533,6 +585,8 @@ public class SiteEntryImpl extends MinimalEObjectImpl.Container implements SiteE
 				return ownConnection != OWN_CONNECTION_EDEFAULT;
 			case OutlookPackage.SITE_ENTRY__LAST_CONTACT:
 				return LAST_CONTACT_EDEFAULT == null ? lastContact != null : !LAST_CONTACT_EDEFAULT.equals(lastContact);
+			case OutlookPackage.SITE_ENTRY__KEPT_UNTIL:
+				return KEPT_UNTIL_EDEFAULT == null ? keptUntil != null : !KEPT_UNTIL_EDEFAULT.equals(keptUntil);
 		}
 		return super.eIsSet(featureID);
 	}
@@ -563,6 +617,8 @@ public class SiteEntryImpl extends MinimalEObjectImpl.Container implements SiteE
 		result.append(ownConnection);
 		result.append(", lastContact: ");
 		result.append(lastContact);
+		result.append(", keptUntil: ");
+		result.append(keptUntil);
 		result.append(')');
 		return result.toString();
 	}

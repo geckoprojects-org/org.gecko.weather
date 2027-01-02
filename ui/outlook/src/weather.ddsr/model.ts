@@ -137,7 +137,7 @@ export function toConnection(from: EObject): ConnectionState | undefined {
 
 function toConnectionInfo(site: EObject): ConnectionInfo | undefined {
   const state = toConnection(site)
-  return state && { state, own: flag(site, 'ownConnection'), lastContact: date(site, 'lastContact') }
+  return state && { state, own: flag(site, 'ownConnection'), lastContact: date(site, 'lastContact'), keptUntil: date(site, 'keptUntil') }
 }
 
 export function toStationPlace(directory: EObject): StationPlace | undefined {
@@ -160,7 +160,7 @@ export function toSites(directory: EObject): SiteInfo[] {
 
 export function toOwnAccess(access: EObject): OwnAccess {
   expect(access, 'Access')
-  return { clientId: text(access, 'clientId'), connection: toConnection(access), lastContact: date(access, 'lastContact') }
+  return { clientId: text(access, 'clientId'), connection: toConnection(access), lastContact: date(access, 'lastContact'), keptUntil: date(access, 'keptUntil') }
 }
 
 /** What goes to the companion; in the body, for the address of a request is what gateways log */

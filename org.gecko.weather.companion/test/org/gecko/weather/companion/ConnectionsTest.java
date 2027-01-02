@@ -174,6 +174,7 @@ class ConnectionsTest {
 		WeatherConnection live = live(ANNA, State.CONNECTED);
 		Instant contact = Instant.parse("2027-01-02T13:09:16Z");
 		when(live.lastContact()).thenReturn(Optional.of(contact));
+		when(live.keptUntil()).thenReturn(Optional.of(contact.plusSeconds(60)));
 		when(live.check(any())).then(c -> {
 			when(live.state()).thenReturn(State.REFUSED);
 			return State.REFUSED;
@@ -182,6 +183,7 @@ class ConnectionsTest {
 		Access shown = service().access();
 		assertThat(shown.getConnection()).isEqualTo("REFUSED");
 		assertThat(shown.getLastContact()).isEqualTo(Date.from(contact));
+		assertThat(shown.getKeptUntil()).isEqualTo(Date.from(contact.plusSeconds(60)));
 		Dictionary<String, Object> client = configured.get(Connections.CLIENT + "~" + ANNA);
 		assertThat(client.get("client.id")).isEqualTo("access-anna");
 		assertThat(client.get(".client.secret")).isEqualTo("a");

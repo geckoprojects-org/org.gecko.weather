@@ -37,6 +37,7 @@ import org.gecko.weather.outlook.model.outlook.OutlookPackage;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.AccessImpl#getSecret <em>Secret</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.AccessImpl#getConnection <em>Connection</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.AccessImpl#getLastContact <em>Last Contact</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.AccessImpl#getKeptUntil <em>Kept Until</em>}</li>
  * </ul>
  *
  * @generated
@@ -121,6 +122,26 @@ public class AccessImpl extends MinimalEObjectImpl.Container implements Access {
 	 * @ordered
 	 */
 	protected Date lastContact = LAST_CONTACT_EDEFAULT;
+
+	/**
+	 * The default value of the '{@link #getKeptUntil() <em>Kept Until</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getKeptUntil()
+	 * @generated
+	 * @ordered
+	 */
+	protected static final Date KEPT_UNTIL_EDEFAULT = null;
+
+	/**
+	 * The cached value of the '{@link #getKeptUntil() <em>Kept Until</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getKeptUntil()
+	 * @generated
+	 * @ordered
+	 */
+	protected Date keptUntil = KEPT_UNTIL_EDEFAULT;
 
 	/**
 	 * <!-- begin-user-doc -->
@@ -239,6 +260,29 @@ public class AccessImpl extends MinimalEObjectImpl.Container implements Access {
 	 * @generated
 	 */
 	@Override
+	public Date getKeptUntil() {
+		return keptUntil;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public void setKeptUntil(Date newKeptUntil) {
+		Date oldKeptUntil = keptUntil;
+		keptUntil = newKeptUntil;
+		if (eNotificationRequired())
+			eNotify(new ENotificationImpl(this, Notification.SET, OutlookPackage.ACCESS__KEPT_UNTIL, oldKeptUntil, keptUntil));
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public Object eGet(int featureID, boolean resolve, boolean coreType) {
 		switch (featureID) {
 			case OutlookPackage.ACCESS__CLIENT_ID:
@@ -249,6 +293,8 @@ public class AccessImpl extends MinimalEObjectImpl.Container implements Access {
 				return getConnection();
 			case OutlookPackage.ACCESS__LAST_CONTACT:
 				return getLastContact();
+			case OutlookPackage.ACCESS__KEPT_UNTIL:
+				return getKeptUntil();
 		}
 		return super.eGet(featureID, resolve, coreType);
 	}
@@ -272,6 +318,9 @@ public class AccessImpl extends MinimalEObjectImpl.Container implements Access {
 				return;
 			case OutlookPackage.ACCESS__LAST_CONTACT:
 				setLastContact((Date)newValue);
+				return;
+			case OutlookPackage.ACCESS__KEPT_UNTIL:
+				setKeptUntil((Date)newValue);
 				return;
 		}
 		super.eSet(featureID, newValue);
@@ -297,6 +346,9 @@ public class AccessImpl extends MinimalEObjectImpl.Container implements Access {
 			case OutlookPackage.ACCESS__LAST_CONTACT:
 				setLastContact(LAST_CONTACT_EDEFAULT);
 				return;
+			case OutlookPackage.ACCESS__KEPT_UNTIL:
+				setKeptUntil(KEPT_UNTIL_EDEFAULT);
+				return;
 		}
 		super.eUnset(featureID);
 	}
@@ -317,6 +369,8 @@ public class AccessImpl extends MinimalEObjectImpl.Container implements Access {
 				return CONNECTION_EDEFAULT == null ? connection != null : !CONNECTION_EDEFAULT.equals(connection);
 			case OutlookPackage.ACCESS__LAST_CONTACT:
 				return LAST_CONTACT_EDEFAULT == null ? lastContact != null : !LAST_CONTACT_EDEFAULT.equals(lastContact);
+			case OutlookPackage.ACCESS__KEPT_UNTIL:
+				return KEPT_UNTIL_EDEFAULT == null ? keptUntil != null : !KEPT_UNTIL_EDEFAULT.equals(keptUntil);
 		}
 		return super.eIsSet(featureID);
 	}
@@ -339,6 +393,8 @@ public class AccessImpl extends MinimalEObjectImpl.Container implements Access {
 		result.append(connection);
 		result.append(", lastContact: ");
 		result.append(lastContact);
+		result.append(", keptUntil: ");
+		result.append(keptUntil);
 		result.append(')');
 		return result.toString();
 	}

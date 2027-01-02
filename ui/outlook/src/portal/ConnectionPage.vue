@@ -113,7 +113,7 @@ onBeforeUnmount(() => {
 
     <div v-if="access?.clientId && !editing" class="box">
       <p class="state" role="status">Zugang <b>{{ access.clientId }}</b><br /><span :class="disturbed ? 'problem' : 'dim'">{{ disturbed ?? fine }}</span><template v-if="access.lastContact"><br /><span class="dim">Letzter erfolgreicher Abruf: {{ dayAndTime(access.lastContact) }}</span></template></p>
-      <p v-if="access.connection === 'REFUSED'" class="dim">Legen Sie am Portal des Wetterservers einen neuen Zugang oder ein neues Geheimnis an und geben Sie es hier mit <b>Zugang ersetzen</b> ein. Ihre gespeicherten Vorhersagen bleiben bis dahin sichtbar.</p>
+      <p v-if="access.connection === 'REFUSED'" class="dim">Legen Sie am Portal des Wetterservers einen neuen Zugang oder ein neues Geheimnis an und geben Sie es hier mit <b>Zugang ersetzen</b> ein.<template v-if="access.keptUntil"> Ihre gespeicherten Vorhersagen bleiben so lange sichtbar. Am {{ dayAndTime(access.keptUntil) }} werden sie gelöscht, wenn der Zugang bis dahin nicht wieder gilt.</template></p>
       <div v-if="asking" class="actions">
         <span>Verbindung und Ihre hier gespeicherten Vorhersagen löschen?</span>
         <button type="button" class="btn small" :disabled="busy" @click="disconnect()">Ja, löschen</button>

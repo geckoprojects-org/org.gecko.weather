@@ -64,6 +64,7 @@ public class OwnConnectionComponent implements OwnConnection {
 			String name = Connections.nameOf(owner);
 			shown.setConnection(connections.check(name, PATIENCE).name());
 			connections.lastContact(name).map(Date::from).ifPresent(shown::setLastContact);
+			connections.keptUntil(name).map(Date::from).ifPresent(shown::setKeptUntil);
 		});
 		return shown;
 	}

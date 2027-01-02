@@ -36,6 +36,7 @@ import org.osgi.annotation.versioning.ProviderType;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteEntry#getConnection <em>Connection</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteEntry#isOwnConnection <em>Own Connection</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteEntry#getLastContact <em>Last Contact</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.SiteEntry#getKeptUntil <em>Kept Until</em>}</li>
  * </ul>
  *
  * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getSiteEntry()
@@ -228,5 +229,30 @@ public interface SiteEntry extends EObject {
 	 * @generated
 	 */
 	void setLastContact(Date value);
+
+	/**
+	 * Returns the value of the '<em><b>Kept Until</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * <!-- begin-model-doc -->
+	 * While that connection's access is refused: when this site is deleted here, unless the access is accepted before.
+	 * <!-- end-model-doc -->
+	 * @return the value of the '<em>Kept Until</em>' attribute.
+	 * @see #setKeptUntil(Date)
+	 * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getSiteEntry_KeptUntil()
+	 * @model
+	 * @generated
+	 */
+	Date getKeptUntil();
+
+	/**
+	 * Sets the value of the '{@link org.gecko.weather.outlook.model.outlook.SiteEntry#getKeptUntil <em>Kept Until</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @param value the new value of the '<em>Kept Until</em>' attribute.
+	 * @see #getKeptUntil()
+	 * @generated
+	 */
+	void setKeptUntil(Date value);
 
 } // SiteEntry

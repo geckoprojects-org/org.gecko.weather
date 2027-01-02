@@ -197,6 +197,7 @@ public class PortalConnection implements WeatherConnection {
 		synchronized (checker) {
 			nextCheck = clock.instant().plus(REFUSED_PAUSE);
 		}
+		fetch.refused();
 		say(Level.WARNING, "the access is refused, the stored state stays", null);
 	}
 
@@ -205,6 +206,11 @@ public class PortalConnection implements WeatherConnection {
 	public Optional<Instant> lastContact() {
 		return Optional.ofNullable(contact).or(() -> fetch.stored().stream().map(s -> s.getAttributes().get(Fetch.FETCHED_AT))
 				.filter(Objects::nonNull).map(Instant::parse).max(Comparator.naturalOrder()));
+	}
+
+	@Override
+	public Optional<Instant> keptUntil() {
+		return state == State.REFUSED ? fetch.keptUntil() : Optional.empty();
 	}
 
 	@Override
@@ -221,10 +227,18 @@ public class PortalConnection implements WeatherConnection {
 	private void round() {
 		try {
 			// a token still held would work for a while after the access has ended
-			if (access.ask() == Answer.REFUSED) {
+			Answer answer = access.ask();
+			if (answer == Answer.REFUSED) {
 				server = null;
 				refused();
+				int deleted = fetch.expire();
+				if (deleted > 0) {
+					say(Level.WARNING, "refused for " + Fetch.KEPT.toDays() + " days, " + deleted + " stored site(s) deleted", null);
+				}
 				return;
+			}
+			if (answer == Answer.ACCEPTED) {
+				fetch.accepted();
 			}
 			if (server == null) {
 				server = client.consumer().findFirst(SiteWeather.class.getSimpleName(), null)

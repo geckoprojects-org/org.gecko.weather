@@ -221,7 +221,7 @@ const disturbed = computed(() => connectionProblem(siteConnection.value))
     <p v-if="state === 'error'" class="problem" role="alert">{{ error }}</p>
     <slot v-if="state === 'empty'" name="empty" :connection="connection"><p class="problem" role="status">{{ noSites(connection) }}</p></slot>
     <p v-else-if="disturbed" class="problem" role="status">
-      {{ disturbed }}{{ siteConnection?.lastContact ? ` Letzter erfolgreicher Abruf: ${issued(siteConnection.lastContact)}.` : '' }}{{ snapshot?.fetchedAt ? ' Zu sehen ist der zuletzt geholte Stand.' : '' }}
+      {{ disturbed }}{{ siteConnection?.lastContact ? ` Letzter erfolgreicher Abruf: ${issued(siteConnection.lastContact)}.` : '' }}{{ snapshot?.fetchedAt ? ' Zu sehen ist der zuletzt geholte Stand.' : '' }}{{ siteConnection?.keptUntil ? ` Er wird am ${issued(siteConnection.keptUntil)} gelöscht, wenn der Zugang bis dahin nicht wieder gilt.` : '' }}
       <slot name="disturbed" :connection="siteConnection" />
     </p>
     <p v-if="overdue" class="problem" role="status">

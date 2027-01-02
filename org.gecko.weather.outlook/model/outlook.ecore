@@ -58,6 +58,11 @@
         <details key="documentation" value="When the weather server last answered through it."/>
       </eAnnotations>
     </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="keptUntil" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDate">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="While that connection's access is refused: when this site is deleted here, unless the access is accepted before."/>
+      </eAnnotations>
+    </eStructuralFeatures>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="Outlook">
     <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
@@ -275,6 +280,11 @@
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="lastContact" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDate">
       <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
         <details key="documentation" value="When the weather server last answered with this access."/>
+      </eAnnotations>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="keptUntil" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDate">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="While the access is refused: when what was fetched with it is deleted, unless it is accepted before. Absent if nothing is stored."/>
       </eAnnotations>
     </eStructuralFeatures>
   </eClassifiers>

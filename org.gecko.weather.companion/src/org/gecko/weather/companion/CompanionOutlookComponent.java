@@ -211,6 +211,7 @@ public class CompanionOutlookComponent implements WeatherOutlook {
 		entry.setConnection(connections.state(connection).name());
 		entry.setOwnConnection(!Connections.SHARED.equals(connection));
 		connections.lastContact(connection).map(Date::from).ifPresent(entry::setLastContact);
+		connections.keptUntil(connection).map(Date::from).ifPresent(entry::setKeptUntil);
 	}
 
 	private Optional<String> ownConnection() {

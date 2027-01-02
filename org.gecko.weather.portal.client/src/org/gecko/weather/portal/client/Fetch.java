@@ -16,6 +16,7 @@ package org.gecko.weather.portal.client;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -43,7 +44,8 @@ import org.gecko.weather.sites.SiteWeather;
  * so that two connections never share one. Whatever fails leaves the stored state standing.
  * <p>
  * A site the server no longer lists is switched off at once and deleted after {@link #KEPT}: an
- * answer that is empty by mistake then costs nothing.
+ * answer that is empty by mistake then costs nothing. The same time passes between the first refusal of
+ * the access and the end of everything stored with it.
  *
  * @author Mark Hoffmann
  * @since 28.12.2026
@@ -57,6 +59,8 @@ class Fetch {
 	static final String FETCHED_AT = "portal.client.fetchedAt";
 	/** Site attribute: since when the server does not list the site any more. */
 	static final String GONE_SINCE = "portal.client.goneSince";
+	/** Site attribute: since when the access is refused; with the site it outlasts a restart. */
+	static final String REFUSED_SINCE = "portal.client.refusedSince";
 
 	private final String prefix;
 	private final WeatherRepository repository;
@@ -112,6 +116,53 @@ class Fetch {
 	synchronized void purge() {
 		purged = true;
 		stored().forEach(s -> repository.deleteSite(s.getId()));
+	}
+
+	/** The time of the first refusal stands until the access is accepted. */
+	synchronized void refused() {
+		Instant now = clock.instant();
+		for (Site site : stored()) {
+			String since = site.getAttributes().get(REFUSED_SINCE);
+			// one in the future is from a clock that was wrong
+			if (since == null || Instant.parse(since).isAfter(now)) {
+				site.getAttributes().put(REFUSED_SINCE, now.toString());
+				write(() -> repository.saveSite(site));
+			}
+		}
+	}
+
+	synchronized void accepted() {
+		for (Site site : stored()) {
+			if (site.getAttributes().removeKey(REFUSED_SINCE) != null) {
+				write(() -> repository.saveSite(site));
+			}
+		}
+	}
+
+	/**
+	 * Deletes what was stored with an access refused for {@link #KEPT}. Only to be called on a refusal: that
+	 * the server cannot be asked deletes nothing, however long it lasts.
+	 *
+	 * @return how many sites
+	 */
+	synchronized int expire() {
+		int deleted = 0;
+		for (Site site : stored()) {
+			if (keptUntil(site).filter(until -> !clock.instant().isBefore(until)).isPresent()) {
+				repository.deleteSite(site.getId());
+				issues.remove(site.getId());
+				deleted++;
+			}
+		}
+		return deleted;
+	}
+
+	Optional<Instant> keptUntil() {
+		return stored().stream().filter(Site::isActive).flatMap(s -> keptUntil(s).stream()).min(Comparator.naturalOrder());
+	}
+
+	private static Optional<Instant> keptUntil(Site site) {
+		return Optional.ofNullable(site.getAttributes().get(REFUSED_SINCE)).map(since -> Instant.parse(since).plus(KEPT));
 	}
 
 	private synchronized void write(Runnable change) {

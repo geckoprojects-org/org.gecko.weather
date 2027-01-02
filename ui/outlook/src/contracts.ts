@@ -157,6 +157,8 @@ export interface ConnectionInfo {
   own: boolean
   /** When the weather server last answered through it */
   lastContact?: Date
+  /** While it is refused: when what was fetched through it is deleted */
+  keptUntil?: Date
 }
 
 /** What the weather view asks; one implementation reads the registry, one makes up examples. */
@@ -240,6 +242,8 @@ export interface OwnAccess {
   connection?: ConnectionState
   /** When the weather server last answered with it */
   lastContact?: Date
+  /** While it is refused: when what was fetched through it is deleted */
+  keptUntil?: Date
 }
 
 /** The person's own connection from a companion to the weather server */

@@ -55,6 +55,9 @@ public interface WeatherConnection {
 	/** When the server last answered as it should; empty if it never has. */
 	Optional<Instant> lastContact();
 
+	/** While the access is refused: when what is stored will be deleted. Empty if nothing is stored. */
+	Optional<Instant> keptUntil();
+
 	/** The connection's name; the ids of its sites are {@code <name>/<id at the server>}. */
 	String name();
 

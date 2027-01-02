@@ -27,7 +27,7 @@ Nach wenigen Sekunden steht dort „verbunden“, und die Standorte erscheinen i
 
 ### Wenn der Zugang abgelehnt wird
 
-Wird der Zugang am Wetterserver beendet oder sein Geheimnis erneuert, steht das unter **Eigene Verbindung** und in der Vorhersage bei Ihren Standorten, mit dem Zeitpunkt des letzten erfolgreichen Abrufs. Die zuletzt geholten Vorhersagen bleiben sichtbar. Mit **Zugang ersetzen** geben Sie den neuen Zugang oder das neue Geheimnis ein.
+Wird der Zugang am Wetterserver beendet oder sein Geheimnis erneuert, steht das unter **Eigene Verbindung** und in der Vorhersage bei Ihren Standorten, mit dem Zeitpunkt des letzten erfolgreichen Abrufs. Die zuletzt geholten Vorhersagen bleiben noch sieben Tage sichtbar, dann werden sie mit ihren Standorten hier gelöscht. Wann, steht im Hinweis. Gilt der Zugang vorher wieder, bleibt alles erhalten, danach wird es neu geholt. Mit **Zugang ersetzen** geben Sie den neuen Zugang oder das neue Geheimnis ein.
 
 ## Die eigene Wetterstation
 

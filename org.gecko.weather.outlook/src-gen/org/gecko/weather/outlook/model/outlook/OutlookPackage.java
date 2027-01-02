@@ -42,7 +42,7 @@ import org.osgi.annotation.versioning.ProviderType;
  * @generated
  */
 @ProviderType
-@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:dc5bbc26e7d8d861903c13b17f641eb3d9911c007547b63efb39a233789b4423", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
+@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:b3b112330fb9f778222e636433f07b2cfd257c19ff090bfe405bd69ea7164f87", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
 public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	/**
 	 * The package name.
@@ -232,13 +232,22 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	int SITE_ENTRY__LAST_CONTACT = 7;
 
 	/**
+	 * The feature id for the '<em><b>Kept Until</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int SITE_ENTRY__KEPT_UNTIL = 8;
+
+	/**
 	 * The number of structural features of the '<em>Site Entry</em>' class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
 	 * @generated
 	 * @ordered
 	 */
-	int SITE_ENTRY_FEATURE_COUNT = 8;
+	int SITE_ENTRY_FEATURE_COUNT = 9;
 
 	/**
 	 * The number of operations of the '<em>Site Entry</em>' class.
@@ -1112,13 +1121,22 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	int ACCESS__LAST_CONTACT = 3;
 
 	/**
+	 * The feature id for the '<em><b>Kept Until</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int ACCESS__KEPT_UNTIL = 4;
+
+	/**
 	 * The number of structural features of the '<em>Access</em>' class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
 	 * @generated
 	 * @ordered
 	 */
-	int ACCESS_FEATURE_COUNT = 4;
+	int ACCESS_FEATURE_COUNT = 5;
 
 	/**
 	 * The number of operations of the '<em>Access</em>' class.
@@ -1292,6 +1310,17 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 */
 	EAttribute getSiteEntry_LastContact();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.SiteEntry#getKeptUntil <em>Kept Until</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Kept Until</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.SiteEntry#getKeptUntil()
+	 * @see #getSiteEntry()
+	 * @generated
+	 */
+	EAttribute getSiteEntry_KeptUntil();
 
 	/**
 	 * Returns the meta object for class '{@link org.gecko.weather.outlook.model.outlook.Outlook <em>Outlook</em>}'.
@@ -2200,6 +2229,17 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	EAttribute getAccess_LastContact();
 
 	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.Access#getKeptUntil <em>Kept Until</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Kept Until</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.Access#getKeptUntil()
+	 * @see #getAccess()
+	 * @generated
+	 */
+	EAttribute getAccess_KeptUntil();
+
+	/**
 	 * Returns the factory that creates the instances of the model.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
@@ -2345,6 +2385,14 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 		 * @generated
 		 */
 		EAttribute SITE_ENTRY__LAST_CONTACT = eINSTANCE.getSiteEntry_LastContact();
+
+		/**
+		 * The meta object literal for the '<em><b>Kept Until</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute SITE_ENTRY__KEPT_UNTIL = eINSTANCE.getSiteEntry_KeptUntil();
 
 		/**
 		 * The meta object literal for the '{@link org.gecko.weather.outlook.model.outlook.impl.OutlookImpl <em>Outlook</em>}' class.
@@ -3023,6 +3071,14 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 		 * @generated
 		 */
 		EAttribute ACCESS__LAST_CONTACT = eINSTANCE.getAccess_LastContact();
+
+		/**
+		 * The meta object literal for the '<em><b>Kept Until</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute ACCESS__KEPT_UNTIL = eINSTANCE.getAccess_KeptUntil();
 
 	}
 

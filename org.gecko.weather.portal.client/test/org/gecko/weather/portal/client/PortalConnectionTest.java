@@ -39,6 +39,8 @@ import org.eclipse.fennec.services.client.DdsrClient;
 import org.eclipse.fennec.services.client.ServiceProxyFactory;
 import org.gecko.weather.api.WeatherConnection.State;
 import org.gecko.weather.api.spi.WeatherDataSink;
+import org.gecko.weather.model.weather.Site;
+import org.gecko.weather.model.weather.WeatherFactory;
 import org.gecko.weather.repository.file.XmiFolderRepository;
 import org.gecko.weather.sites.SiteWeather;
 import org.junit.jupiter.api.AfterEach;
@@ -66,6 +68,7 @@ class PortalConnectionTest {
 	private HttpServer issuer;
 	private volatile String secret = "right";
 	private volatile int broken;
+	private int interval = 3600;
 
 	@BeforeEach
 	void setUp() throws IOException {
@@ -157,10 +160,141 @@ class PortalConnectionTest {
 		assertThat(asked.get() - before).as("a refusal is not repeated so soon").isEqualTo(1);
 	}
 
+	@Test
+	void whatIsStoredIsDeletedSevenDaysAfterTheFirstRefusal() {
+		interval = 1;
+		PortalConnection connection = stored();
+		secret = "another";
+		later(PortalConnection.CHECK_PAUSE);
+		connection.check(LONG);
+		Instant until = clock.instant().plus(Fetch.KEPT);
+		assertThat(connection.keptUntil()).contains(until);
+
+		later(Duration.ofDays(6));
+		rounds(2);
+		assertThat(sites()).containsExactly("default/home", "other/home", "station");
+		assertThat(connection.keptUntil()).as("counted from the first one").contains(until);
+
+		later(Duration.ofDays(1));
+		rounds(2);
+		assertThat(sites()).as("nothing of anybody else").containsExactly("other/home", "station");
+		assertThat(connection.keptUntil()).isEmpty();
+		assertThat(connection.state()).isEqualTo(State.REFUSED);
+
+		secret = "right";
+		await(connection, State.CONNECTED);
+		assertThat(sites()).as("the access is still there").contains("default/home");
+	}
+
+	@Test
+	void anAccessAcceptedInTimeEndsTheCountdown() {
+		interval = 1;
+		PortalConnection connection = stored();
+		secret = "another";
+		await(connection, State.REFUSED);
+		later(Duration.ofDays(6));
+		// the weather server itself is away: what counts is the access
+		when(server.sites()).thenThrow(new IllegalStateException("away"));
+		secret = "right";
+		await(connection, State.FAILED);
+		assertThat(connection.keptUntil()).isEmpty();
+		later(Duration.ofDays(6));
+		secret = "another";
+		await(connection, State.REFUSED);
+		rounds(2);
+		assertThat(connection.keptUntil()).as("begins anew").contains(clock.instant().plus(Fetch.KEPT));
+		assertThat(sites()).contains("default/home");
+	}
+
+	@Test
+	void aServerThatIsAwayDeletesNothingHoweverLong() {
+		interval = 1;
+		PortalConnection connection = stored();
+		broken = 502;
+		later(Duration.ofDays(30));
+		connection.check(LONG);
+		rounds(2);
+		assertThat(connection.keptUntil()).isEmpty();
+		assertThat(sites()).contains("default/home");
+
+		broken = 0;
+		secret = "another";
+		await(connection, State.REFUSED);
+		rounds(1);
+		broken = 502;
+		later(Duration.ofDays(8));
+		rounds(2);
+		assertThat(sites()).as("refused before, but not now").contains("default/home");
+	}
+
+	@Test
+	void theCountdownOutlastsARestartAndASecretThatIsWrongToo() {
+		PortalConnection before = stored();
+		secret = "another";
+		later(PortalConnection.CHECK_PAUSE);
+		before.check(LONG);
+		Instant until = before.keptUntil().orElseThrow();
+		before.deactivate();
+
+		later(Duration.ofDays(4));
+		PortalConnection after = connection("wrong");
+		await(after, State.REFUSED);
+		assertThat(after.keptUntil()).contains(until);
+		after.deactivate();
+
+		later(Duration.ofDays(4));
+		await(connection("wrong"), State.REFUSED);
+		for (int i = 0; i < 500 && sites().contains("default/home"); i++) {
+			pause();
+		}
+		assertThat(sites()).doesNotContain("default/home");
+	}
+
+	/** A connection that has fetched a site, beside sites of others. */
+	private PortalConnection stored() {
+		XmiFolderRepository repository = new XmiFolderRepository(tmp);
+		repository.saveSite(site("other/home"));
+		repository.saveSite(site("station"));
+		Site home = site("home");
+		when(server.sites()).thenReturn(List.of(home));
+		PortalConnection connection = connection("right");
+		await(connection, State.CONNECTED);
+		assertThat(sites()).contains("default/home");
+		return connection;
+	}
+
+	private static Site site(String id) {
+		Site site = WeatherFactory.eINSTANCE.createSite();
+		site.setId(id);
+		site.setActive(true);
+		return site;
+	}
+
+	private List<String> sites() {
+		return new XmiFolderRepository(tmp).loadSites().stream().map(Site::getId).sorted().toList();
+	}
+
+	/** Waits until so many more rounds have begun, and the one before them is over. */
+	private void rounds(int count) {
+		int until = asked.get() + count + 1;
+		for (int i = 0; i < 800 && asked.get() < until; i++) {
+			pause();
+		}
+		assertThat(asked.get()).isGreaterThanOrEqualTo(until);
+	}
+
+	private static void pause() {
+		try {
+			Thread.sleep(10);
+		} catch (InterruptedException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
 	private PortalConnection connection(String secret) {
 		PortalConnection.Config config = mock(PortalConnection.Config.class);
 		when(config.connection()).thenReturn("default");
-		when(config.intervalSeconds()).thenReturn(3600);
+		when(config.intervalSeconds()).thenReturn(interval);
 		when(config.token_uri()).thenReturn("http://" + issuer.getAddress().getAddress().getHostAddress() + ":" + issuer.getAddress().getPort() + "/token");
 		when(config.client_id()).thenReturn("access");
 		when(config._client_secret()).thenReturn(secret);
@@ -176,11 +310,7 @@ class PortalConnectionTest {
 
 	private static void await(PortalConnection connection, State state) {
 		for (int i = 0; i < 500 && connection.state() != state; i++) {
-			try {
-				Thread.sleep(10);
-			} catch (InterruptedException e) {
-				throw new IllegalStateException(e);
-			}
+			pause();
 		}
 		assertThat(connection.state()).isEqualTo(state);
 	}

@@ -51,6 +51,11 @@ class WeatherOutlookComponentTest {
 		}
 
 		@Override
+		public Optional<Instant> keptUntil() {
+			return Optional.empty();
+		}
+
+		@Override
 		public String name() {
 			return "default";
 		}

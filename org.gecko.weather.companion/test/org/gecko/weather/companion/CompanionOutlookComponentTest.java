@@ -148,10 +148,13 @@ class CompanionOutlookComponentTest {
 		when(connections.clientId("anna")).thenReturn(Optional.of("access-anna"));
 		when(connections.state(ANNA)).thenReturn(State.REFUSED);
 		when(connections.lastContact(ANNA)).thenReturn(Optional.of(NINE));
+		when(connections.keptUntil(ANNA)).thenReturn(Optional.of(NINE.plusSeconds(60)));
 		SiteEntry cabin = entry(ANNA + "/cabin");
 		assertThat(cabin.getConnection()).isEqualTo("REFUSED");
 		assertThat(cabin.isOwnConnection()).isTrue();
 		assertThat(cabin.getLastContact()).isEqualTo(Date.from(NINE));
+		assertThat(cabin.getKeptUntil()).isEqualTo(Date.from(NINE.plusSeconds(60)));
+		assertThat(entry("default/dresden").getKeptUntil()).isNull();
 		assertThat(entry("default/dresden").getConnection()).as("the other one is fine").isEqualTo("CONNECTED");
 		assertThat(entry("default/dresden").isOwnConnection()).isFalse();
 

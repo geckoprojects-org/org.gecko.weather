@@ -29,7 +29,7 @@ Die Geheimnisse dieser Zugänge liegen unverschlüsselt im Datenverzeichnis des 
 Die Seite sagt, ob es an der Verbindung liegt oder am Wetterserver kein Standort angelegt ist.
 
 1. Hat der Eigentümer des Zugangs am Wetterserver Standorte angelegt?
-2. Gilt der Zugang noch? Wird er widerrufen oder passt das Geheimnis nicht, meldet die Seite „lehnt den gemeinsamen Zugang dieses Portals ab“, und im Protokoll steht `the access is refused`. Der letzte Stand bleibt stehen und altert.
+2. Gilt der Zugang noch? Wird er widerrufen oder passt das Geheimnis nicht, meldet die Seite „lehnt den gemeinsamen Zugang dieses Portals ab“, und im Protokoll steht `the access is refused`. Sieben Tage nach der ersten Ablehnung löscht der Companion, was er mit diesem Zugang geholt hat; Client-Id und Geheimnis bleiben eingetragen. Ist der Wetterserver nur nicht erreichbar, löscht er nichts.
 3. Erreicht der Companion das andere Portal? Im Protokoll steht `[default]` vor allem, was die Verbindung betrifft.
 
 Ein Standort, den es am Wetterserver nicht mehr gibt, verschwindet beim nächsten Abruf.

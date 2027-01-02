@@ -167,6 +167,10 @@ public class Connections {
 		return live(connection).flatMap(WeatherConnection::lastContact);
 	}
 
+	Optional<Instant> keptUntil(String connection) {
+		return live(connection).filter(c -> !replaced.contains(c)).flatMap(WeatherConnection::keptUntil);
+	}
+
 	synchronized void connect(String owner, String clientId, String secret) {
 		String name = nameOf(owner);
 		// "$[" would be read as a placeholder, for another secret of this companion say

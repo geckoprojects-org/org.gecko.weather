@@ -36,6 +36,7 @@ import org.osgi.annotation.versioning.ProviderType;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Access#getSecret <em>Secret</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Access#getConnection <em>Connection</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.Access#getLastContact <em>Last Contact</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.Access#getKeptUntil <em>Kept Until</em>}</li>
  * </ul>
  *
  * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getAccess()
@@ -143,5 +144,30 @@ public interface Access extends EObject {
 	 * @generated
 	 */
 	void setLastContact(Date value);
+
+	/**
+	 * Returns the value of the '<em><b>Kept Until</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * <!-- begin-model-doc -->
+	 * While the access is refused: when what was fetched with it is deleted, unless it is accepted before. Absent if nothing is stored.
+	 * <!-- end-model-doc -->
+	 * @return the value of the '<em>Kept Until</em>' attribute.
+	 * @see #setKeptUntil(Date)
+	 * @see org.gecko.weather.outlook.model.outlook.OutlookPackage#getAccess_KeptUntil()
+	 * @model
+	 * @generated
+	 */
+	Date getKeptUntil();
+
+	/**
+	 * Sets the value of the '{@link org.gecko.weather.outlook.model.outlook.Access#getKeptUntil <em>Kept Until</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @param value the new value of the '<em>Kept Until</em>' attribute.
+	 * @see #getKeptUntil()
+	 * @generated
+	 */
+	void setKeptUntil(Date value);
 
 } // Access

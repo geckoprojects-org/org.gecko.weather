@@ -65,9 +65,9 @@ describe('calls inside the portal', () => {
   })
 
   it('tell a refused access from a server that is away, for each site', async () => {
-    const xml = '<?xml version="1.0" encoding="UTF-8"?><outlook:SiteDirectory xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:outlook="https://geckoprojects.org/weather/outlook/1.0" connection="CONNECTED"><sites id="default/a" connection="FAILED"/><sites id="u-1/b" connection="REFUSED" ownConnection="true" lastContact="2027-01-02T13:09:16.000+0000"/><sites id="c" connection="CONNECTED"/><sites id="d"/></outlook:SiteDirectory>'
+    const xml = '<?xml version="1.0" encoding="UTF-8"?><outlook:SiteDirectory xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:outlook="https://geckoprojects.org/weather/outlook/1.0" connection="CONNECTED"><sites id="default/a" connection="FAILED"/><sites id="u-1/b" connection="REFUSED" ownConnection="true" lastContact="2027-01-02T13:09:16.000+0000" keptUntil="2027-01-09T13:14:16.000+0000"/><sites id="c" connection="CONNECTED"/><sites id="d"/></outlook:SiteDirectory>'
     const [a, b, c, d] = await new PortalOutlook(server(200, xml).calls).sites()
-    expect(b.connection).toEqual({ state: 'REFUSED', own: true, lastContact: new Date('2027-01-02T13:09:16Z') })
+    expect(b.connection).toEqual({ state: 'REFUSED', own: true, lastContact: new Date('2027-01-02T13:09:16Z'), keptUntil: new Date('2027-01-09T13:14:16Z') })
     expect(connectionProblem(a.connection)).toContain('nicht erreichbar')
     expect(connectionProblem(b.connection)).toContain('lehnt Ihren Zugang ab')
     expect(connectionProblem({ state: 'REFUSED', own: false })).toContain('Betreiber')
