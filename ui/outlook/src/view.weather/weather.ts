@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Data In Motion and others.
  * SPDX-License-Identifier: EPL-2.0
  */
-import type { ConnectionInfo, ConnectionState, DayValue, ForecastPoint, HourValue, MeasuredPoint, OutlookSnapshot, StationPlace } from '../contracts.js'
+import type { ConnectionInfo, ConnectionState, DayValue, ForecastPoint, HourValue, MeasuredPoint, OutlookSnapshot, StationActivity, StationPlace } from '../contracts.js'
 import { stationName } from '../view.sites/sites.js'
 
 /**
@@ -226,6 +226,22 @@ export interface StationLine {
   problem?: string
   stationId?: string
   points: ForecastPoint[]
+}
+
+/** What is said about the own station, and the tone of its dot; the words alone must do. */
+export const STATION_ACTIVITY: Record<StationActivity, { text: string; tone: 'good' | 'warn' | 'gone' }> = {
+  UNREACHABLE: { text: 'keine Verbindung zum Broker', tone: 'gone' },
+  OFFLINE: { text: 'Empfänger abgemeldet', tone: 'gone' },
+  ACTIVE: { text: 'aktiv', tone: 'good' },
+  TESTING: { text: 'Empfänger sendet Testwerte', tone: 'warn' },
+  SILENT: { text: 'Empfänger verbunden, keine Werte der Station', tone: 'warn' },
+}
+
+/** "zuletzt gemeldet 17:41", with the day where it is not today */
+export function lastSeenText(at: Date | undefined, now: Date, timeZone: string): string {
+  if (!at) return 'noch nie gemeldet'
+  const day = (d: Date) => d.toLocaleDateString('de-DE', { timeZone })
+  return `zuletzt gemeldet ${day(at) === day(now) ? clock(at, timeZone) : dayAndTime(at, timeZone)}`
 }
 
 /** The own station reports every minute; silent for this long, something is wrong */

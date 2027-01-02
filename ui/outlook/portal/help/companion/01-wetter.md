@@ -33,6 +33,20 @@ Wird der Zugang am Wetterserver beendet oder sein Geheimnis erneuert, steht das 
 
 Ist an dieses Portal eine Wetterstation angeschlossen, stehen ihre Messwerte unter **Jetzt**, die Vorhersage zum Vergleich darunter. Im Diagramm liegen ihre Linien über denen der Vorhersage. Die Messwerte sehen alle, die hier das Wetter sehen dürfen.
 
+### Ob die Station sendet
+
+Oben, neben der Auswahl für die Station, steht, ob Messwerte ankommen, und wann die letzten kamen:
+
+| Anzeige | Bedeutung |
+|---|---|
+| **aktiv** | Der letzte Messwert ist höchstens zehn Minuten alt. |
+| **Empfänger sendet Testwerte** | Der Funkempfänger schickt erfundene Werte zur Probe. Sie erscheinen nicht im Wetter. |
+| **Empfänger verbunden, keine Werte der Station** | Der Funkempfänger ist da, hört aber die Wetterstation nicht. Prüfen Sie deren Batterie und den Abstand. |
+| **Empfänger abgemeldet** | Der Funkempfänger hat keinen Strom oder kein Netz, oder er war noch nie angemeldet. |
+| **keine Verbindung zum Broker** | Dieses Portal erreicht seinen eigenen Nachrichtendienst nicht. Wie es der Station geht, ist dann nicht bekannt. |
+
+Die Anzeige wird einmal in der Minute erneuert.
+
 ### Die Station einem Standort zuordnen
 
 Oben, neben der Auswahl des Standorts, legen Sie fest, wo die Messwerte erscheinen:

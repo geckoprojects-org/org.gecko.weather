@@ -28,7 +28,7 @@ export class SampleWeatherOutlook implements WeatherOutlook {
   }
 
   station(): StationPlace {
-    return this.place
+    return { ...this.place, activity: 'ACTIVE', lastSeen: new Date(this.now().getTime() - 40_000) }
   }
 
   async assignStation(siteId: string): Promise<void> {

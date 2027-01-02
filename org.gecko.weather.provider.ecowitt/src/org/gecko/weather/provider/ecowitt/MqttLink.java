@@ -69,8 +69,8 @@ class MqttLink {
 	private final String[] topics;
 	private final Receiver receiver;
 	private final ScheduledExecutorService executor;
-	/** Only touched by the executor's thread. */
-	private MqttClient client;
+	/** Only set by the executor's thread. */
+	private volatile MqttClient client;
 	private String said = "";
 
 	MqttLink(String url, Stores stores, String[] topics, Receiver receiver) {
@@ -84,6 +84,11 @@ class MqttLink {
 			return t;
 		});
 		executor.scheduleWithFixedDelay(this::look, 0, RETRY_SECONDS, TimeUnit.SECONDS);
+	}
+
+	boolean isConnected() {
+		MqttClient current = client;
+		return current != null && current.isConnected();
 	}
 
 	void close() {

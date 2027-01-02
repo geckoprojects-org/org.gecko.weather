@@ -126,6 +126,35 @@ class ReceiverStationTest {
 	}
 
 	@Test
+	void theReceiverIsThereAsItLastSaid() {
+		assertThat(station.isConnected()).as("no broker configured").isFalse();
+		assertThat(station.isOnline()).isFalse();
+		String status = TOPIC.replace("/state", "/status");
+		station.received(status, "online".getBytes(StandardCharsets.UTF_8), true);
+		assertThat(station.isOnline()).as("the broker had kept it").isTrue();
+		send(status, "nonsense");
+		assertThat(station.isOnline()).isTrue();
+		send(status, "offline");
+		assertThat(station.isOnline()).isFalse();
+		send(status, "online");
+		send(TOPIC, TELEGRAM);
+		send(status.replace("garden", "roof"), "offline");
+		assertThat(station.isOnline()).as("another receiver").isTrue();
+		send(status, "offline");
+		send(status.replace("garden", "roof"), "online");
+		assertThat(station.isOnline()).as("ours").isFalse();
+	}
+
+	@Test
+	void aTestIsRememberedAndATelegramIsNone() {
+		send(TOPIC, TELEGRAM);
+		assertThat(station.lastTest()).isEmpty();
+		send(TOPIC, "{\"id\":\"00342b\",\"humidity\":57,\"test\":true}");
+		assertThat(station.lastTest()).contains(now);
+		assertThat(station.isOnline()).as("heard, without a word about itself").isTrue();
+	}
+
+	@Test
 	void aNeighboursStationDoesNotMixIn() {
 		send(TOPIC, TELEGRAM);
 		now = now.plusSeconds(600);

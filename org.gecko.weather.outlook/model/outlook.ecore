@@ -36,6 +36,16 @@
         <details key="documentation" value="Whether the caller has chosen that site; otherwise it follows from the distance."/>
       </eAnnotations>
     </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="stationActivity" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="How the way from the station to here is, the first of these that holds: UNREACHABLE, no connection to the broker; OFFLINE, the station's receiver is not there; ACTIVE, measured within the last ten minutes; TESTING, the receiver sends made-up values; SILENT, the receiver is there and nothing of the station. Absent where there is no station."/>
+      </eAnnotations>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="stationLastSeen" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDate">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="When the newest measurement kept was taken. Absent while there is none."/>
+      </eAnnotations>
+    </eStructuralFeatures>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="SiteEntry">
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="id" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>

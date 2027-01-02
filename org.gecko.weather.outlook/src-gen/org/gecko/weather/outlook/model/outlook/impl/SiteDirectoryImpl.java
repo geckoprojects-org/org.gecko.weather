@@ -14,6 +14,7 @@
 package org.gecko.weather.outlook.model.outlook.impl;
 
 import java.util.Collection;
+import java.util.Date;
 
 import org.eclipse.emf.common.notify.Notification;
 import org.eclipse.emf.common.notify.NotificationChain;
@@ -46,6 +47,8 @@ import org.gecko.weather.outlook.model.outlook.SiteEntry;
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteDirectoryImpl#getStationName <em>Station Name</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteDirectoryImpl#getStationSiteId <em>Station Site Id</em>}</li>
  *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteDirectoryImpl#isStationChosen <em>Station Chosen</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteDirectoryImpl#getStationActivity <em>Station Activity</em>}</li>
+ *   <li>{@link org.gecko.weather.outlook.model.outlook.impl.SiteDirectoryImpl#getStationLastSeen <em>Station Last Seen</em>}</li>
  * </ul>
  *
  * @generated
@@ -140,6 +143,46 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 	 * @ordered
 	 */
 	protected boolean stationChosen = STATION_CHOSEN_EDEFAULT;
+
+	/**
+	 * The default value of the '{@link #getStationActivity() <em>Station Activity</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getStationActivity()
+	 * @generated
+	 * @ordered
+	 */
+	protected static final String STATION_ACTIVITY_EDEFAULT = null;
+
+	/**
+	 * The cached value of the '{@link #getStationActivity() <em>Station Activity</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getStationActivity()
+	 * @generated
+	 * @ordered
+	 */
+	protected String stationActivity = STATION_ACTIVITY_EDEFAULT;
+
+	/**
+	 * The default value of the '{@link #getStationLastSeen() <em>Station Last Seen</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getStationLastSeen()
+	 * @generated
+	 * @ordered
+	 */
+	protected static final Date STATION_LAST_SEEN_EDEFAULT = null;
+
+	/**
+	 * The cached value of the '{@link #getStationLastSeen() <em>Station Last Seen</em>}' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @see #getStationLastSeen()
+	 * @generated
+	 * @ordered
+	 */
+	protected Date stationLastSeen = STATION_LAST_SEEN_EDEFAULT;
 
 	/**
 	 * <!-- begin-user-doc -->
@@ -271,6 +314,52 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 	 * @generated
 	 */
 	@Override
+	public String getStationActivity() {
+		return stationActivity;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public void setStationActivity(String newStationActivity) {
+		String oldStationActivity = stationActivity;
+		stationActivity = newStationActivity;
+		if (eNotificationRequired())
+			eNotify(new ENotificationImpl(this, Notification.SET, OutlookPackage.SITE_DIRECTORY__STATION_ACTIVITY, oldStationActivity, stationActivity));
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public Date getStationLastSeen() {
+		return stationLastSeen;
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public void setStationLastSeen(Date newStationLastSeen) {
+		Date oldStationLastSeen = stationLastSeen;
+		stationLastSeen = newStationLastSeen;
+		if (eNotificationRequired())
+			eNotify(new ENotificationImpl(this, Notification.SET, OutlookPackage.SITE_DIRECTORY__STATION_LAST_SEEN, oldStationLastSeen, stationLastSeen));
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs) {
 		switch (featureID) {
 			case OutlookPackage.SITE_DIRECTORY__SITES:
@@ -297,6 +386,10 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 				return getStationSiteId();
 			case OutlookPackage.SITE_DIRECTORY__STATION_CHOSEN:
 				return isStationChosen();
+			case OutlookPackage.SITE_DIRECTORY__STATION_ACTIVITY:
+				return getStationActivity();
+			case OutlookPackage.SITE_DIRECTORY__STATION_LAST_SEEN:
+				return getStationLastSeen();
 		}
 		return super.eGet(featureID, resolve, coreType);
 	}
@@ -326,6 +419,12 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 			case OutlookPackage.SITE_DIRECTORY__STATION_CHOSEN:
 				setStationChosen((Boolean)newValue);
 				return;
+			case OutlookPackage.SITE_DIRECTORY__STATION_ACTIVITY:
+				setStationActivity((String)newValue);
+				return;
+			case OutlookPackage.SITE_DIRECTORY__STATION_LAST_SEEN:
+				setStationLastSeen((Date)newValue);
+				return;
 		}
 		super.eSet(featureID, newValue);
 	}
@@ -353,6 +452,12 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 			case OutlookPackage.SITE_DIRECTORY__STATION_CHOSEN:
 				setStationChosen(STATION_CHOSEN_EDEFAULT);
 				return;
+			case OutlookPackage.SITE_DIRECTORY__STATION_ACTIVITY:
+				setStationActivity(STATION_ACTIVITY_EDEFAULT);
+				return;
+			case OutlookPackage.SITE_DIRECTORY__STATION_LAST_SEEN:
+				setStationLastSeen(STATION_LAST_SEEN_EDEFAULT);
+				return;
 		}
 		super.eUnset(featureID);
 	}
@@ -375,6 +480,10 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 				return STATION_SITE_ID_EDEFAULT == null ? stationSiteId != null : !STATION_SITE_ID_EDEFAULT.equals(stationSiteId);
 			case OutlookPackage.SITE_DIRECTORY__STATION_CHOSEN:
 				return stationChosen != STATION_CHOSEN_EDEFAULT;
+			case OutlookPackage.SITE_DIRECTORY__STATION_ACTIVITY:
+				return STATION_ACTIVITY_EDEFAULT == null ? stationActivity != null : !STATION_ACTIVITY_EDEFAULT.equals(stationActivity);
+			case OutlookPackage.SITE_DIRECTORY__STATION_LAST_SEEN:
+				return STATION_LAST_SEEN_EDEFAULT == null ? stationLastSeen != null : !STATION_LAST_SEEN_EDEFAULT.equals(stationLastSeen);
 		}
 		return super.eIsSet(featureID);
 	}
@@ -397,6 +506,10 @@ public class SiteDirectoryImpl extends MinimalEObjectImpl.Container implements S
 		result.append(stationSiteId);
 		result.append(", stationChosen: ");
 		result.append(stationChosen);
+		result.append(", stationActivity: ");
+		result.append(stationActivity);
+		result.append(", stationLastSeen: ");
+		result.append(stationLastSeen);
 		result.append(')');
 		return result.toString();
 	}

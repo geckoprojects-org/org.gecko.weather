@@ -9,7 +9,7 @@
  * imported raw and registered once in the global EPackage registry (see ../emf.ts).
  */
 import type { EClass, EObject, EPackage } from '@emfts/core'
-import type { ConnectionInfo, ConnectionState, DayValue, ForecastStation, HourValue, MeasuredPoint, ObservationValue, OutlookSnapshot, OwnAccess, SiteInfo, SourceInfo, StationPlace } from '../contracts.js'
+import type { ConnectionInfo, ConnectionState, DayValue, ForecastStation, HourValue, MeasuredPoint, ObservationValue, OutlookSnapshot, OwnAccess, SiteInfo, SourceInfo, StationActivity, StationPlace } from '../contracts.js'
 import { date, expect, flag, many, num, one, registerPackage, text } from '../emf.js'
 
 import ecoreXml from '../../../../org.gecko.weather.outlook/model/outlook.ecore?raw'
@@ -163,7 +163,7 @@ function toConnectionInfo(site: EObject): ConnectionInfo | undefined {
 export function toStationPlace(directory: EObject): StationPlace | undefined {
   const name = text(directory, 'stationName')
   const siteId = text(directory, 'stationSiteId')
-  return siteId ? { name: name ?? 'Eigene Wetterstation', siteId, chosen: flag(directory, 'stationChosen') } : undefined
+  return siteId ? { name: name ?? 'Eigene Wetterstation', siteId, chosen: flag(directory, 'stationChosen'), activity: text(directory, 'stationActivity') as StationActivity | undefined, lastSeen: date(directory, 'stationLastSeen') } : undefined
 }
 
 export function toSites(directory: EObject): SiteInfo[] {

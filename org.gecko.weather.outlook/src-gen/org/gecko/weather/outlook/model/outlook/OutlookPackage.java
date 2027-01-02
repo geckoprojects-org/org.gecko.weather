@@ -42,7 +42,7 @@ import org.osgi.annotation.versioning.ProviderType;
  * @generated
  */
 @ProviderType
-@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:a583fe3f137441624b606d4ee3cacf571cf5cdbd8b1ce2180dd5f61f5fef637a", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
+@EPackage(uri = OutlookPackage.eNS_URI, fingerprint = "fp1:48078ce905c2d3d38ee6c67a6df645e471814ddfb3eb9cbaaf241707a0f7c4eb", genModel = "/model/outlook.genmodel", genModelSourceLocations = {"model/outlook.genmodel","org.gecko.weather.outlook/model/outlook.genmodel"}, ecore = "/model/outlook.ecore", ecoreSourceLocations = "/model/outlook.ecore")
 public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	/**
 	 * The package name.
@@ -132,13 +132,31 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	int SITE_DIRECTORY__STATION_CHOSEN = 4;
 
 	/**
+	 * The feature id for the '<em><b>Station Activity</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int SITE_DIRECTORY__STATION_ACTIVITY = 5;
+
+	/**
+	 * The feature id for the '<em><b>Station Last Seen</b></em>' attribute.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 * @ordered
+	 */
+	int SITE_DIRECTORY__STATION_LAST_SEEN = 6;
+
+	/**
 	 * The number of structural features of the '<em>Site Directory</em>' class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
 	 * @generated
 	 * @ordered
 	 */
-	int SITE_DIRECTORY_FEATURE_COUNT = 5;
+	int SITE_DIRECTORY_FEATURE_COUNT = 7;
 
 	/**
 	 * The number of operations of the '<em>Site Directory</em>' class.
@@ -1394,6 +1412,28 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 	 * @generated
 	 */
 	EAttribute getSiteDirectory_StationChosen();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#getStationActivity <em>Station Activity</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Station Activity</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.SiteDirectory#getStationActivity()
+	 * @see #getSiteDirectory()
+	 * @generated
+	 */
+	EAttribute getSiteDirectory_StationActivity();
+
+	/**
+	 * Returns the meta object for the attribute '{@link org.gecko.weather.outlook.model.outlook.SiteDirectory#getStationLastSeen <em>Station Last Seen</em>}'.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @return the meta object for the attribute '<em>Station Last Seen</em>'.
+	 * @see org.gecko.weather.outlook.model.outlook.SiteDirectory#getStationLastSeen()
+	 * @see #getSiteDirectory()
+	 * @generated
+	 */
+	EAttribute getSiteDirectory_StationLastSeen();
 
 	/**
 	 * Returns the meta object for class '{@link org.gecko.weather.outlook.model.outlook.SiteEntry <em>Site Entry</em>}'.
@@ -2667,6 +2707,22 @@ public interface OutlookPackage extends org.eclipse.emf.ecore.EPackage {
 		 * @generated
 		 */
 		EAttribute SITE_DIRECTORY__STATION_CHOSEN = eINSTANCE.getSiteDirectory_StationChosen();
+
+		/**
+		 * The meta object literal for the '<em><b>Station Activity</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute SITE_DIRECTORY__STATION_ACTIVITY = eINSTANCE.getSiteDirectory_StationActivity();
+
+		/**
+		 * The meta object literal for the '<em><b>Station Last Seen</b></em>' attribute feature.
+		 * <!-- begin-user-doc -->
+		 * <!-- end-user-doc -->
+		 * @generated
+		 */
+		EAttribute SITE_DIRECTORY__STATION_LAST_SEEN = eINSTANCE.getSiteDirectory_StationLastSeen();
 
 		/**
 		 * The meta object literal for the '{@link org.gecko.weather.outlook.model.outlook.impl.SiteEntryImpl <em>Site Entry</em>}' class.

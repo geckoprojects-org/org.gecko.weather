@@ -27,6 +27,12 @@
       <genFeatures createChild="false">
         <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//SiteDirectory/stationChosen"/>
       </genFeatures>
+      <genFeatures createChild="false">
+        <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//SiteDirectory/stationActivity"/>
+      </genFeatures>
+      <genFeatures createChild="false">
+        <ecoreFeature xsi:type="ecore:EAttribute" href="outlook.ecore#//SiteDirectory/stationLastSeen"/>
+      </genFeatures>
     </genClasses>
     <genClasses>
       <ecoreClass href="outlook.ecore#//SiteEntry"/>

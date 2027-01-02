@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.gecko.weather.api.SiteRegistry;
+import org.gecko.weather.api.StationReceiver;
 import org.gecko.weather.api.UnknownSiteException;
 import org.gecko.weather.api.WeatherConnection.State;
 import org.gecko.weather.api.WeatherService;
@@ -64,6 +65,8 @@ class CompanionOutlookComponentTest {
 	private final WeatherService weather = mock(WeatherService.class);
 	private final Connections connections = mock(Connections.class);
 	private final List<Site> sites = new ArrayList<>();
+	private final Clock clock = mock(Clock.class);
+	private final StationReceiver receiver = mock(StationReceiver.class);
 	private final OwnStation station = mock(OwnStation.class);
 	private String caller = "anna";
 	private CompanionOutlookComponent service;
@@ -82,7 +85,10 @@ class CompanionOutlookComponentTest {
 		StationChoices choices = choices();
 		stationSite = new StationSiteComponent(registry, choices, () -> caller);
 		service = new CompanionOutlookComponent(registry, weather, connections, station, choices, () -> caller,
-				new Outlooks(24, 7, 6, ZoneOffset.UTC, Clock.fixed(NINE, ZoneOffset.UTC)));
+				new Outlooks(24, 7, 6, ZoneOffset.UTC, Clock.fixed(NINE, ZoneOffset.UTC)), clock);
+		when(clock.instant()).thenReturn(NINE);
+		when(receiver.lastTest()).thenReturn(Optional.empty());
+		service.receiver = receiver;
 		sites.add(site("default/dresden", 51.05, "10487"));
 		sites.add(site(ANNA + "/cabin", 50.8, "10577"));
 		sites.add(site(BERT + "/boat", 53.5, "10147"));
@@ -154,6 +160,40 @@ class CompanionOutlookComponentTest {
 		assertThat(o.getStations()).extracting(ForecastStation::getStationId).containsExactly("10487", "10488");
 		assertThat(o.getStations()).extracting(ForecastStation::isCompared).containsExactly(false, true);
 		assertThat(o.getSiteId()).isEqualTo("station");
+	}
+
+	@Test
+	void everybodyIsToldWhereTheWayToTheStationIsInterrupted() {
+		assertThat(service.sites().getStationActivity()).as("no station").isNull();
+		station(51.055);
+		caller = null;
+		assertActivity("UNREACHABLE");
+		when(receiver.isConnected()).thenReturn(true);
+		assertActivity("OFFLINE");
+		when(receiver.isOnline()).thenReturn(true);
+		when(receiver.lastTest()).thenReturn(Optional.of(NINE));
+		assertActivity("ACTIVE");
+		when(clock.instant()).thenReturn(NINE.plusSeconds(600));
+		assertActivity("ACTIVE");
+		when(clock.instant()).thenReturn(NINE.plusSeconds(601));
+		assertActivity("SILENT");
+		when(receiver.lastTest()).thenReturn(Optional.of(NINE.plusSeconds(500)));
+		assertActivity("TESTING");
+		when(receiver.isConnected()).thenReturn(false);
+		assertActivity("UNREACHABLE");
+		assertThat(service.sites().getStationLastSeen()).isEqualTo(Date.from(NINE));
+
+		when(weather.report(OwnStation.SITE)).thenReturn(Optional.empty());
+		when(receiver.isConnected()).thenReturn(true);
+		when(receiver.lastTest()).thenReturn(Optional.empty());
+		assertActivity("SILENT");
+		assertThat(service.sites().getStationLastSeen()).as("never").isNull();
+		service.receiver = null;
+		assertActivity("UNREACHABLE");
+	}
+
+	private void assertActivity(String expected) {
+		assertThat(service.sites().getStationActivity()).isEqualTo(expected);
 	}
 
 	@Test

@@ -10,7 +10,7 @@ import { STATION_ALONE, type ConnectionInfo, type ConnectionState, type OutlookS
 import DayOverview from './DayOverview.vue'
 import HourlyForecast from './HourlyForecast.vue'
 import SourceChip from './SourceChip.vue'
-import { ago, clock, clockSeconds, compass, connectionProblem, dayAndTime, degrees, fixed1, forecastOverdue, hourLabel, kmh, measuredHours, noSites, stationLines, whole } from './weather.js'
+import { ago, clock, clockSeconds, compass, connectionProblem, dayAndTime, degrees, fixed1, forecastOverdue, hourLabel, kmh, lastSeenText, measuredHours, noSites, STATION_ACTIVITY, stationLines, whole } from './weather.js'
 
 /** The page reads itself anew this often while it is visible — the station reports every minute */
 const REFRESH_MS = 60_000
@@ -32,6 +32,9 @@ const connection = ref<ConnectionState>()
 const station = ref<StationPlace>()
 const stationProblem = ref('')
 const assigning = ref(false)
+const readAt = ref(new Date())
+/** One this page does not know yet is not shown */
+const activity = computed(() => (station.value?.activity ? STATION_ACTIVITY[station.value.activity] : undefined))
 
 const timeZone = computed(() => snapshot.value?.timeZone ?? 'Europe/Berlin')
 const generated = computed(() => clockSeconds(snapshot.value?.generatedAt, timeZone.value))
@@ -48,6 +51,7 @@ async function loadSites(): Promise<void> {
   }
   connection.value = source.value.connection?.()
   station.value = source.value.station?.()
+  readAt.value = new Date()
   if (!sites.value.some((s) => s.id === siteId.value)) siteId.value = sites.value[0]?.id ?? ''
 }
 
@@ -218,6 +222,11 @@ const disturbed = computed(() => connectionProblem(siteConnection.value))
           <option :value="STATION_ALONE">keinem Standort, einzeln zeigen</option>
         </select>
       </label>
+      <span v-if="station && activity" class="station-activity" role="status">
+        <i :class="activity.tone" aria-hidden="true" />
+        <template v-if="!source.assignStation">{{ station.name }}: </template>{{ activity.text }}
+        <small>{{ lastSeenText(station.lastSeen, readAt, timeZone) }}</small>
+      </span>
       <span class="stamp">
         <template v-if="snapshot?.fetchedAt">Vorhersage geholt {{ issued(snapshot.fetchedAt) }} · </template><template v-if="snapshot">gelesen {{ generated }}</template>
       </span>
@@ -346,6 +355,12 @@ const disturbed = computed(() => connectionProblem(siteConnection.value))
   border-radius: 8px;
   padding: 4px 8px;
 }
+.station-activity { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; color: var(--ink-2); font-size: 13px; }
+.station-activity small { color: var(--muted); font-size: 12px; }
+.station-activity i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--muted); box-sizing: border-box; }
+/* filled, half, hollow: the dot is not told by its colour alone */
+.station-activity i.good { border-color: var(--ok); background: var(--ok); }
+.station-activity i.warn { border-color: var(--warn); background: linear-gradient(90deg, var(--warn) 50%, transparent 50%); }
 .stamp { color: var(--muted); font-size: 13px; }
 .problem { color: var(--crit); }
 .today { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; margin: -4px 0 14px; color: var(--muted); font-size: 13px; }

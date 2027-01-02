@@ -20,6 +20,7 @@ import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -29,6 +30,7 @@ import org.eclipse.fennec.services.common.CallPrincipal;
 import org.gecko.weather.api.Reports;
 import org.gecko.weather.api.SiteRegistry;
 import org.gecko.weather.api.SiteStations;
+import org.gecko.weather.api.StationReceiver;
 import org.gecko.weather.api.UnknownSiteException;
 import org.gecko.weather.api.WeatherConnection.State;
 import org.gecko.weather.api.WeatherConstants;
@@ -47,6 +49,8 @@ import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
 import org.osgi.service.component.annotations.Reference;
+import org.osgi.service.component.annotations.ReferenceCardinality;
+import org.osgi.service.component.annotations.ReferencePolicy;
 import org.osgi.service.metatype.annotations.AttributeDefinition;
 import org.osgi.service.metatype.annotations.Designate;
 import org.osgi.service.metatype.annotations.ObjectClassDefinition;
@@ -78,6 +82,8 @@ public class CompanionOutlookComponent implements WeatherOutlook {
 	/** So near a site's forecast says something about the station's place. */
 	static final double FORECAST_HERE_METERS = 20_000;
 
+	/** Silent for longer, the station does not count as active; its line turns pale after the same time. */
+	private static final Duration ACTIVE = Duration.ofMinutes(10);
 	/** An ended access is said at once if the answer is quick; else with the next look, a minute later. */
 	private static final Duration PATIENCE = Duration.ofSeconds(1);
 
@@ -103,17 +109,21 @@ public class CompanionOutlookComponent implements WeatherOutlook {
 	private final StationChoices choices;
 	private final Outlooks outlooks;
 	private final Supplier<String> caller;
+	private final Clock clock;
+	/** Not there, the page still is. */
+	@Reference(cardinality = ReferenceCardinality.OPTIONAL, policy = ReferencePolicy.DYNAMIC)
+	volatile StationReceiver receiver;
 
 	/** @param model holds the export until the outlook model is registered with Fennec EMF */
 	@Activate
 	public CompanionOutlookComponent(@Reference SiteRegistry registry, @Reference WeatherService weather, @Reference Connections connections,
 			@Reference OwnStation station, @Reference StationChoices choices, @Reference OutlookFactory model, Config config) {
 		this(registry, weather, connections, station, choices, CallPrincipal::subject, new Outlooks(config.hours(), config.days(), config.pastHours(),
-				ZoneId.of(config.defaultTimeZone()), Clock.systemUTC()));
+				ZoneId.of(config.defaultTimeZone()), Clock.systemUTC()), Clock.systemUTC());
 	}
 
 	CompanionOutlookComponent(SiteRegistry registry, WeatherService weather, Connections connections, OwnStation station,
-			StationChoices choices, Supplier<String> caller, Outlooks outlooks) {
+			StationChoices choices, Supplier<String> caller, Outlooks outlooks, Clock clock) {
 		this.registry = registry;
 		this.weather = weather;
 		this.connections = connections;
@@ -121,6 +131,7 @@ public class CompanionOutlookComponent implements WeatherOutlook {
 		this.choices = choices;
 		this.caller = caller;
 		this.outlooks = outlooks;
+		this.clock = clock;
 	}
 
 	@Override
@@ -140,8 +151,36 @@ public class CompanionOutlookComponent implements WeatherOutlook {
 			directory.setStationName(p.station().getName());
 			directory.setStationSiteId(p.site().map(Site::getId).orElse(OwnStation.SITE));
 			directory.setStationChosen(p.chosen());
+			Optional<Instant> seen = lastSeen();
+			directory.setStationActivity(activity(seen).name());
+			seen.map(Date::from).ifPresent(directory::setStationLastSeen);
 		});
 		return directory;
+	}
+
+	/** In the order they are looked at: each makes the later ones meaningless. */
+	private enum Activity {
+		UNREACHABLE, OFFLINE, ACTIVE, TESTING, SILENT
+	}
+
+	private Activity activity(Optional<Instant> seen) {
+		StationReceiver r = receiver;
+		Instant since = clock.instant().minus(ACTIVE);
+		if (r == null || !r.isConnected()) {
+			return Activity.UNREACHABLE;
+		}
+		if (!r.isOnline()) {
+			return Activity.OFFLINE;
+		}
+		if (seen.filter(t -> !t.isBefore(since)).isPresent()) {
+			return Activity.ACTIVE;
+		}
+		return r.lastTest().filter(t -> !t.isBefore(since)).isPresent() ? Activity.TESTING : Activity.SILENT;
+	}
+
+	private Optional<Instant> lastSeen() {
+		return weather.report(OwnStation.SITE).stream().flatMap(r -> r.getDatasets().stream()).filter(d -> d.getOrigin() == Origin.LOCAL_STATION)
+				.map(SourceDataset::getIssuedAt).filter(Objects::nonNull).max(Comparator.naturalOrder());
 	}
 
 	@Override

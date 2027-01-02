@@ -40,7 +40,7 @@ Eine WS90 lässt sich über einen Funkempfänger anschließen, der ihre Werte pe
 
 Entfernen Sie die Koordinaten oder verschieben Sie die Station um mehr als 100 m, werden ihre bisherigen Messwerte gelöscht.
 
-Erscheinen keine Messwerte, steht der Grund im Protokoll hinter `[station]`:
+Auf der Wetterseite steht neben der Auswahl für die Station, wo es hakt. Erscheinen keine Messwerte, steht Genaueres im Protokoll hinter `[station]`:
 
 | Meldung | Bedeutung |
 |---|---|

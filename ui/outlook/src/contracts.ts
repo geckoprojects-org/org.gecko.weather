@@ -191,12 +191,19 @@ export interface ConnectionInfo {
 /** The site id of the own station where it stands alone */
 export const STATION_ALONE = 'station'
 
+/** How the way from the station to here is; what each means stands in STATION_ACTIVITY */
+export type StationActivity = 'UNREACHABLE' | 'OFFLINE' | 'ACTIVE' | 'TESTING' | 'SILENT'
+
 /** Where the measurements of the own station are shown */
 export interface StationPlace {
   name: string
   siteId: string
   /** By hand; otherwise it follows from the distance */
   chosen: boolean
+  /** undefined from a companion that does not say */
+  activity?: StationActivity
+  /** The newest measurement; undefined while there is none */
+  lastSeen?: Date
 }
 
 export interface WeatherOutlook {

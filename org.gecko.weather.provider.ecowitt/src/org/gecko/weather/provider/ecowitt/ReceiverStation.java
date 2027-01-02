@@ -19,7 +19,11 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
+import org.gecko.weather.api.StationReceiver;
 import org.gecko.weather.api.UnknownSiteException;
 import org.gecko.weather.api.spi.WeatherDataSink;
 import org.gecko.weather.model.weather.SourceDataset;
@@ -44,13 +48,14 @@ import org.osgi.service.metatype.annotations.ObjectClassDefinition;
  * @since 29.12.2026
  */
 @Designate(ocd = ReceiverStation.Config.class)
-@Component(name = ReceiverStation.PID, configurationPolicy = ConfigurationPolicy.REQUIRE, service = ReceiverStation.class, immediate = true)
-public class ReceiverStation {
+@Component(name = ReceiverStation.PID, configurationPolicy = ConfigurationPolicy.REQUIRE, service = StationReceiver.class, immediate = true)
+public class ReceiverStation implements StationReceiver {
 
 	public static final String PID = "org.gecko.weather.provider.ecowitt.receiver";
 
 	private static final Logger LOG = System.getLogger(ReceiverStation.class.getName());
 	private static final String STATE = "/state";
+	private static final String STATUS = "/status";
 	private static final int MAX_BYTES = 4096;
 	/** A receiver's clock further off than this is not believed. */
 	private static final Duration CLOCK = Duration.ofMinutes(2);
@@ -95,6 +100,12 @@ public class ReceiverStation {
 	private final String wantedSensor;
 	private final MqttLink link;
 
+	/** What each receiver has last said about itself, by its topic. */
+	private final Map<String, Boolean> online = new ConcurrentHashMap<>();
+	private volatile Instant lastTest;
+	/** The topic of {@link #heard}, without its end. */
+	private volatile String receiver;
+
 	/** Topic and sensor listened to; touched by the client's thread only, like what follows. */
 	private String heard;
 	private String ignored = "";
@@ -120,7 +131,7 @@ public class ReceiverStation {
 		}
 		link = new MqttLink(config.url().strip(),
 				new MqttLink.Stores(config.keystore(), config._keystore_password(), config.truststore(), config._truststore_password()),
-				new String[] { config.topic() + STATE, config.topic() + "/status" }, this::received);
+				new String[] { config.topic() + STATE, config.topic() + STATUS }, this::received);
 	}
 
 	@Deactivate
@@ -130,6 +141,23 @@ public class ReceiverStation {
 		}
 	}
 
+	@Override
+	public boolean isConnected() {
+		return link != null && link.isConnected();
+	}
+
+	@Override
+	public boolean isOnline() {
+		String ours = receiver;
+		// one that is heard and says nothing about itself is there
+		return ours == null ? online.containsValue(true) : online.getOrDefault(ours, true);
+	}
+
+	@Override
+	public Optional<Instant> lastTest() {
+		return Optional.ofNullable(lastTest);
+	}
+
 	/** @param retained the broker had kept it: a former telegram, or whether the receiver is there */
 	void received(String topic, byte[] payload, boolean retained) {
 		if (payload.length > MAX_BYTES) {
@@ -137,7 +165,11 @@ public class ReceiverStation {
 		}
 		String text = new String(payload, StandardCharsets.UTF_8);
 		if (!topic.endsWith(STATE)) {
-			LOG.log(Level.INFO, "[station] {0}: {1}", topic, text.equals("online") || text.equals("offline") ? text : "?");
+			boolean known = text.equals("online") || text.equals("offline");
+			if (known) {
+				online.put(topic.substring(0, topic.length() - STATUS.length()), text.equals("online"));
+			}
+			LOG.log(Level.INFO, "[station] {0}: {1}", topic, known ? text : "?");
 			return;
 		}
 		if (retained) {
@@ -151,6 +183,7 @@ public class ReceiverStation {
 			return;
 		}
 		if (telegram.test()) {
+			lastTest = clock.instant();
 			Reading r = telegram.reading();
 			LOG.log(Level.INFO, "[station] test telegram from {0} sensor {1}, not kept: {2} °C, {3} %, wind {4} m/s, gust {5} m/s", topic,
 					telegram.sensorId(), r.getTemperature(), r.getHumidity(), r.getWindAverage(), r.getWindGust());
@@ -168,6 +201,7 @@ public class ReceiverStation {
 		}
 		if (heard == null && (wantedSensor.isEmpty() || wantedSensor.equals(sensorId))) {
 			heard = from;
+			receiver = topic.substring(0, topic.length() - STATE.length());
 			LOG.log(Level.INFO, "[station] listening to {0}", from);
 			return true;
 		}

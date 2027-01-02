@@ -244,6 +244,26 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 	 * @generated
 	 */
 	@Override
+	public EAttribute getSiteDirectory_StationActivity() {
+		return (EAttribute)siteDirectoryEClass.getEStructuralFeatures().get(5);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
+	public EAttribute getSiteDirectory_StationLastSeen() {
+		return (EAttribute)siteDirectoryEClass.getEStructuralFeatures().get(6);
+	}
+
+	/**
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated
+	 */
+	@Override
 	public EClass getSiteEntry() {
 		return siteEntryEClass;
 	}
@@ -1373,6 +1393,8 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		createEAttribute(siteDirectoryEClass, SITE_DIRECTORY__STATION_NAME);
 		createEAttribute(siteDirectoryEClass, SITE_DIRECTORY__STATION_SITE_ID);
 		createEAttribute(siteDirectoryEClass, SITE_DIRECTORY__STATION_CHOSEN);
+		createEAttribute(siteDirectoryEClass, SITE_DIRECTORY__STATION_ACTIVITY);
+		createEAttribute(siteDirectoryEClass, SITE_DIRECTORY__STATION_LAST_SEEN);
 
 		siteEntryEClass = createEClass(SITE_ENTRY);
 		createEAttribute(siteEntryEClass, SITE_ENTRY__ID);
@@ -1531,6 +1553,8 @@ public class OutlookPackageImpl extends EPackageImpl implements OutlookPackage {
 		initEAttribute(getSiteDirectory_StationName(), ecorePackage.getEString(), "stationName", null, 0, 1, SiteDirectory.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEAttribute(getSiteDirectory_StationSiteId(), ecorePackage.getEString(), "stationSiteId", null, 0, 1, SiteDirectory.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 		initEAttribute(getSiteDirectory_StationChosen(), ecorePackage.getEBoolean(), "stationChosen", null, 0, 1, SiteDirectory.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getSiteDirectory_StationActivity(), ecorePackage.getEString(), "stationActivity", null, 0, 1, SiteDirectory.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+		initEAttribute(getSiteDirectory_StationLastSeen(), ecorePackage.getEDate(), "stationLastSeen", null, 0, 1, SiteDirectory.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 
 		initEClass(siteEntryEClass, SiteEntry.class, "SiteEntry", !IS_ABSTRACT, !IS_INTERFACE, IS_GENERATED_INSTANCE_CLASS);
 		initEAttribute(getSiteEntry_Id(), ecorePackage.getEString(), "id", null, 0, 1, SiteEntry.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { ForecastStation, OutlookSnapshot } from '../src/contracts.js'
-import { loadHidden, measuredHours, saveHidden, stationLines } from '../src/view.weather/weather.js'
+import { lastSeenText, loadHidden, measuredHours, saveHidden, stationLines } from '../src/view.weather/weather.js'
 
 const at = (iso: string) => new Date(`2026-12-${iso}:00Z`)
 
@@ -62,6 +62,15 @@ describe('the stations in the picture', () => {
   it('leave out an own station that stands elsewhere', () => {
     const lines = stationLines(snapshot({ stations: [dwd('10471', 'LEIPZIG')] }), { name: 'WS90', siteId: 'other', chosen: true })
     expect(lines.map((l) => l.slot)).toEqual(['main'])
+  })
+})
+
+describe('the own station', () => {
+  it('says when it last reported, with the day where that helps', () => {
+    const now = at('30T12:00')
+    expect(lastSeenText(at('30T11:41'), now, 'Europe/Berlin')).toBe('zuletzt gemeldet 12:41')
+    expect(lastSeenText(at('29T11:41'), now, 'Europe/Berlin')).toContain('29.12., 12:41')
+    expect(lastSeenText(undefined, now, 'Europe/Berlin')).toBe('noch nie gemeldet')
   })
 })
 
