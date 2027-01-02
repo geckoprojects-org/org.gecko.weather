@@ -13,7 +13,7 @@
  * ticked. A station that delivers nothing new is pale there as in the picture. Without a forecast the columns hold what the
  * own station has measured, and the rows that would only say "unknown" are not there.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { DayValue, ForecastPoint, HourValue, MeasuredPoint, SourceInfo } from '../contracts.js'
 import Meteogram from './Meteogram.vue'
 import SourceChip from './SourceChip.vue'
@@ -121,6 +121,27 @@ function pick(event: PointerEvent): void {
   active.value = i >= 0 && i < props.hours.length ? i : null
 }
 
+const strip = ref<HTMLElement>()
+const frame = ref<HTMLElement>()
+const scrollLeft = ref(0)
+/** Width of the tooltip, as in the style below */
+const TOOLTIP = 300
+
+function scrolled(): void {
+  scrollLeft.value = frame.value?.scrollLeft ?? 0
+}
+
+/** A finger that is lifted leaves as well: what it tapped stays until something else is tapped */
+function leave(event: PointerEvent): void {
+  if (event.pointerType === 'mouse') active.value = null
+}
+
+function elsewhere(event: PointerEvent): void {
+  if (!strip.value?.contains(event.target as Node)) active.value = null
+}
+onMounted(() => document.addEventListener('pointerdown', elsewhere))
+onBeforeUnmount(() => document.removeEventListener('pointerdown', elsewhere))
+
 interface TooltipRow {
   label: string
   value: string
@@ -195,98 +216,105 @@ const tooltipRows = computed((): TooltipRow[] => {
 })
 const tooltipLeft = computed(() => {
   if (active.value === null) return 0
-  const x = xCenter(active.value)
-  return Math.min(Math.max(x - 150, 0), width.value - 300)
+  const x = xCenter(active.value) - scrollLeft.value
+  return Math.max(Math.min(x - TOOLTIP / 2, (frame.value?.clientWidth ?? width.value) - TOOLTIP), 0)
 })
 </script>
 
 <template>
-  <div class="hourly-frame">
-    <div
-      class="hourly"
-      :style="{ width: `${width}px`, '--col': `${COL}px`, '--n': hours.length }"
-      @pointermove="pick"
-      @pointerleave="active = null"
-    >
-      <div v-if="active !== null" class="band" :style="{ left: `${active * COL}px`, width: `${COL}px` }" aria-hidden="true" />
+  <div class="hourly-box">
+    <!-- beside the strip, not in it: the values of an hour would lie over the checkboxes -->
+    <div class="legend">
+      <span class="choices" role="group" aria-label="Stationen ein- und ausblenden">
+        <label v-for="l in lines" :key="l.key" class="choice" :class="{ faint: l.state !== 'ok', off: !isShown(l.key) }">
+          <input type="checkbox" :checked="isShown(l.key)" @change="toggle(l.key)" />
+          <i class="key line" :class="l.slot" />{{ l.label }}<small v-if="l.problem">{{ l.problem }}</small>
+        </label>
+      </span>
+      <span class="choices" role="group" aria-label="Größen ein- und ausblenden">
+        <label v-for="q in quantities" :key="q.key" class="choice" :class="{ off: !isShown(q.key) }">
+          <input type="checkbox" :checked="isShown(q.key)" @change="toggle(q.key)" />{{ q.label }}
+        </label>
+      </span>
+      <span v-if="forecast && isShown('rad') && lines.some((l) => l.slot === 'main' && isShown(l.key))" class="group">
+        <span><i class="key box direct" />direkt</span>
+        <span><i class="key box diffuse" />diffus</span>
+        <span><i class="key line global" />global, wo nicht aufgeteilt</span>
+      </span>
+      <span><i class="key night" />Nacht</span>
+      <span v-if="sunDays.some((d) => d.uvIndexMax !== undefined)"><i class="key uv" />UV-Index, Tagesmaximum</span>
+    </div>
+    <div class="stage">
+    <div ref="frame" class="hourly-frame" @scroll="scrolled">
+      <div
+        class="hourly"
+        :style="{ width: `${width}px`, '--col': `${COL}px`, '--n': hours.length }"
+        ref="strip"
+        @pointerdown="pick"
+        @pointermove="pick"
+        @pointerleave="leave"
+      >
+        <div v-if="active !== null" class="band" :style="{ left: `${active * COL}px`, width: `${COL}px` }" aria-hidden="true" />
 
-      <div class="row days" aria-hidden="true">
-        <span
-          v-for="(h, i) in hours"
-          :key="'d' + i"
-          class="cell"
-          :class="{ start: i === 0 || isMidnight(h.time, timeZone) }"
-        >{{ i === 0 || isMidnight(h.time, timeZone) ? shortDay(h.time, timeZone) : '' }}</span>
-      </div>
+        <div class="row days" aria-hidden="true">
+          <span
+            v-for="(h, i) in hours"
+            :key="'d' + i"
+            class="cell"
+            :class="{ start: i === 0 || isMidnight(h.time, timeZone) }"
+          >{{ i === 0 || isMidnight(h.time, timeZone) ? shortDay(h.time, timeZone) : '' }}</span>
+        </div>
 
-      <div class="row times" role="list" aria-label="Stunden">
-        <button
-          v-for="(h, i) in hours"
-          :key="'t' + i"
-          type="button"
-          role="listitem"
-          class="cell time"
-          :class="{ night: !h.daylight, past: isPast(h) }"
-          :aria-label="hourText(h)"
-          @focus="active = i"
-          @blur="active = null"
-        >{{ hourLabel(h.time, timeZone).slice(0, 2) }}</button>
-      </div>
+        <div class="row times" role="list" aria-label="Stunden">
+          <button
+            v-for="(h, i) in hours"
+            :key="'t' + i"
+            type="button"
+            role="listitem"
+            class="cell time"
+            :class="{ night: !h.daylight, past: isPast(h) }"
+            :aria-label="hourText(h)"
+            @focus="active = i"
+            @blur="active = null"
+          >{{ hourLabel(h.time, timeZone).slice(0, 2) }}</button>
+        </div>
 
-      <div v-if="forecast" class="row sky" aria-hidden="true">
-        <span v-for="(h, i) in hours" :key="'s' + i" class="cell" :class="{ night: !h.daylight }" :title="skyText(skyOf(h.weatherCode, h.cloudCover))">
-          <WeatherIcon :sky="skyOf(h.weatherCode, h.cloudCover)" :night="!h.daylight" :size="26" />
-        </span>
-      </div>
-
-      <div class="row temp" aria-hidden="true">
-        <span v-for="(h, i) in hours" :key="'v' + i" class="cell value" :class="{ past: isPast(h) }">{{ degrees(forecast ? h.temperature : measuredIn(h)?.temperature) }}</span>
-      </div>
-
-      <figure class="chart">
-        <figcaption class="legend">
-          <span class="choices" role="group" aria-label="Stationen ein- und ausblenden">
-            <label v-for="l in lines" :key="l.key" class="choice" :class="{ faint: l.state !== 'ok', off: !isShown(l.key) }">
-              <input type="checkbox" :checked="isShown(l.key)" @change="toggle(l.key)" />
-              <i class="key line" :class="l.slot" />{{ l.label }}<small v-if="l.problem">{{ l.problem }}</small>
-            </label>
+        <div v-if="forecast" class="row sky" aria-hidden="true">
+          <span v-for="(h, i) in hours" :key="'s' + i" class="cell" :class="{ night: !h.daylight }" :title="skyText(skyOf(h.weatherCode, h.cloudCover))">
+            <WeatherIcon :sky="skyOf(h.weatherCode, h.cloudCover)" :night="!h.daylight" :size="26" />
           </span>
-          <span class="choices" role="group" aria-label="Größen ein- und ausblenden">
-            <label v-for="q in quantities" :key="q.key" class="choice" :class="{ off: !isShown(q.key) }">
-              <input type="checkbox" :checked="isShown(q.key)" @change="toggle(q.key)" />{{ q.label }}
-            </label>
+        </div>
+
+        <div class="row temp" aria-hidden="true">
+          <span v-for="(h, i) in hours" :key="'v' + i" class="cell value" :class="{ past: isPast(h) }">{{ degrees(forecast ? h.temperature : measuredIn(h)?.temperature) }}</span>
+        </div>
+
+        <figure class="chart">
+          <Meteogram :hours="hours" :days="sunDays" :measured="measured" :now="ahead ? now : undefined" :time-zone="timeZone" :col="COL" :active="active" :lines="lines" :hidden="hidden" />
+        </figure>
+
+        <div v-if="forecast" class="row prob" aria-hidden="true">
+          <span v-for="(h, i) in hours" :key="'p' + i" class="cell value small" :class="{ dim: (h.precipitationProbability ?? 0) < 30 }">
+            {{ h.precipitationProbability === undefined ? '–' : `${whole(h.precipitationProbability)} %` }}
           </span>
-          <span v-if="forecast && isShown('rad') && lines.some((l) => l.slot === 'main' && isShown(l.key))" class="group">
-            <span><i class="key box direct" />direkt</span>
-            <span><i class="key box diffuse" />diffus</span>
-            <span><i class="key line global" />global, wo nicht aufgeteilt</span>
+        </div>
+
+        <div v-if="forecast" class="row wind" aria-hidden="true">
+          <span v-for="(h, i) in hours" :key="'w' + i" class="cell value small">
+            <svg
+              v-if="h.windDirection !== undefined"
+              class="arrow"
+              width="12"
+              height="12"
+              viewBox="0 0 12 12"
+              :style="{ transform: `rotate(${h.windDirection}deg)` }"
+            ><path d="M6 1v10M2.5 7.5 6 11l3.5-3.5" /></svg>
+            {{ kmh(h.windSpeed) }}
           </span>
-          <span><i class="key night" />Nacht</span>
-          <span v-if="sunDays.some((d) => d.uvIndexMax !== undefined)"><i class="key uv" />UV-Index, Tagesmaximum</span>
-        </figcaption>
-        <Meteogram :hours="hours" :days="sunDays" :measured="measured" :now="ahead ? now : undefined" :time-zone="timeZone" :col="COL" :active="active" :lines="lines" :hidden="hidden" />
-      </figure>
-
-      <div v-if="forecast" class="row prob" aria-hidden="true">
-        <span v-for="(h, i) in hours" :key="'p' + i" class="cell value small" :class="{ dim: (h.precipitationProbability ?? 0) < 30 }">
-          {{ h.precipitationProbability === undefined ? '–' : `${whole(h.precipitationProbability)} %` }}
-        </span>
+        </div>
       </div>
-
-      <div v-if="forecast" class="row wind" aria-hidden="true">
-        <span v-for="(h, i) in hours" :key="'w' + i" class="cell value small">
-          <svg
-            v-if="h.windDirection !== undefined"
-            class="arrow"
-            width="12"
-            height="12"
-            viewBox="0 0 12 12"
-            :style="{ transform: `rotate(${h.windDirection}deg)` }"
-          ><path d="M6 1v10M2.5 7.5 6 11l3.5-3.5" /></svg>
-          {{ kmh(h.windSpeed) }}
-        </span>
-      </div>
-
+    </div>
+    <!-- not in the strip, which would cut it off -->
       <div v-if="hovered && active !== null" class="tooltip" :style="{ left: `${tooltipLeft}px` }" role="status">
         <div class="tt-head">{{ shortDay(hovered.time, timeZone) }}, {{ hourLabel(hovered.time, timeZone) }} · {{ forecast ? skyText(skyOf(hovered.weatherCode, hovered.cloudCover)) : ahead && !isPast(hovered) ? 'Vorhersage zum Vergleich' : 'gemessen' }}</div>
         <dl>
@@ -307,14 +335,14 @@ const tooltipLeft = computed(() => {
 </template>
 
 <style scoped>
-.hourly-frame {
-  container-type: inline-size;
-  overflow-x: auto;
+.hourly-box {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 14px 0 12px;
+  padding: 12px 0;
 }
+.stage { position: relative; }
+.hourly-frame { overflow-x: auto; }
 .hourly { position: relative; }
 .row { display: grid; grid-template-columns: repeat(var(--n), var(--col)); }
 .cell { text-align: center; font-variant-numeric: tabular-nums; }
@@ -342,18 +370,12 @@ const tooltipLeft = computed(() => {
 
 .chart { margin: 8px 0 0; }
 .legend {
-  position: sticky;
-  left: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 18px;
   font-size: 12px;
   color: var(--muted);
-  padding: 0 8px 4px;
-  width: max-content;
-  /* the visible part of the strip, or what is beyond it could never be reached */
-  max-width: 100cqi;
-  box-sizing: border-box;
+  padding: 0 12px 10px;
 }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend .choices { flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
@@ -395,6 +417,8 @@ const tooltipLeft = computed(() => {
   position: absolute;
   top: 56px;
   width: 300px;
+  max-width: 100%;
+  box-sizing: border-box;
   background: var(--sunken);
   border: 1px solid var(--line-2);
   border-radius: 8px;
